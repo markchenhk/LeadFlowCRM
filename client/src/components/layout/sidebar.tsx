@@ -36,7 +36,7 @@ export default function Sidebar() {
         </div>
       </div>
       
-      <nav className="flex-1 p-4">
+      <nav className="flex-1 p-4 overflow-hidden">
         <ul className="space-y-2">
           {navigation.map((item) => {
             const IconComponent = item.icon;
@@ -46,7 +46,7 @@ export default function Sidebar() {
               <li key={item.name}>
                 <Link href={item.href}>
                   <span 
-                    className={`sidebar-nav-item flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium cursor-pointer ${
+                    className={`sidebar-nav-item flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium cursor-pointer relative ${
                       isActive 
                         ? 'active' 
                         : 'text-muted-foreground hover:text-foreground'

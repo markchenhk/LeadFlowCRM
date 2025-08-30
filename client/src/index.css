@@ -111,7 +111,18 @@
   }
   
   .sidebar-nav-item.active {
-    @apply bg-primary bg-opacity-10 border-r-4 border-primary text-primary;
+    @apply bg-primary bg-opacity-10 text-primary;
+    position: relative;
+  }
+  
+  .sidebar-nav-item.active::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 3px;
+    background-color: hsl(var(--primary));
   }
   
   .contact-card {
