@@ -111,9 +111,10 @@
   }
   
   .sidebar-nav-item.active {
-    @apply bg-primary bg-opacity-10 text-primary;
+    @apply bg-primary bg-opacity-20 text-primary-foreground;
     position: relative;
     z-index: 1;
+    font-weight: 600;
   }
   
   .sidebar-nav-item.active::after {
