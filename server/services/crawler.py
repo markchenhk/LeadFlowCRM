@@ -42,10 +42,10 @@ class EmailCrawler:
         
         for email in matches:
             email = email.lower().strip()
-            # Filter out common non-personal emails
+            # Filter out only automated/system emails, keep business contacts
             if not any(skip in email for skip in [
-                'noreply', 'no-reply', 'donotreply', 'support', 'info@',
-                'contact@', 'admin@', 'webmaster@', 'postmaster@'
+                'noreply', 'no-reply', 'donotreply', 'notifications',
+                'automated', 'system@', 'bounce@', 'mailer-daemon'
             ]):
                 emails.append({
                     'email': email,
@@ -105,6 +105,7 @@ class EmailCrawler:
         links = set()
         parsed_base = urllib.parse.urlparse(base_url)
         
+        # First, try to find links in HTML
         for link in soup.find_all('a', href=True):
             href = link['href']
             absolute_url = urllib.parse.urljoin(base_url, href)
@@ -116,6 +117,21 @@ class EmailCrawler:
                 clean_url = f"{parsed_url.scheme}://{parsed_url.netloc}{parsed_url.path}"
                 if clean_url not in self.visited_urls and len(links) < 20:  # Limit crawl depth
                     links.add(clean_url)
+        
+        # If no links found (SPA case), add common contact/about pages
+        if len(links) == 0:
+            common_pages = [
+                '/contact', '/contact.html', '/contact.php',
+                '/about', '/about.html', '/about.php',
+                '/team', '/team.html', '/staff',
+                '/company', '/company.html'
+            ]
+            
+            base_clean = f"{parsed_base.scheme}://{parsed_base.netloc}"
+            for page in common_pages:
+                potential_url = base_clean + page
+                if potential_url not in self.visited_urls:
+                    links.add(potential_url)
         
         return list(links)
     
