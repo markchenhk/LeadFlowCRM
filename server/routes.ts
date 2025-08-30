@@ -335,8 +335,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let results;
       
       if (domain) {
-        // Domain-based search
-        results = await discoveryManager.discoverEmailsFromDomain(domain, enabledServices);
+        // Domain-based search - convert to filter format
+        results = await discoveryManager.discoverEmailsWithFilters({ company_domain: domain }, enabledServices);
       } else if (filters) {
         // People search with filters
         results = await discoveryManager.discoverEmailsWithFilters(filters, enabledServices);

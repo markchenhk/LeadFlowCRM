@@ -59,21 +59,32 @@ export default function LeadDiscovery() {
     },
   });
 
-  const handleStartDiscovery = (url: string, companyId: string) => {
-    // Extract domain from URL
-    let domain = url;
-    try {
-      const urlObj = new URL(url.startsWith('http') ? url : `https://${url}`);
-      domain = urlObj.hostname;
-    } catch (e) {
-      // If URL parsing fails, assume it's already a domain
-      domain = url.replace(/^https?:\/\//, '').split('/')[0];
+  const handleStartDiscovery = (companyInput: string) => {
+    // Determine if input is a URL or company name
+    let searchParams: any = {};
+    
+    // Check if input looks like a URL
+    if (companyInput.includes('.') && (companyInput.startsWith('http') || companyInput.includes('www.') || companyInput.match(/\.[a-z]{2,}$/i))) {
+      // Extract domain from URL
+      let domain = companyInput;
+      try {
+        const urlObj = new URL(companyInput.startsWith('http') ? companyInput : `https://${companyInput}`);
+        domain = urlObj.hostname.replace('www.', '');
+      } catch (e) {
+        // If URL parsing fails, clean up the input
+        domain = companyInput.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+      }
+      searchParams.domain = domain;
+      setCurrentDomain(domain);
+    } else {
+      // Treat as company name
+      searchParams.filters = { company_name: companyInput };
+      setCurrentDomain(companyInput);
     }
     
-    setCurrentCompanyId(companyId);
-    setCurrentDomain(domain);
+    setCurrentCompanyId(null);
     setDiscoveryResults(null);
-    discoverEmailsMutation.mutate({ domain, companyId });
+    discoverEmailsMutation.mutate(searchParams);
   };
 
   const handlePeopleSearch = () => {
