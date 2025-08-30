@@ -70,7 +70,6 @@ function ServiceCard({
 
   const handleSave = () => {
     const serviceKey = service.name.toLowerCase().replace('.io', '');
-    console.log('Service name:', service.name, 'Service key:', serviceKey, 'Available keys:', Object.keys(serviceDefaults));
     
     onSave({
       serviceName: serviceKey,

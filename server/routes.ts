@@ -278,10 +278,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/settings/services", async (req, res) => {
     try {
       const userId = "default-user";
-      const dataToValidate = { ...req.body, userId };
-      console.log("Received API service data:", JSON.stringify(dataToValidate, null, 2));
-      
-      const parsed = insertApiServiceSettingsSchema.parse(dataToValidate);
+      const parsed = insertApiServiceSettingsSchema.parse({ ...req.body, userId });
       const setting = await storage.createApiServiceSetting(parsed);
       res.json(setting);
     } catch (error) {
