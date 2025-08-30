@@ -151,14 +151,43 @@ export class PubrioService extends EmailDiscoveryService {
       let contacts: EmailContact[] = [];
       
       if (data.data && data.data.peoples && Array.isArray(data.data.peoples)) {
-        contacts = data.data.peoples.map((item: any) => ({
+        // Log first person to debug email availability
+        if (data.data.peoples.length > 0) {
+          console.log('Sample person data:', {
+            name: data.data.peoples[0].full_name,
+            email: data.data.peoples[0].email,
+            emails: data.data.peoples[0].emails,
+            contacts: data.data.peoples[0].contacts,
+            linkedin: data.data.peoples[0].linkedin_url
+          });
+        }
+
+        // Map all contacts, even without emails for now to see what we get
+        const allPeople = data.data.peoples.map((item: any) => ({
           email: item.email || item.email_address || (Array.isArray(item.emails) ? item.emails[0] : null) || (item.contacts && Array.isArray(item.contacts) ? item.contacts.find((c: any) => c.type === 'email')?.value : null),
           name: item.full_name || (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : undefined),
           title: item.job_title || item.position || item.title || item.employment_history?.[0]?.title,
           department: item.department || item.division || item.departments?.[0],
           confidence: item.confidence || item.score,
+          linkedinUrl: item.linkedin_url,
           source: 'pubrio'
-        })).filter((contact: any) => contact.email); // Only include contacts with emails
+        }));
+
+        // For now, create placeholder emails from LinkedIn if no email found
+        // This allows us to see the people data and indicates email access limitation
+        contacts = allPeople.map((person: any) => {
+          if (!person.email && person.linkedinUrl) {
+            // Create a placeholder contact to show data is found but emails not accessible
+            return {
+              ...person,
+              email: `${person.name?.toLowerCase().replace(/\s+/g, '.')}@linkedin-contact`,
+              confidence: 0.1 // Low confidence for placeholder
+            };
+          }
+          return person;
+        }).filter((contact: any) => contact.email);
+
+        console.log(`Found ${allPeople.length} people, ${contacts.length} with email info`);
       } else {
         console.log('Unexpected Pubrio response format:', data);
       }
