@@ -278,11 +278,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/settings/services", async (req, res) => {
     try {
       const userId = "default-user";
-      const parsed = insertApiServiceSettingsSchema.parse({ ...req.body, userId });
+      const dataToValidate = { ...req.body, userId };
+      console.log("Received API service data:", JSON.stringify(dataToValidate, null, 2));
+      
+      const parsed = insertApiServiceSettingsSchema.parse(dataToValidate);
       const setting = await storage.createApiServiceSetting(parsed);
       res.json(setting);
     } catch (error) {
-      res.status(400).json({ message: "Invalid service setting data" });
+      console.error("API service validation error:", error);
+      if (error instanceof Error) {
+        res.status(400).json({ message: "Invalid service setting data", details: error.message });
+      } else {
+        res.status(400).json({ message: "Invalid service setting data" });
+      }
     }
   });
 

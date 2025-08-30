@@ -69,11 +69,14 @@ function ServiceCard({
   const [isEditing, setIsEditing] = useState(!setting);
 
   const handleSave = () => {
+    const serviceKey = service.name.toLowerCase().replace('.io', '');
+    console.log('Service name:', service.name, 'Service key:', serviceKey, 'Available keys:', Object.keys(serviceDefaults));
+    
     onSave({
-      serviceName: service.name.toLowerCase().replace('.io', ''),
+      serviceName: serviceKey,
       apiKey,
       isEnabled,
-      baseUrl: serviceDefaults[service.name.toLowerCase().replace('.io', '')]?.baseUrl
+      baseUrl: serviceDefaults[serviceKey]?.baseUrl
     });
     setIsEditing(false);
   };
