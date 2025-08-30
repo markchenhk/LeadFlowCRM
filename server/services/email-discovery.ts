@@ -51,9 +51,10 @@ export class PubrioService extends EmailDiscoveryService {
 
   async validateApiKey(): Promise<boolean> {
     try {
-      const response = await fetch(`${this.settings.baseUrl}/account`, {
+      // Pubrio uses the 'pubrio-api-key' header for authentication
+      const response = await fetch(`${this.settings.baseUrl}/auth/validate`, {
         headers: {
-          'Authorization': `Bearer ${this.settings.apiKey}`,
+          'pubrio-api-key': this.settings.apiKey,
           'Content-Type': 'application/json'
         }
       });
@@ -66,15 +67,18 @@ export class PubrioService extends EmailDiscoveryService {
 
   async discoverEmails(domain: string): Promise<EmailDiscoveryResult> {
     try {
-      const response = await fetch(`${this.settings.baseUrl}/domain-search`, {
+      // Pubrio uses the 'pubrio-api-key' header for authentication
+      const response = await fetch(`${this.settings.baseUrl}/people/search`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${this.settings.apiKey}`,
+          'pubrio-api-key': this.settings.apiKey,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          domain: domain,
-          limit: 50 // Configurable limit
+          filters: {
+            company_domain: domain
+          },
+          limit: 50
         })
       });
 
@@ -91,12 +95,13 @@ export class PubrioService extends EmailDiscoveryService {
 
       const data = await response.json();
       
-      const contacts: EmailContact[] = (data.emails || []).map((item: any) => ({
-        email: item.email,
-        name: item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : undefined,
-        title: item.position,
-        department: item.department,
-        confidence: item.confidence,
+      // Pubrio response format (based on typical B2B data API patterns)
+      const contacts: EmailContact[] = (data.results || data.data || []).map((item: any) => ({
+        email: item.email || item.email_address,
+        name: item.full_name || (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : undefined),
+        title: item.job_title || item.position || item.title,
+        department: item.department || item.division,
+        confidence: item.confidence || item.score,
         source: 'pubrio'
       }));
 
