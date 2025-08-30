@@ -156,32 +156,33 @@ export class PubrioService extends EmailDiscoveryService {
           console.log('Full person object structure:', JSON.stringify(data.data.peoples[0], null, 2));
         }
 
-        // Map all contacts, even without emails for now to see what we get
-        const allPeople = data.data.peoples.map((item: any) => ({
-          email: item.email || item.email_address || (Array.isArray(item.emails) ? item.emails[0] : null) || (item.contacts && Array.isArray(item.contacts) ? item.contacts.find((c: any) => c.type === 'email')?.value : null),
-          name: item.full_name || (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : null) || item.name || `Contact from ${item.company?.company_name || 'Unknown Company'}`,
-          title: item.job_title || item.position || item.title || item.employment_history?.[0]?.title,
-          department: item.department || item.division || item.departments?.[0],
-          confidence: item.confidence || item.score,
-          linkedinUrl: item.linkedin_url,
-          source: 'pubrio'
-        }));
+        // Only return contacts that have REAL emails from the API
+        // Remove all placeholder/mock data as requested
+        contacts = data.data.peoples
+          .filter((item: any) => {
+            // Only include if there's a real email from API
+            const realEmail = item.email || item.email_address || 
+              (Array.isArray(item.emails) && item.emails.length > 0 && item.emails[0]) ||
+              (item.contacts && Array.isArray(item.contacts) && 
+               item.contacts.find((c: any) => c.type === 'email' && c.value));
+            return realEmail && realEmail !== null;
+          })
+          .map((item: any) => ({
+            email: item.email || item.email_address || 
+              (Array.isArray(item.emails) ? item.emails[0] : null) || 
+              (item.contacts && Array.isArray(item.contacts) ? 
+               item.contacts.find((c: any) => c.type === 'email')?.value : null),
+            name: item.full_name || 
+              (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : null) || 
+              item.name || null,
+            title: item.job_title || item.position || item.title || item.employment_history?.[0]?.title,
+            department: item.department || item.division || item.departments?.[0],
+            confidence: item.confidence || item.score || 0.5,
+            linkedinUrl: item.linkedin_url,
+            source: 'pubrio'
+          }));
 
-        // For now, create placeholder emails from LinkedIn if no email found
-        // This allows us to see the people data and indicates email access limitation
-        contacts = allPeople.map((person: any) => {
-          if (!person.email && person.linkedinUrl) {
-            // Create a placeholder contact to show data is found but emails not accessible
-            return {
-              ...person,
-              email: `${person.name?.toLowerCase().replace(/\s+/g, '.')}@linkedin-contact`,
-              confidence: 0.1 // Low confidence for placeholder
-            };
-          }
-          return person;
-        }).filter((contact: any) => contact.email);
-
-        console.log(`Found ${allPeople.length} people, ${contacts.length} with email info`);
+        console.log(`API returned ${data.data.peoples.length} people, filtered to ${contacts.length} with real emails`);
       } else {
         console.log('Unexpected Pubrio response format:', data);
       }
