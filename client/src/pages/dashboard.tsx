@@ -38,9 +38,9 @@ export default function Dashboard() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-              Lead Discovery Dashboard
+              ProspectFlow Dashboard
             </h2>
-            <p className="text-muted-foreground mt-1 text-lg">Discover and manage email contacts from company websites</p>
+            <p className="text-muted-foreground mt-1 text-lg">Intelligent lead discovery and contact management</p>
           </div>
           <Button className="btn-primary" data-testid="button-add-company">
             <Plus size={18} className="mr-2" />

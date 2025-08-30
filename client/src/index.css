@@ -113,8 +113,8 @@
   }
   
   .sidebar-nav-item.active {
-    @apply text-primary-foreground border-l-4 border-primary;
-    background: linear-gradient(to right, hsl(var(--primary) / 0.2), hsl(var(--primary) / 0.1));
+    @apply text-primary border-l-4 border-primary;
+    background: linear-gradient(to right, hsl(var(--primary) / 0.15), hsl(var(--primary) / 0.08));
     position: relative;
     z-index: 1;
     font-weight: 600;

@@ -30,8 +30,8 @@ export default function Sidebar() {
             <Search className="text-primary-foreground" size={16} />
           </div>
           <div>
-            <h1 className="font-bold text-lg text-foreground">LeadCrawler</h1>
-            <p className="text-xs text-muted-foreground">CRM Platform</p>
+            <h1 className="font-bold text-lg text-foreground">ProspectFlow</h1>
+            <p className="text-xs text-muted-foreground">Lead Intelligence Platform</p>
           </div>
         </div>
       </div>
