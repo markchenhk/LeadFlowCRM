@@ -34,12 +34,12 @@ export abstract class EmailDiscoveryService {
   };
 }
 
-export class PublrioService extends EmailDiscoveryService {
+export class PubrioService extends EmailDiscoveryService {
   getServiceInfo() {
     return {
-      name: "Publrio",
+      name: "Pubrio",
       description: "Find verified email addresses and contact information from company domains",
-      website: "https://publrio.com",
+      website: "https://pubrio.com",
       features: [
         "Domain-based email discovery",
         "Email verification",
@@ -59,7 +59,7 @@ export class PublrioService extends EmailDiscoveryService {
       });
       return response.ok;
     } catch (error) {
-      console.error('Publrio API key validation failed:', error);
+      console.error('Pubrio API key validation failed:', error);
       return false;
     }
   }
@@ -83,7 +83,7 @@ export class PublrioService extends EmailDiscoveryService {
         return {
           contacts: [],
           requestsUsed: 1,
-          source: 'publrio',
+          source: 'pubrio',
           success: false,
           error: `API Error: ${response.status} - ${errorText}`
         };
@@ -97,21 +97,21 @@ export class PublrioService extends EmailDiscoveryService {
         title: item.position,
         department: item.department,
         confidence: item.confidence,
-        source: 'publrio'
+        source: 'pubrio'
       }));
 
       return {
         contacts,
         requestsUsed: 1,
-        source: 'publrio',
+        source: 'pubrio',
         success: true
       };
     } catch (error) {
-      console.error('Publrio email discovery error:', error);
+      console.error('Pubrio email discovery error:', error);
       return {
         contacts: [],
         requestsUsed: 1,
-        source: 'publrio',
+        source: 'pubrio',
         success: false,
         error: error instanceof Error ? error.message : 'Unknown error'
       };
@@ -220,8 +220,8 @@ export class EmailDiscoveryManager {
       let service: EmailDiscoveryService | undefined;
       
       switch (setting.serviceName) {
-        case 'publrio':
-          service = new PublrioService(setting);
+        case 'pubrio':
+          service = new PubrioService(setting);
           break;
         case 'hunter':
           service = new HunterService(setting);
@@ -256,7 +256,7 @@ export class EmailDiscoveryManager {
     features: string[];
   }> {
     return [
-      new PublrioService({} as ApiServiceSettings).getServiceInfo(),
+      new PubrioService({} as ApiServiceSettings).getServiceInfo(),
       new HunterService({} as ApiServiceSettings).getServiceInfo()
     ];
   }

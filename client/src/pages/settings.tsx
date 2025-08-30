@@ -20,12 +20,12 @@ interface ServiceInfo {
 }
 
 const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo }> = {
-  publrio: {
-    baseUrl: "https://api.publrio.com/v1",
+  pubrio: {
+    baseUrl: "https://api.pubrio.com/v1",
     info: {
-      name: "Publrio",
+      name: "Pubrio",
       description: "Find verified email addresses and contact information from company domains",
-      website: "https://publrio.com",
+      website: "https://pubrio.com",
       features: [
         "Domain-based email discovery",
         "Email verification",
