@@ -87,7 +87,7 @@ export default function LeadDiscovery() {
         />
 
         {/* Crawling Progress */}
-        {crawlSessionId && crawlResults?.status === "crawling" && (
+        {crawlSessionId && (crawlResults?.status === "crawling" || crawlResults?.status === "pending") && (
           <Card className="mb-6">
             <CardContent className="p-4">
               <div className="bg-accent rounded-md p-4">
@@ -99,7 +99,7 @@ export default function LeadDiscovery() {
                     <div className="flex justify-between items-center mb-1">
                       <span className="text-sm font-medium">Crawling website...</span>
                       <span className="text-sm text-muted-foreground">
-                        {crawlResults.emails?.length || 0} emails found
+                        {crawlResults?.emails?.length || 0} emails found
                       </span>
                     </div>
                     <div className="w-full bg-muted rounded-full h-2">
@@ -116,10 +116,10 @@ export default function LeadDiscovery() {
         )}
 
         {/* Discovered Contacts */}
-        {crawlResults?.status === "completed" && crawlResults.emails && (
+        {crawlSessionId && crawlResults?.status === "completed" && (
           <DiscoveredContacts 
-            emails={crawlResults.emails}
-            sessionId={crawlSessionId!}
+            emails={crawlResults.emails || []}
+            sessionId={crawlSessionId}
           />
         )}
 
