@@ -138,15 +138,15 @@ export class PubrioService extends EmailDiscoveryService {
       // Pubrio response format (based on actual API response)
       let contacts: EmailContact[] = [];
       
-      if (data.success && data.data && data.data.people && Array.isArray(data.data.people)) {
-        contacts = data.data.people.map((item: any) => ({
-          email: item.email || item.email_address,
+      if (data.data && data.data.peoples && Array.isArray(data.data.peoples)) {
+        contacts = data.data.peoples.map((item: any) => ({
+          email: item.email || item.email_address || item.emails?.[0],
           name: item.full_name || (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : undefined),
-          title: item.job_title || item.position || item.title,
-          department: item.department || item.division,
+          title: item.job_title || item.position || item.title || item.employment_history?.[0]?.title,
+          department: item.department || item.division || item.departments?.[0],
           confidence: item.confidence || item.score,
           source: 'pubrio'
-        }));
+        })).filter(contact => contact.email); // Only include contacts with emails
       } else {
         console.log('Unexpected Pubrio response format:', data);
       }
