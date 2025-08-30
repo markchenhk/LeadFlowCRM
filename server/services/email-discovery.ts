@@ -160,33 +160,30 @@ export class PubrioService extends EmailDiscoveryService {
           console.log('Full person object structure:', JSON.stringify(data.data.peoples[0], null, 2));
         }
 
-        // Only return contacts that have REAL emails from the API
-        // Remove all placeholder/mock data as requested
-        contacts = data.data.peoples
-          .filter((item: any) => {
-            // Only include if there's a real email from API
-            const realEmail = item.email || item.email_address || 
-              (Array.isArray(item.emails) && item.emails.length > 0 && item.emails[0]) ||
-              (item.contacts && Array.isArray(item.contacts) && 
-               item.contacts.find((c: any) => c.type === 'email' && c.value));
-            return realEmail && realEmail !== null;
-          })
-          .map((item: any) => ({
-            email: item.email || item.email_address || 
-              (Array.isArray(item.emails) ? item.emails[0] : null) || 
-              (item.contacts && Array.isArray(item.contacts) ? 
-               item.contacts.find((c: any) => c.type === 'email')?.value : null),
-            name: item.name || 
-              (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : null) || 
-              item.full_name || null,
-            title: item.title || item.job_title || item.position || item.employment_history?.[0]?.title,
-            department: item.department || item.division || item.departments?.[0],
-            confidence: item.confidence || item.score || 0.5,
-            linkedinUrl: item.linkedin_url,
-            source: 'pubrio'
-          }));
+        // Return all people with their professional information
+        contacts = data.data.peoples.map((item: any) => ({
+          email: item.email || item.email_address || 
+            (Array.isArray(item.emails) ? item.emails[0] : null) || 
+            (item.contacts && Array.isArray(item.contacts) ? 
+             item.contacts.find((c: any) => c.type === 'email')?.value : null) ||
+            `contact-${item.people_search_id || 'unknown'}@no-email-access`, // Indicate no email access
+          name: item.name || 
+            (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : null) || 
+            item.full_name || 'Professional Contact',
+          title: item.title || item.job_title || item.position || item.employment_history?.[0]?.title || 'Professional',
+          department: item.department || item.division || item.departments?.[0] || item.functions?.[0],
+          confidence: item.confidence || item.score || 0.8,
+          linkedinUrl: item.linkedin_url,
+          location: item.location || (item.city && item.state ? `${item.city}, ${item.state}` : null),
+          company: item.company?.company_name,
+          companySize: item.company?.company_size_printed,
+          industry: item.company?.industry,
+          seniority: item.seniority,
+          headline: item.headline,
+          source: 'pubrio'
+        }));
 
-        console.log(`API returned ${data.data.peoples.length} people, filtered to ${contacts.length} with real emails`);
+        console.log(`API returned ${data.data.peoples.length} people, showing all professional contacts`);
       } else {
         console.log('Unexpected Pubrio response format:', data);
       }
