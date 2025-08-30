@@ -113,6 +113,7 @@
   .sidebar-nav-item.active {
     @apply bg-primary bg-opacity-10 text-primary;
     position: relative;
+    z-index: 1;
   }
   
   .sidebar-nav-item.active::after {
@@ -123,6 +124,7 @@
     bottom: 0;
     width: 3px;
     background-color: hsl(var(--primary));
+    z-index: 2;
   }
   
   .contact-card {

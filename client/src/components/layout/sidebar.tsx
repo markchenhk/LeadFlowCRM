@@ -24,13 +24,13 @@ export default function Sidebar() {
 
   return (
     <aside className="w-64 bg-card border-r border-border flex flex-col">
-      <div className="p-6 border-b border-border">
+      <div className="p-6 border-b border-border bg-card relative z-10">
         <div className="flex items-center space-x-3">
           <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
             <Search className="text-primary-foreground" size={16} />
           </div>
           <div>
-            <h1 className="font-bold text-lg">LeadCrawler</h1>
+            <h1 className="font-bold text-lg text-foreground">LeadCrawler</h1>
             <p className="text-xs text-muted-foreground">CRM Platform</p>
           </div>
         </div>
