@@ -6,9 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Loader2, Plus, Globe, Settings, ExternalLink, AlertCircle, CheckCircle } from "lucide-react";
+import { Search, Loader2, Plus, Globe, Settings, ExternalLink, AlertCircle, CheckCircle, Users, Building, MapPin, Briefcase, Filter } from "lucide-react";
 import DiscoveredContacts from "@/components/crawler/discovered-contacts";
 import URLInput from "@/components/crawler/url-input";
 import { Link } from "wouter";
@@ -17,6 +19,15 @@ export default function LeadDiscovery() {
   const [discoveryResults, setDiscoveryResults] = useState<any>(null);
   const [currentCompanyId, setCurrentCompanyId] = useState<string | null>(null);
   const [currentDomain, setCurrentDomain] = useState<string | null>(null);
+  const [searchMode, setSearchMode] = useState<'domain' | 'people'>('domain');
+  
+  // People search filters
+  const [jobTitle, setJobTitle] = useState("");
+  const [location, setLocation] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [department, setDepartment] = useState("");
+  const [seniority, setSeniority] = useState("");
+  
   const { toast } = useToast();
 
   // Check API service settings
@@ -27,8 +38,8 @@ export default function LeadDiscovery() {
   const enabledServices = apiSettings.filter((s: any) => s.isEnabled);
 
   const discoverEmailsMutation = useMutation({
-    mutationFn: async ({ domain, companyId }: { domain: string; companyId: string }) => {
-      const response = await apiRequest("POST", "/api/discover-emails", { domain, companyId });
+    mutationFn: async (searchData: { domain?: string; companyId?: string; filters?: any }) => {
+      const response = await apiRequest("POST", "/api/discover-emails", searchData);
       return response.json();
     },
     onSuccess: (data) => {
@@ -63,6 +74,29 @@ export default function LeadDiscovery() {
     setCurrentDomain(domain);
     setDiscoveryResults(null);
     discoverEmailsMutation.mutate({ domain, companyId });
+  };
+
+  const handlePeopleSearch = () => {
+    if (!jobTitle && !location && !companyName && !department) {
+      toast({
+        title: "Search criteria required",
+        description: "Please provide at least one search criterion (job title, location, company, or department).",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const filters = {
+      ...(jobTitle && { job_title: jobTitle }),
+      ...(location && { location: location }),
+      ...(companyName && { company_name: companyName }),
+      ...(department && { department: department }),
+      ...(seniority && { seniority: seniority }),
+    };
+
+    setCurrentDomain(companyName || "People Search");
+    setDiscoveryResults(null);
+    discoverEmailsMutation.mutate({ filters });
   };
 
 
@@ -144,12 +178,136 @@ export default function LeadDiscovery() {
           </Card>
         )}
 
-        {/* URL Input Section */}
-        <URLInput 
-          onStartCrawl={handleStartDiscovery}
-          isLoading={discoverEmailsMutation.isPending}
-          disabled={enabledServices.length === 0}
-        />
+        {/* Search Interface */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Search className="h-5 w-5" />
+              Contact Discovery
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Tabs value={searchMode} onValueChange={(value) => setSearchMode(value as 'domain' | 'people')}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="domain" className="flex items-center gap-2" data-testid="tab-domain-search">
+                  <Globe className="h-4 w-4" />
+                  Company Domain Search
+                </TabsTrigger>
+                <TabsTrigger value="people" className="flex items-center gap-2" data-testid="tab-people-search">
+                  <Users className="h-4 w-4" />
+                  People Search
+                </TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="domain" className="mt-6">
+                <URLInput 
+                  onStartCrawl={handleStartDiscovery}
+                  isLoading={discoverEmailsMutation.isPending}
+                  disabled={enabledServices.length === 0}
+                />
+              </TabsContent>
+              
+              <TabsContent value="people" className="mt-6">
+                <div className="space-y-6">
+                  <Alert>
+                    <Filter className="h-4 w-4" />
+                    <AlertDescription>
+                      Search for specific individuals using demographic and professional filters. 
+                      Provide at least one search criterion to find targeted prospects.
+                    </AlertDescription>
+                  </Alert>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="job-title" className="flex items-center gap-2">
+                        <Briefcase className="h-4 w-4" />
+                        Job Title
+                      </Label>
+                      <Input
+                        id="job-title"
+                        placeholder="e.g., Sales Director, Marketing Manager"
+                        value={jobTitle}
+                        onChange={(e) => setJobTitle(e.target.value)}
+                        data-testid="input-job-title"
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="location" className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4" />
+                        Location
+                      </Label>
+                      <Input
+                        id="location"
+                        placeholder="e.g., California, US; Singapore"
+                        value={location}
+                        onChange={(e) => setLocation(e.target.value)}
+                        data-testid="input-location"
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="company-name" className="flex items-center gap-2">
+                        <Building className="h-4 w-4" />
+                        Company Name
+                      </Label>
+                      <Input
+                        id="company-name"
+                        placeholder="e.g., Google, Microsoft, Salesforce"
+                        value={companyName}
+                        onChange={(e) => setCompanyName(e.target.value)}
+                        data-testid="input-company-name"
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="department">Department</Label>
+                      <Input
+                        id="department"
+                        placeholder="e.g., Sales, Marketing, Engineering"
+                        value={department}
+                        onChange={(e) => setDepartment(e.target.value)}
+                        data-testid="input-department"
+                      />
+                    </div>
+                    
+                    <div className="space-y-2 md:col-span-2">
+                      <Label htmlFor="seniority">Seniority Level</Label>
+                      <Select value={seniority} onValueChange={setSeniority}>
+                        <SelectTrigger data-testid="select-seniority">
+                          <SelectValue placeholder="Select seniority level (optional)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">Any Level</SelectItem>
+                          <SelectItem value="entry">Entry Level</SelectItem>
+                          <SelectItem value="mid">Mid Level</SelectItem>
+                          <SelectItem value="senior">Senior Level</SelectItem>
+                          <SelectItem value="director">Director</SelectItem>
+                          <SelectItem value="vp">VP</SelectItem>
+                          <SelectItem value="c-level">C-Level</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
+                  <Button 
+                    onClick={handlePeopleSearch}
+                    disabled={enabledServices.length === 0 || discoverEmailsMutation.isPending}
+                    className="w-full md:w-auto"
+                    data-testid="button-start-people-search"
+                  >
+                    {discoverEmailsMutation.isPending ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Search className="mr-2 h-4 w-4" />
+                    )}
+                    Search People
+                  </Button>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
 
         {/* Discovery Progress */}
         {discoverEmailsMutation.isPending && (

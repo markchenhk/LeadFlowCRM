@@ -25,6 +25,7 @@ export abstract class EmailDiscoveryService {
   }
 
   abstract discoverEmails(domain: string): Promise<EmailDiscoveryResult>;
+  abstract discoverEmailsWithFilters(filters: any): Promise<EmailDiscoveryResult>;
   abstract validateApiKey(): Promise<boolean>;
   abstract getServiceInfo(): {
     name: string;
@@ -51,6 +52,10 @@ export class PubrioService extends EmailDiscoveryService {
 
   async validateApiKey(): Promise<boolean> {
     try {
+      if (!this.settings.apiKey) {
+        return false;
+      }
+      
       // Pubrio uses the 'pubrio-api-key' header for authentication
       const response = await fetch(`${this.settings.baseUrl}/auth/validate`, {
         headers: {
@@ -66,7 +71,43 @@ export class PubrioService extends EmailDiscoveryService {
   }
 
   async discoverEmails(domain: string): Promise<EmailDiscoveryResult> {
+    return this.discoverEmailsWithFilters({ company_domain: domain });
+  }
+
+  async discoverEmailsWithFilters(filters: any): Promise<EmailDiscoveryResult> {
     try {
+      if (!this.settings.apiKey) {
+        return {
+          contacts: [],
+          requestsUsed: 0,
+          source: 'pubrio',
+          success: false,
+          error: 'API key not configured'
+        };
+      }
+
+      // Convert our filter format to Pubrio's expected format
+      const pubrioFilters: any = {};
+      
+      if (filters.company_domain) {
+        pubrioFilters.company_domain = filters.company_domain;
+      }
+      if (filters.job_title) {
+        pubrioFilters.job_title = filters.job_title;
+      }
+      if (filters.location) {
+        pubrioFilters.location = filters.location;
+      }
+      if (filters.company_name) {
+        pubrioFilters.company_name = filters.company_name;
+      }
+      if (filters.department) {
+        pubrioFilters.department = filters.department;
+      }
+      if (filters.seniority) {
+        pubrioFilters.seniority = filters.seniority;
+      }
+
       // Pubrio uses the 'pubrio-api-key' header for authentication
       const response = await fetch(`${this.settings.baseUrl}/people/search`, {
         method: 'POST',
@@ -75,9 +116,7 @@ export class PubrioService extends EmailDiscoveryService {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          filters: {
-            company_domain: domain
-          },
+          filters: pubrioFilters,
           limit: 50
         })
       });
@@ -152,10 +191,45 @@ export class HunterService extends EmailDiscoveryService {
   }
 
   async discoverEmails(domain: string): Promise<EmailDiscoveryResult> {
+    return this.discoverEmailsWithFilters({ domain });
+  }
+
+  async discoverEmailsWithFilters(filters: any): Promise<EmailDiscoveryResult> {
     try {
-      const response = await fetch(
-        `${this.settings.baseUrl}/domain-search?domain=${encodeURIComponent(domain)}&api_key=${this.settings.apiKey}&limit=50`
-      );
+      if (!this.settings.apiKey) {
+        return {
+          contacts: [],
+          requestsUsed: 0,
+          source: 'hunter',
+          success: false,
+          error: 'API key not configured'
+        };
+      }
+
+      let url = `${this.settings.baseUrl}`;
+      const params = new URLSearchParams({
+        api_key: this.settings.apiKey,
+        limit: '50'
+      });
+
+      // Hunter.io supports different endpoints for different search types
+      if (filters.domain || filters.company_domain) {
+        // Domain search
+        url += '/domain-search';
+        params.append('domain', filters.domain || filters.company_domain);
+      } else {
+        // Hunter.io doesn't support complex people search like Pubrio
+        // For now, return empty results with a message
+        return {
+          contacts: [],
+          requestsUsed: 0,
+          source: 'hunter',
+          success: false,
+          error: 'Hunter.io does not support advanced people search filters. Use domain search instead.'
+        };
+      }
+
+      const response = await fetch(`${url}?${params.toString()}`);
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -219,6 +293,13 @@ export class EmailDiscoveryManager {
     domain: string, 
     serviceSettings: ApiServiceSettings[]
   ): Promise<EmailDiscoveryResult[]> {
+    return this.discoverEmailsWithFilters({ company_domain: domain }, serviceSettings);
+  }
+
+  async discoverEmailsWithFilters(
+    filters: any,
+    serviceSettings: ApiServiceSettings[]
+  ): Promise<EmailDiscoveryResult[]> {
     const results: EmailDiscoveryResult[] = [];
     
     for (const setting of serviceSettings.filter(s => s.isEnabled)) {
@@ -237,7 +318,7 @@ export class EmailDiscoveryManager {
       }
       
       try {
-        const result = await service.discoverEmails(domain);
+        const result = await service.discoverEmailsWithFilters(filters);
         results.push(result);
       } catch (error) {
         console.error(`Error with ${setting.serviceName}:`, error);

@@ -312,10 +312,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Email Discovery API route (new approach)
   app.post("/api/discover-emails", async (req, res) => {
     try {
-      const { domain, companyId } = req.body;
+      const { domain, companyId, filters } = req.body;
       
-      if (!domain || !companyId) {
-        return res.status(400).json({ message: "Domain and company ID are required" });
+      // Support both domain search and people search
+      if (!domain && !filters) {
+        return res.status(400).json({ message: "Either domain or search filters are required" });
       }
 
       // Get enabled API service settings
@@ -331,7 +332,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Use external API services for email discovery
       const discoveryManager = new EmailDiscoveryManager();
-      const results = await discoveryManager.discoverEmailsFromDomain(domain, enabledServices);
+      let results;
+      
+      if (domain) {
+        // Domain-based search
+        results = await discoveryManager.discoverEmailsFromDomain(domain, enabledServices);
+      } else if (filters) {
+        // People search with filters
+        results = await discoveryManager.discoverEmailsWithFilters(filters, enabledServices);
+      } else {
+        return res.status(400).json({ message: "Invalid search parameters" });
+      }
 
       // Combine results from all services
       const allContacts: any[] = [];
@@ -343,7 +354,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (result.success) {
           allContacts.push(...result.contacts.map(contact => ({
             ...contact,
-            companyId: companyId,
+            companyId: companyId || 'people-search',
             source: `${result.source} API`
           })));
         } else if (result.error) {
