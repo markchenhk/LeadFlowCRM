@@ -1,0 +1,353 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { AlertCircle, CheckCircle, Settings as SettingsIcon, ExternalLink, Key, Shield } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useToast } from "@/hooks/use-toast";
+import { ApiServiceSettings } from "@shared/schema";
+
+interface ServiceInfo {
+  name: string;
+  description: string;
+  website: string;
+  features: string[];
+}
+
+const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo }> = {
+  publrio: {
+    baseUrl: "https://api.publrio.com/v1",
+    info: {
+      name: "Publrio",
+      description: "Find verified email addresses and contact information from company domains",
+      website: "https://publrio.com",
+      features: [
+        "Domain-based email discovery",
+        "Email verification",
+        "Contact enrichment",
+        "Bulk processing"
+      ]
+    }
+  },
+  hunter: {
+    baseUrl: "https://api.hunter.io/v2",
+    info: {
+      name: "Hunter.io", 
+      description: "Professional email finder and verifier for businesses",
+      website: "https://hunter.io",
+      features: [
+        "Domain search",
+        "Email finder",
+        "Email verification",
+        "Bulk operations",
+        "API rate limiting"
+      ]
+    }
+  }
+};
+
+function ServiceCard({ 
+  service, 
+  setting, 
+  onSave, 
+  onDelete, 
+  isSaving 
+}: { 
+  service: ServiceInfo;
+  setting?: ApiServiceSettings;
+  onSave: (data: Partial<ApiServiceSettings>) => void;
+  onDelete?: () => void;
+  isSaving: boolean;
+}) {
+  const [apiKey, setApiKey] = useState(setting?.apiKey || "");
+  const [isEnabled, setIsEnabled] = useState(setting?.isEnabled || false);
+  const [isEditing, setIsEditing] = useState(!setting);
+
+  const handleSave = () => {
+    onSave({
+      serviceName: service.name.toLowerCase().replace('.io', ''),
+      apiKey,
+      isEnabled,
+      baseUrl: serviceDefaults[service.name.toLowerCase().replace('.io', '')]?.baseUrl
+    });
+    setIsEditing(false);
+  };
+
+  const formatServiceName = (name: string) => {
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  };
+
+  return (
+    <Card className="w-full" data-testid={`card-service-${service.name.toLowerCase()}`}>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <Key className="h-5 w-5" />
+            </div>
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                {service.name}
+                {setting?.isEnabled && (
+                  <Badge variant="default" className="text-xs">
+                    <CheckCircle className="h-3 w-3 mr-1" />
+                    Active
+                  </Badge>
+                )}
+              </CardTitle>
+              <CardDescription>{service.description}</CardDescription>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => window.open(service.website, '_blank')}
+            data-testid={`button-visit-${service.name.toLowerCase()}`}
+          >
+            <ExternalLink className="h-4 w-4 mr-2" />
+            Visit Site
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <span className="font-medium">Features:</span>
+            <ul className="list-disc list-inside mt-1 text-muted-foreground">
+              {service.features.slice(0, 3).map((feature, idx) => (
+                <li key={idx}>{feature}</li>
+              ))}
+            </ul>
+          </div>
+          {setting && (
+            <div className="space-y-2">
+              <div>
+                <span className="font-medium">Requests Used:</span>
+                <p className="text-muted-foreground">{setting.requestsUsed || 0}</p>
+              </div>
+              {setting.lastUsedAt && (
+                <div>
+                  <span className="font-medium">Last Used:</span>
+                  <p className="text-muted-foreground">
+                    {new Date(setting.lastUsedAt).toLocaleDateString()}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {isEditing ? (
+          <div className="space-y-4 border-t pt-4">
+            <div className="space-y-2">
+              <Label htmlFor={`apikey-${service.name}`}>API Key</Label>
+              <Input
+                id={`apikey-${service.name}`}
+                type="password"
+                placeholder="Enter your API key"
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                data-testid={`input-apikey-${service.name.toLowerCase()}`}
+              />
+              <p className="text-xs text-muted-foreground">
+                Get your API key from <a href={service.website} target="_blank" rel="noopener noreferrer" className="underline">{service.website}</a>
+              </p>
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id={`enabled-${service.name}`}
+                  checked={isEnabled}
+                  onCheckedChange={setIsEnabled}
+                  data-testid={`switch-enabled-${service.name.toLowerCase()}`}
+                />
+                <Label htmlFor={`enabled-${service.name}`}>Enable this service</Label>
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <Button 
+                onClick={handleSave} 
+                disabled={!apiKey || isSaving}
+                data-testid={`button-save-${service.name.toLowerCase()}`}
+              >
+                {isSaving ? "Saving..." : "Save Settings"}
+              </Button>
+              {setting && (
+                <Button 
+                  variant="outline" 
+                  onClick={() => setIsEditing(false)}
+                  data-testid={`button-cancel-${service.name.toLowerCase()}`}
+                >
+                  Cancel
+                </Button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex justify-between items-center border-t pt-4">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-green-600" />
+              <span className="text-sm text-muted-foreground">API key configured</span>
+            </div>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => setIsEditing(true)}
+                data-testid={`button-edit-${service.name.toLowerCase()}`}
+              >
+                Edit Settings
+              </Button>
+              {onDelete && (
+                <Button 
+                  variant="destructive" 
+                  size="sm"
+                  onClick={onDelete}
+                  data-testid={`button-delete-${service.name.toLowerCase()}`}
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function Settings() {
+  const { toast } = useToast();
+  
+  const { data: settings = [], isLoading } = useQuery<ApiServiceSettings[]>({
+    queryKey: ["/api/settings/services"],
+  });
+
+  const saveSettingMutation = useMutation({
+    mutationFn: async (data: Partial<ApiServiceSettings> & { id?: string }) => {
+      if (data.id) {
+        return apiRequest("PUT", `/api/settings/services/${data.id}`, data);
+      } else {
+        return apiRequest("POST", "/api/settings/services", data);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings/services"] });
+      toast({
+        title: "Settings saved",
+        description: "API service settings have been updated successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save settings. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteSettingMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("DELETE", `/api/settings/services/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings/services"] });
+      toast({
+        title: "Service removed",
+        description: "API service has been removed successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to remove service. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSaveSetting = (serviceName: string, data: Partial<ApiServiceSettings>) => {
+    const existingSetting = settings.find(s => s.serviceName === serviceName);
+    saveSettingMutation.mutate({
+      ...data,
+      id: existingSetting?.id,
+    });
+  };
+
+  const handleDeleteSetting = (id: string) => {
+    deleteSettingMutation.mutate(id);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto px-6 py-8">
+        <div className="space-y-6">
+          <div className="h-8 w-48 bg-gray-200 animate-pulse rounded"></div>
+          <div className="grid gap-6">
+            {[1, 2].map(i => (
+              <div key={i} className="h-64 bg-gray-200 animate-pulse rounded-lg"></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-6 py-8" data-testid="page-settings">
+      <div className="space-y-6">
+        <div className="flex items-center gap-3">
+          <SettingsIcon className="h-8 w-8" />
+          <div>
+            <h1 className="text-3xl font-bold" data-testid="text-page-title">API Service Settings</h1>
+            <p className="text-muted-foreground">
+              Configure external email discovery services for lead generation
+            </p>
+          </div>
+        </div>
+
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Important:</strong> API keys are stored securely and used only for email discovery. 
+            Each service has its own pricing and rate limits. Check their websites for current pricing.
+          </AlertDescription>
+        </Alert>
+
+        <div className="grid gap-6">
+          {Object.entries(serviceDefaults).map(([key, config]) => {
+            const setting = settings.find(s => s.serviceName === key);
+            return (
+              <ServiceCard
+                key={key}
+                service={config.info}
+                setting={setting}
+                onSave={(data) => handleSaveSetting(key, data)}
+                onDelete={setting ? () => handleDeleteSetting(setting.id) : undefined}
+                isSaving={saveSettingMutation.isPending}
+              />
+            );
+          })}
+        </div>
+
+        {settings.some(s => s.isEnabled) && (
+          <Alert>
+            <CheckCircle className="h-4 w-4" />
+            <AlertDescription>
+              Great! You have {settings.filter(s => s.isEnabled).length} API service(s) configured. 
+              You can now use the Lead Discovery feature to find email contacts using these external services.
+            </AlertDescription>
+          </Alert>
+        )}
+      </div>
+    </div>
+  );
+}

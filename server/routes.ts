@@ -1,9 +1,10 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertCompanySchema, insertContactSchema, insertCrawlSessionSchema } from "@shared/schema";
+import { insertCompanySchema, insertContactSchema, insertCrawlSessionSchema, insertApiServiceSettingsSchema } from "@shared/schema";
 import { spawn } from "child_process";
 import path from "path";
+import { EmailDiscoveryManager } from "./services/email-discovery";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
@@ -246,6 +247,133 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch crawl results" });
+    }
+  });
+
+  // API Service Settings routes
+  app.get("/api/settings/services", async (req, res) => {
+    try {
+      // For now, use a hardcoded user ID. In production, get from auth
+      const userId = "default-user";
+      const settings = await storage.getApiServiceSettings(userId);
+      res.json(settings);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch API service settings" });
+    }
+  });
+
+  app.get("/api/settings/services/:serviceName", async (req, res) => {
+    try {
+      const userId = "default-user";
+      const setting = await storage.getApiServiceSetting(userId, req.params.serviceName);
+      if (!setting) {
+        return res.status(404).json({ message: "Service setting not found" });
+      }
+      res.json(setting);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch service setting" });
+    }
+  });
+
+  app.post("/api/settings/services", async (req, res) => {
+    try {
+      const userId = "default-user";
+      const parsed = insertApiServiceSettingsSchema.parse({ ...req.body, userId });
+      const setting = await storage.createApiServiceSetting(parsed);
+      res.json(setting);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid service setting data" });
+    }
+  });
+
+  app.put("/api/settings/services/:id", async (req, res) => {
+    try {
+      const setting = await storage.updateApiServiceSetting(req.params.id, req.body);
+      res.json(setting);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update service setting" });
+    }
+  });
+
+  app.delete("/api/settings/services/:id", async (req, res) => {
+    try {
+      await storage.deleteApiServiceSetting(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete service setting" });
+    }
+  });
+
+  // Email Discovery API route (new approach)
+  app.post("/api/discover-emails", async (req, res) => {
+    try {
+      const { domain, companyId } = req.body;
+      
+      if (!domain || !companyId) {
+        return res.status(400).json({ message: "Domain and company ID are required" });
+      }
+
+      // Get enabled API service settings
+      const userId = "default-user";
+      const serviceSettings = await storage.getApiServiceSettings(userId);
+      const enabledServices = serviceSettings.filter(s => s.isEnabled);
+
+      if (enabledServices.length === 0) {
+        return res.status(400).json({ 
+          message: "No API services enabled. Please configure API services in Settings." 
+        });
+      }
+
+      // Use external API services for email discovery
+      const discoveryManager = new EmailDiscoveryManager();
+      const results = await discoveryManager.discoverEmailsFromDomain(domain, enabledServices);
+
+      // Combine results from all services
+      const allContacts: any[] = [];
+      let totalRequestsUsed = 0;
+      let errors: string[] = [];
+
+      for (const result of results) {
+        totalRequestsUsed += result.requestsUsed;
+        if (result.success) {
+          allContacts.push(...result.contacts.map(contact => ({
+            ...contact,
+            companyId: companyId,
+            source: `${result.source} API`
+          })));
+        } else if (result.error) {
+          errors.push(`${result.source}: ${result.error}`);
+        }
+      }
+
+      // Remove duplicate emails
+      const uniqueContacts = allContacts.filter((contact, index, self) =>
+        index === self.findIndex(c => c.email === contact.email)
+      );
+
+      // Update API usage tracking
+      for (const service of enabledServices) {
+        const serviceResult = results.find(r => r.source === service.serviceName);
+        if (serviceResult) {
+          await storage.updateApiServiceSetting(service.id, {
+            requestsUsed: service.requestsUsed + serviceResult.requestsUsed,
+            lastUsedAt: new Date()
+          });
+        }
+      }
+
+      res.json({
+        status: "completed",
+        emails: uniqueContacts,
+        emailsFound: uniqueContacts.length,
+        servicesUsed: results.map(r => r.source),
+        requestsUsed: totalRequestsUsed,
+        errors: errors.length > 0 ? errors : undefined
+      });
+
+    } catch (error) {
+      console.error("Email discovery error:", error);
+      res.status(500).json({ message: "Failed to discover emails" });
     }
   });
 

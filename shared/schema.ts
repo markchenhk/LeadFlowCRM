@@ -56,6 +56,21 @@ export const crawlSessions = pgTable("crawl_sessions", {
   completedAt: timestamp("completed_at"),
 });
 
+export const apiServiceSettings = pgTable("api_service_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  serviceName: text("service_name").notNull(), // publrio, hunter, etc.
+  isEnabled: boolean("is_enabled").default(false),
+  apiKey: text("api_key"), // encrypted API key
+  baseUrl: text("base_url").notNull(),
+  requestsUsed: integer("requests_used").default(0),
+  requestsLimit: integer("requests_limit").default(0),
+  lastUsedAt: timestamp("last_used_at"),
+  settings: jsonb("settings"), // service-specific settings
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Relations
 export const companiesRelations = relations(companies, ({ many }) => ({
   contacts: many(contacts),
@@ -73,6 +88,17 @@ export const crawlSessionsRelations = relations(crawlSessions, ({ one }) => ({
   company: one(companies, {
     fields: [crawlSessions.companyId],
     references: [companies.id],
+  }),
+}));
+
+export const usersRelations = relations(users, ({ many }) => ({
+  apiServiceSettings: many(apiServiceSettings),
+}));
+
+export const apiServiceSettingsRelations = relations(apiServiceSettings, ({ one }) => ({
+  user: one(users, {
+    fields: [apiServiceSettings.userId],
+    references: [users.id],
   }),
 }));
 
@@ -102,6 +128,14 @@ export const insertCrawlSessionSchema = createInsertSchema(crawlSessions).omit({
   completedAt: true,
 });
 
+export const insertApiServiceSettingsSchema = createInsertSchema(apiServiceSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  requestsUsed: true,
+  lastUsedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -114,3 +148,6 @@ export type InsertContact = z.infer<typeof insertContactSchema>;
 
 export type CrawlSession = typeof crawlSessions.$inferSelect;
 export type InsertCrawlSession = z.infer<typeof insertCrawlSessionSchema>;
+
+export type ApiServiceSettings = typeof apiServiceSettings.$inferSelect;
+export type InsertApiServiceSettings = z.infer<typeof insertApiServiceSettingsSchema>;

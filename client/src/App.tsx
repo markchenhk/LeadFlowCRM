@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import LeadDiscovery from "@/pages/lead-discovery";
 import Contacts from "@/pages/contacts";
 import Companies from "@/pages/companies";
+import Settings from "@/pages/settings";
 import MainLayout from "@/components/layout/main-layout";
 
 function Router() {
@@ -18,6 +19,7 @@ function Router() {
         <Route path="/lead-discovery" component={LeadDiscovery} />
         <Route path="/contacts" component={Contacts} />
         <Route path="/companies" component={Companies} />
+        <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>
     </MainLayout>

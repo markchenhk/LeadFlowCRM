@@ -13,9 +13,10 @@ import type { Company } from "@shared/schema";
 interface URLInputProps {
   onStartCrawl: (url: string, companyId: string) => void;
   isLoading: boolean;
+  disabled?: boolean;
 }
 
-export default function URLInput({ onStartCrawl, isLoading }: URLInputProps) {
+export default function URLInput({ onStartCrawl, isLoading, disabled = false }: URLInputProps) {
   const [url, setUrl] = useState("");
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
   const [newCompanyName, setNewCompanyName] = useState("");
@@ -177,7 +178,7 @@ export default function URLInput({ onStartCrawl, isLoading }: URLInputProps) {
 
           <Button 
             onClick={handleStartCrawl}
-            disabled={isLoading || createCompanyMutation.isPending}
+            disabled={disabled || isLoading || createCompanyMutation.isPending}
             className="w-full md:w-auto"
             data-testid="button-start-crawling"
           >

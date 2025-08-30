@@ -1,9 +1,10 @@
 import { 
-  users, companies, contacts, crawlSessions,
+  users, companies, contacts, crawlSessions, apiServiceSettings,
   type User, type InsertUser,
   type Company, type InsertCompany,
   type Contact, type InsertContact,
-  type CrawlSession, type InsertCrawlSession
+  type CrawlSession, type InsertCrawlSession,
+  type ApiServiceSettings, type InsertApiServiceSettings
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, like, and, sql } from "drizzle-orm";
@@ -37,6 +38,13 @@ export interface IStorage {
   getCrawlSession(id: string): Promise<CrawlSession | undefined>;
   createCrawlSession(session: InsertCrawlSession): Promise<CrawlSession>;
   updateCrawlSession(id: string, updates: Partial<CrawlSession>): Promise<CrawlSession>;
+
+  // API Service Settings methods
+  getApiServiceSettings(userId: string): Promise<ApiServiceSettings[]>;
+  getApiServiceSetting(userId: string, serviceName: string): Promise<ApiServiceSettings | undefined>;
+  createApiServiceSetting(setting: InsertApiServiceSettings): Promise<ApiServiceSettings>;
+  updateApiServiceSetting(id: string, updates: Partial<ApiServiceSettings>): Promise<ApiServiceSettings>;
+  deleteApiServiceSetting(id: string): Promise<void>;
 
   // Analytics methods
   getStats(): Promise<{
@@ -235,6 +243,37 @@ export class DatabaseStorage implements IStorage {
       .where(eq(crawlSessions.id, id))
       .returning();
     return session;
+  }
+
+  // API Service Settings methods
+  async getApiServiceSettings(userId: string): Promise<ApiServiceSettings[]> {
+    return await db.select().from(apiServiceSettings).where(eq(apiServiceSettings.userId, userId));
+  }
+
+  async getApiServiceSetting(userId: string, serviceName: string): Promise<ApiServiceSettings | undefined> {
+    const [setting] = await db
+      .select()
+      .from(apiServiceSettings)
+      .where(and(eq(apiServiceSettings.userId, userId), eq(apiServiceSettings.serviceName, serviceName)));
+    return setting || undefined;
+  }
+
+  async createApiServiceSetting(insertSetting: InsertApiServiceSettings): Promise<ApiServiceSettings> {
+    const [setting] = await db.insert(apiServiceSettings).values(insertSetting).returning();
+    return setting;
+  }
+
+  async updateApiServiceSetting(id: string, updates: Partial<ApiServiceSettings>): Promise<ApiServiceSettings> {
+    const [setting] = await db
+      .update(apiServiceSettings)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(apiServiceSettings.id, id))
+      .returning();
+    return setting;
+  }
+
+  async deleteApiServiceSetting(id: string): Promise<void> {
+    await db.delete(apiServiceSettings).where(eq(apiServiceSettings.id, id));
   }
 
   // Analytics methods
