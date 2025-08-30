@@ -116,10 +116,15 @@ export class PubrioService extends EmailDiscoveryService {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          filters: pubrioFilters,
-          limit: 50,
-          include_emails: true,
-          include_contacts: true
+          profile_id: 123, // Required field as per documentation
+          domains: filters.company_domain ? [filters.company_domain] : [],
+          people_titles: filters.job_title ? [filters.job_title] : undefined,
+          people_locations: filters.location ? [filters.location] : undefined,
+          departments: filters.department ? [filters.department] : undefined,
+          management_levels: filters.seniority ? [filters.seniority] : undefined,
+          search_term: filters.company_name || undefined,
+          per_page: 25,
+          page: 1
         })
       });
 
@@ -139,11 +144,10 @@ export class PubrioService extends EmailDiscoveryService {
         total_entries: data.data?.pagination?.total_entries,
         returned_count: data.data?.peoples?.length,
         first_person_sample: data.data?.peoples?.[0] ? {
-          name: data.data.peoples[0].full_name,
-          email: data.data.peoples[0].email,
-          emails: data.data.peoples[0].emails,
+          name: data.data.peoples[0].name || data.data.peoples[0].first_name + ' ' + data.data.peoples[0].last_name,
+          email: data.data.peoples[0].emails,
           contacts: data.data.peoples[0].contacts,
-          title: data.data.peoples[0].employment_history?.[0]?.title
+          title: data.data.peoples[0].title
         } : 'No people returned'
       });
       
@@ -172,10 +176,10 @@ export class PubrioService extends EmailDiscoveryService {
               (Array.isArray(item.emails) ? item.emails[0] : null) || 
               (item.contacts && Array.isArray(item.contacts) ? 
                item.contacts.find((c: any) => c.type === 'email')?.value : null),
-            name: item.full_name || 
+            name: item.name || 
               (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : null) || 
-              item.name || null,
-            title: item.job_title || item.position || item.title || item.employment_history?.[0]?.title,
+              item.full_name || null,
+            title: item.title || item.job_title || item.position || item.employment_history?.[0]?.title,
             department: item.department || item.division || item.departments?.[0],
             confidence: item.confidence || item.score || 0.5,
             linkedinUrl: item.linkedin_url,
