@@ -1,0 +1,285 @@
+import { 
+  users, companies, contacts, crawlSessions,
+  type User, type InsertUser,
+  type Company, type InsertCompany,
+  type Contact, type InsertContact,
+  type CrawlSession, type InsertCrawlSession
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, like, and, sql } from "drizzle-orm";
+
+export interface IStorage {
+  // User methods
+  getUser(id: string): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+
+  // Company methods
+  getCompanies(): Promise<Company[]>;
+  getCompany(id: string): Promise<Company | undefined>;
+  getCompanyByDomain(domain: string): Promise<Company | undefined>;
+  createCompany(company: InsertCompany): Promise<Company>;
+  updateCompany(id: string, updates: Partial<Company>): Promise<Company>;
+  deleteCompany(id: string): Promise<void>;
+
+  // Contact methods
+  getContacts(): Promise<(Contact & { company: Company })[]>;
+  getContactsByCompany(companyId: string): Promise<Contact[]>;
+  getContact(id: string): Promise<Contact | undefined>;
+  createContact(contact: InsertContact): Promise<Contact>;
+  createContacts(contacts: InsertContact[]): Promise<Contact[]>;
+  updateContact(id: string, updates: Partial<Contact>): Promise<Contact>;
+  deleteContact(id: string): Promise<void>;
+  searchContacts(query: string): Promise<(Contact & { company: Company })[]>;
+
+  // Crawl session methods
+  getCrawlSessions(): Promise<(CrawlSession & { company: Company })[]>;
+  getCrawlSession(id: string): Promise<CrawlSession | undefined>;
+  createCrawlSession(session: InsertCrawlSession): Promise<CrawlSession>;
+  updateCrawlSession(id: string, updates: Partial<CrawlSession>): Promise<CrawlSession>;
+
+  // Analytics methods
+  getStats(): Promise<{
+    totalContacts: number;
+    totalCompanies: number;
+    activeLeads: number;
+    successRate: number;
+  }>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User methods
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  // Company methods
+  async getCompanies(): Promise<Company[]> {
+    return await db.select().from(companies).orderBy(desc(companies.updatedAt));
+  }
+
+  async getCompany(id: string): Promise<Company | undefined> {
+    const [company] = await db.select().from(companies).where(eq(companies.id, id));
+    return company || undefined;
+  }
+
+  async getCompanyByDomain(domain: string): Promise<Company | undefined> {
+    const [company] = await db.select().from(companies).where(eq(companies.domain, domain));
+    return company || undefined;
+  }
+
+  async createCompany(insertCompany: InsertCompany): Promise<Company> {
+    const [company] = await db.insert(companies).values(insertCompany).returning();
+    return company;
+  }
+
+  async updateCompany(id: string, updates: Partial<Company>): Promise<Company> {
+    const [company] = await db
+      .update(companies)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(companies.id, id))
+      .returning();
+    return company;
+  }
+
+  async deleteCompany(id: string): Promise<void> {
+    await db.delete(companies).where(eq(companies.id, id));
+  }
+
+  // Contact methods
+  async getContacts(): Promise<(Contact & { company: Company })[]> {
+    return await db
+      .select()
+      .from(contacts)
+      .leftJoin(companies, eq(contacts.companyId, companies.id))
+      .orderBy(desc(contacts.updatedAt))
+      .then(rows => rows.map(row => ({
+        ...row.contacts,
+        company: row.companies!
+      })));
+  }
+
+  async getContactsByCompany(companyId: string): Promise<Contact[]> {
+    return await db.select().from(contacts).where(eq(contacts.companyId, companyId));
+  }
+
+  async getContact(id: string): Promise<Contact | undefined> {
+    const [contact] = await db.select().from(contacts).where(eq(contacts.id, id));
+    return contact || undefined;
+  }
+
+  async createContact(insertContact: InsertContact): Promise<Contact> {
+    const [contact] = await db.insert(contacts).values(insertContact).returning();
+    
+    // Update company contact count
+    await db
+      .update(companies)
+      .set({ 
+        contactCount: sql`${companies.contactCount} + 1`,
+        updatedAt: new Date()
+      })
+      .where(eq(companies.id, insertContact.companyId));
+    
+    return contact;
+  }
+
+  async createContacts(insertContacts: InsertContact[]): Promise<Contact[]> {
+    if (insertContacts.length === 0) return [];
+    
+    const createdContacts = await db.insert(contacts).values(insertContacts).returning();
+    
+    // Update company contact counts
+    const companyUpdates = insertContacts.reduce((acc, contact) => {
+      acc[contact.companyId] = (acc[contact.companyId] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    for (const [companyId, count] of Object.entries(companyUpdates)) {
+      await db
+        .update(companies)
+        .set({ 
+          contactCount: sql`${companies.contactCount} + ${count}`,
+          updatedAt: new Date()
+        })
+        .where(eq(companies.id, companyId));
+    }
+    
+    return createdContacts;
+  }
+
+  async updateContact(id: string, updates: Partial<Contact>): Promise<Contact> {
+    const [contact] = await db
+      .update(contacts)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(contacts.id, id))
+      .returning();
+    return contact;
+  }
+
+  async deleteContact(id: string): Promise<void> {
+    const contact = await this.getContact(id);
+    if (contact) {
+      await db.delete(contacts).where(eq(contacts.id, id));
+      
+      // Update company contact count
+      await db
+        .update(companies)
+        .set({ 
+          contactCount: sql`${companies.contactCount} - 1`,
+          updatedAt: new Date()
+        })
+        .where(eq(companies.id, contact.companyId));
+    }
+  }
+
+  async searchContacts(query: string): Promise<(Contact & { company: Company })[]> {
+    return await db
+      .select()
+      .from(contacts)
+      .leftJoin(companies, eq(contacts.companyId, companies.id))
+      .where(
+        and(
+          sql`(
+            ${contacts.name} ILIKE ${`%${query}%`} OR 
+            ${contacts.email} ILIKE ${`%${query}%`} OR
+            ${contacts.title} ILIKE ${`%${query}%`} OR
+            ${companies.name} ILIKE ${`%${query}%`}
+          )`
+        )
+      )
+      .orderBy(desc(contacts.updatedAt))
+      .then(rows => rows.map(row => ({
+        ...row.contacts,
+        company: row.companies!
+      })));
+  }
+
+  // Crawl session methods
+  async getCrawlSessions(): Promise<(CrawlSession & { company: Company })[]> {
+    return await db
+      .select()
+      .from(crawlSessions)
+      .leftJoin(companies, eq(crawlSessions.companyId, companies.id))
+      .orderBy(desc(crawlSessions.startedAt))
+      .then(rows => rows.map(row => ({
+        ...row.crawl_sessions,
+        company: row.companies!
+      })));
+  }
+
+  async getCrawlSession(id: string): Promise<CrawlSession | undefined> {
+    const [session] = await db.select().from(crawlSessions).where(eq(crawlSessions.id, id));
+    return session || undefined;
+  }
+
+  async createCrawlSession(insertSession: InsertCrawlSession): Promise<CrawlSession> {
+    const [session] = await db.insert(crawlSessions).values(insertSession).returning();
+    return session;
+  }
+
+  async updateCrawlSession(id: string, updates: Partial<CrawlSession>): Promise<CrawlSession> {
+    const [session] = await db
+      .update(crawlSessions)
+      .set(updates)
+      .where(eq(crawlSessions.id, id))
+      .returning();
+    return session;
+  }
+
+  // Analytics methods
+  async getStats(): Promise<{
+    totalContacts: number;
+    totalCompanies: number;
+    activeLeads: number;
+    successRate: number;
+  }> {
+    const [contactCount] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(contacts);
+
+    const [companyCount] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(companies);
+
+    const [activeLeadCount] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(contacts)
+      .where(sql`${contacts.status} IN ('discovered', 'contacted')`);
+
+    const [responseCount] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(contacts)
+      .where(eq(contacts.status, 'responded'));
+
+    const totalContacted = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(contacts)
+      .where(sql`${contacts.status} IN ('contacted', 'responded', 'qualified')`);
+
+    const totalContactedCount = totalContacted[0]?.count || 0;
+    const responseCountNum = responseCount[0]?.count || 0;
+    const successRate = totalContactedCount > 0 
+      ? Math.round(responseCountNum / totalContactedCount * 100)
+      : 0;
+
+    return {
+      totalContacts: contactCount[0]?.count || 0,
+      totalCompanies: companyCount[0]?.count || 0,
+      activeLeads: activeLeadCount[0]?.count || 0,
+      successRate,
+    };
+  }
+}
+
+export const storage = new DatabaseStorage();

@@ -1,0 +1,335 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertCompanySchema } from "@shared/schema";
+import { Plus, Building, Globe, Users, Calendar, MoreHorizontal } from "lucide-react";
+import type { Company, InsertCompany } from "@shared/schema";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+
+export default function Companies() {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: companies, isLoading } = useQuery<Company[]>({
+    queryKey: ["/api/companies"],
+  });
+
+  const form = useForm<InsertCompany>({
+    resolver: zodResolver(insertCompanySchema),
+    defaultValues: {
+      name: "",
+      domain: "",
+      website: "",
+      description: "",
+      industry: "",
+      size: "",
+      location: "",
+    },
+  });
+
+  const createCompanyMutation = useMutation({
+    mutationFn: async (data: InsertCompany) => {
+      const response = await apiRequest("POST", "/api/companies", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      setDialogOpen(false);
+      form.reset();
+      toast({
+        title: "Company Added",
+        description: "New company has been added to your CRM.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add company. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteCompanyMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/companies/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      toast({
+        title: "Company Deleted",
+        description: "Company has been removed from your CRM.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete company.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: InsertCompany) => {
+    createCompanyMutation.mutate(data);
+  };
+
+  const extractDomainFromWebsite = (website: string) => {
+    try {
+      const url = new URL(website.startsWith('http') ? website : `https://${website}`);
+      return url.hostname.replace('www.', '');
+    } catch {
+      return '';
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Header */}
+      <header className="bg-card border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold">Companies</h2>
+            <p className="text-muted-foreground">Manage your company database</p>
+          </div>
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button data-testid="button-add-company">
+                <Plus size={16} className="mr-2" />
+                Add Company
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Add New Company</DialogTitle>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Company Name</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="Acme Corp" 
+                            {...field} 
+                            data-testid="input-company-name"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="website"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Website</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="https://acme.com" 
+                            {...field}
+                            onChange={(e) => {
+                              field.onChange(e);
+                              const domain = extractDomainFromWebsite(e.target.value);
+                              form.setValue("domain", domain);
+                            }}
+                            data-testid="input-company-website"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="industry"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Industry (Optional)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="Technology" 
+                            {...field}
+                            value={field.value || ""}
+                            data-testid="input-company-industry"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description (Optional)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="Brief company description" 
+                            {...field}
+                            value={field.value || ""}
+                            data-testid="input-company-description"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <div className="flex justify-end space-x-2">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => setDialogOpen(false)}
+                      data-testid="button-cancel-company"
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      type="submit" 
+                      disabled={createCompanyMutation.isPending}
+                      data-testid="button-save-company"
+                    >
+                      {createCompanyMutation.isPending ? "Saving..." : "Save Company"}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </header>
+
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto p-6">
+        {isLoading ? (
+          <div className="text-center py-8 text-muted-foreground">
+            Loading companies...
+          </div>
+        ) : companies?.length === 0 ? (
+          <Card>
+            <CardContent className="text-center py-8">
+              <Building className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-medium mb-2">No companies found</h3>
+              <p className="text-muted-foreground mb-4">
+                Add your first company to start managing contacts.
+              </p>
+              <Button onClick={() => setDialogOpen(true)} data-testid="button-add-first-company">
+                <Plus size={16} className="mr-2" />
+                Add Company
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {companies?.map((company: Company) => (
+              <Card 
+                key={company.id} 
+                className="hover:shadow-md transition-all duration-200"
+                data-testid={`company-card-${company.id}`}
+              >
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+                        <Building className="text-primary-foreground" size={16} />
+                      </div>
+                      <div>
+                        <CardTitle className="text-base" data-testid={`company-name-${company.id}`}>
+                          {company.name}
+                        </CardTitle>
+                        <p className="text-sm text-muted-foreground" data-testid={`company-domain-${company.id}`}>
+                          {company.domain}
+                        </p>
+                      </div>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => deleteCompanyMutation.mutate(company.id)}
+                      disabled={deleteCompanyMutation.isPending}
+                      data-testid={`button-delete-company-${company.id}`}
+                    >
+                      <MoreHorizontal size={16} />
+                    </Button>
+                  </div>
+                </CardHeader>
+                
+                <CardContent className="pt-0">
+                  <div className="space-y-2 mb-4">
+                    {company.description && (
+                      <p className="text-sm text-muted-foreground" data-testid={`company-description-${company.id}`}>
+                        {company.description}
+                      </p>
+                    )}
+                    
+                    {company.industry && (
+                      <div className="flex items-center space-x-2 text-sm">
+                        <span className="text-muted-foreground">Industry:</span>
+                        <span data-testid={`company-industry-${company.id}`}>{company.industry}</span>
+                      </div>
+                    )}
+                    
+                    <div className="flex items-center space-x-2 text-sm">
+                      <Globe className="text-muted-foreground" size={14} />
+                      <a 
+                        href={company.website} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline truncate"
+                        data-testid={`company-website-${company.id}`}
+                      >
+                        {company.website}
+                      </a>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between pt-2 border-t border-border">
+                    <div className="flex items-center space-x-2 text-sm">
+                      <Users size={14} className="text-muted-foreground" />
+                      <span data-testid={`company-contact-count-${company.id}`}>
+                        {company.contactCount} contacts
+                      </span>
+                    </div>
+                    
+                    <div className="text-xs text-muted-foreground">
+                      {company.lastCrawledAt ? (
+                        <div className="flex items-center space-x-1">
+                          <Calendar size={12} />
+                          <span>
+                            Crawled {new Date(company.lastCrawledAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      ) : (
+                        "Never crawled"
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

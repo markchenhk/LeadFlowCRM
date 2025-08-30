@@ -1,0 +1,252 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X } from "lucide-react";
+import type { Contact, Company } from "@shared/schema";
+
+export default function Contacts() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: contacts, isLoading } = useQuery<(Contact & { company: Company })[]>({
+    queryKey: ["/api/contacts", { search: searchQuery || undefined }],
+  });
+
+  const updateContactMutation = useMutation({
+    mutationFn: async ({ id, updates }: { id: string; updates: Partial<Contact> }) => {
+      const response = await apiRequest("PUT", `/api/contacts/${id}`, updates);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      toast({
+        title: "Contact Updated",
+        description: "Contact information has been updated.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update contact.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteContactMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/contacts/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      toast({
+        title: "Contact Deleted",
+        description: "Contact has been removed from your CRM.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete contact.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const getStatusBadgeVariant = (status: string) => {
+    switch (status) {
+      case "discovered": return "default";
+      case "contacted": return "secondary";
+      case "responded": return "outline";
+      case "qualified": return "default";
+      default: return "default";
+    }
+  };
+
+  const getInitials = (contact: Contact & { company: Company }) => {
+    if (contact.name) {
+      return contact.name.split(' ').map(n => n[0]).join('').toUpperCase();
+    }
+    return contact.email[0].toUpperCase();
+  };
+
+  const filteredContacts = contacts?.filter((contact: Contact & { company: Company }) => {
+    if (statusFilter !== "all" && contact.status !== statusFilter) {
+      return false;
+    }
+    return true;
+  }) || [];
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Header */}
+      <header className="bg-card border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold">Contacts</h2>
+            <p className="text-muted-foreground">Manage your contact database</p>
+          </div>
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2">
+              <Search size={16} className="text-muted-foreground" />
+              <Input
+                placeholder="Search contacts..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-64"
+                data-testid="input-search-contacts"
+              />
+            </div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-32" data-testid="select-status-filter">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="discovered">Discovered</SelectItem>
+                <SelectItem value="contacted">Contacted</SelectItem>
+                <SelectItem value="responded">Responded</SelectItem>
+                <SelectItem value="qualified">Qualified</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </header>
+
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto p-6">
+        {isLoading ? (
+          <div className="text-center py-8 text-muted-foreground">
+            Loading contacts...
+          </div>
+        ) : filteredContacts.length === 0 ? (
+          <Card>
+            <CardContent className="text-center py-8">
+              <User className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-medium mb-2">No contacts found</h3>
+              <p className="text-muted-foreground mb-4">
+                {searchQuery ? "No contacts match your search criteria." : "Start by crawling a company website to discover contacts."}
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredContacts.map((contact: Contact & { company: Company }) => (
+              <Card 
+                key={contact.id} 
+                className="contact-card hover:shadow-md transition-all duration-200"
+                data-testid={`contact-card-${contact.id}`}
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
+                        <span className="text-primary-foreground font-medium text-sm">
+                          {getInitials(contact)}
+                        </span>
+                      </div>
+                      <div>
+                        <h4 className="font-medium" data-testid={`contact-name-${contact.id}`}>
+                          {contact.name || contact.email.split('@')[0]}
+                        </h4>
+                        {contact.title && (
+                          <p className="text-sm text-muted-foreground" data-testid={`contact-title-${contact.id}`}>
+                            {contact.title}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <Badge variant={getStatusBadgeVariant(contact.status || "discovered")}>
+                      {contact.status || "discovered"}
+                    </Badge>
+                  </div>
+                  
+                  <div className="space-y-2 mb-4">
+                    <div className="flex items-center space-x-2 text-sm">
+                      <Mail className="text-muted-foreground" size={14} />
+                      <span className="truncate" data-testid={`contact-email-${contact.id}`}>
+                        {contact.email}
+                      </span>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2 text-sm">
+                      <Building className="text-muted-foreground" size={14} />
+                      <span className="truncate" data-testid={`contact-company-${contact.id}`}>
+                        {contact.company.name}
+                      </span>
+                    </div>
+                    
+                    {contact.phone && (
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Phone className="text-muted-foreground" size={14} />
+                        <span data-testid={`contact-phone-${contact.id}`}>
+                          {contact.phone}
+                        </span>
+                      </div>
+                    )}
+                    
+                    {contact.source && (
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Globe className="text-muted-foreground" size={14} />
+                        <span className="text-muted-foreground truncate">
+                          Found on: {contact.source.split('/').pop() || contact.source}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="flex space-x-2">
+                    <Select
+                      value={contact.status || "discovered"}
+                      onValueChange={(value) => 
+                        updateContactMutation.mutate({ 
+                          id: contact.id, 
+                          updates: { status: value } 
+                        })
+                      }
+                    >
+                      <SelectTrigger className="flex-1" data-testid={`select-status-${contact.id}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="discovered">Discovered</SelectItem>
+                        <SelectItem value="contacted">Contacted</SelectItem>
+                        <SelectItem value="responded">Responded</SelectItem>
+                        <SelectItem value="qualified">Qualified</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => deleteContactMutation.mutate(contact.id)}
+                      disabled={deleteContactMutation.isPending}
+                      data-testid={`button-delete-${contact.id}`}
+                    >
+                      <X size={14} />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
