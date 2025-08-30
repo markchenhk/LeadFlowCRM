@@ -107,7 +107,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sample: contactsData[0]
       });
       
-      // Handle contacts without company - create default company
+      // Handle contacts without company - create default company BEFORE parsing
       const processedContacts = await Promise.all(
         contactsData.map(async (contact) => {
           if (!contact.companyId && contact.companyName) {
@@ -146,11 +146,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
             contact.companyId = defaultCompany.id;
           }
           
-          // Remove companyName from contact data before parsing
+          // Remove companyName from contact data before parsing and ensure companyId is valid
           const { companyName, ...contactWithoutCompanyName } = contact;
-          return contactWithoutCompanyName;
+          return {
+            ...contactWithoutCompanyName,
+            companyId: contactWithoutCompanyName.companyId || "default" // Ensure never null
+          };
         })
       );
+      
+      console.log('Processed contacts before parsing:', {
+        count: processedContacts.length,
+        sample: processedContacts[0]
+      });
       
       const parsed = processedContacts.map(contact => insertContactSchema.parse(contact));
       const contacts = await storage.createContacts(parsed);
