@@ -23,7 +23,7 @@ export default function Contacts() {
   const queryClient = useQueryClient();
 
   const { data: contacts, isLoading } = useQuery<(Contact & { company: Company })[]>({
-    queryKey: ["/api/contacts", { search: searchQuery || undefined }],
+    queryKey: ["/api/contacts"],
   });
 
   const updateContactMutation = useMutation({

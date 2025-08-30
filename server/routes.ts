@@ -102,24 +102,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Contacts must be an array" });
       }
       
-      console.log('Batch contact creation attempt:', {
-        count: contactsData.length,
-        sample: contactsData[0]
-      });
-      
       // Handle contacts without company - create default company BEFORE parsing
       const processedContacts = await Promise.all(
         contactsData.map(async (contact) => {
-          console.log('Processing contact:', { 
-            name: contact.name, 
-            companyId: contact.companyId, 
-            companyName: contact.companyName,
-            hasCompanyId: !!contact.companyId,
-            hasCompanyName: !!contact.companyName
-          });
-          
           if ((!contact.companyId || contact.companyId === null) && contact.companyName) {
-            console.log('Creating company for contact with companyName:', contact.companyName);
             // Try to find existing company by name first
             const companies = await storage.getCompanies();
             let existingCompany = companies.find(c => 
@@ -127,7 +113,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             );
             
             if (!existingCompany) {
-              console.log('Company not found, creating new company:', contact.companyName);
               // Create new company for this contact
               const newCompany = await storage.createCompany({
                 name: contact.companyName,
@@ -136,55 +121,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 description: `Company discovered through API search`
               });
               existingCompany = newCompany;
-              console.log('Created new company:', existingCompany);
-            } else {
-              console.log('Found existing company:', existingCompany);
             }
             
             contact.companyId = existingCompany.id;
           } else if (!contact.companyId || contact.companyId === null) {
-            console.log('Creating default company for contact without companyName');
             // Create generic "Discovered Contacts" company
             const companies = await storage.getCompanies();
             let defaultCompany = companies.find(c => c.name === "Discovered Contacts");
             
             if (!defaultCompany) {
-              console.log('Default company not found, creating it');
               defaultCompany = await storage.createCompany({
                 name: "Discovered Contacts",
                 domain: "discovered-contacts.com",
                 website: "https://discovered-contacts.com",
                 description: "Default company for contacts discovered through API searches"
               });
-              console.log('Created default company:', defaultCompany);
-            } else {
-              console.log('Found existing default company:', defaultCompany);
             }
             
             contact.companyId = defaultCompany.id;
           }
           
-          // Remove companyName from contact data before parsing and ensure companyId is valid
+          // Remove companyName from contact data before parsing
           const { companyName, ...contactWithoutCompanyName } = contact;
-          const finalContact = {
+          return {
             ...contactWithoutCompanyName,
             companyId: contactWithoutCompanyName.companyId
           };
-          
-          console.log('Final processed contact:', {
-            name: finalContact.name,
-            companyId: finalContact.companyId,
-            hasValidCompanyId: !!finalContact.companyId
-          });
-          
-          return finalContact;
         })
       );
-      
-      console.log('Processed contacts before parsing:', {
-        count: processedContacts.length,
-        sample: processedContacts[0]
-      });
       
       const parsed = processedContacts.map(contact => insertContactSchema.parse(contact));
       const contacts = await storage.createContacts(parsed);
