@@ -102,11 +102,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Contacts must be an array" });
       }
       
+      console.log('Batch contact creation attempt:', {
+        count: contactsData.length,
+        sample: contactsData[0]
+      });
+      
       const parsed = contactsData.map(contact => insertContactSchema.parse(contact));
       const contacts = await storage.createContacts(parsed);
       res.json(contacts);
     } catch (error) {
-      res.status(400).json({ message: "Invalid contacts data" });
+      console.error('Batch contact creation error:', error);
+      res.status(400).json({ 
+        message: "Invalid contacts data",
+        error: error instanceof Error ? error.message : String(error)
+      });
     }
   });
 
