@@ -45,8 +45,8 @@ export default function Sidebar() {
             return (
               <li key={item.name}>
                 <Link href={item.href}>
-                  <a 
-                    className={`sidebar-nav-item flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium ${
+                  <span 
+                    className={`sidebar-nav-item flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium cursor-pointer ${
                       isActive 
                         ? 'active' 
                         : 'text-muted-foreground hover:text-foreground'
@@ -55,7 +55,7 @@ export default function Sidebar() {
                   >
                     <IconComponent size={16} />
                     <span>{item.name}</span>
-                  </a>
+                  </span>
                 </Link>
               </li>
             );
