@@ -28,9 +28,11 @@ export default function LeadDiscovery() {
     queryKey: ["/api/crawl", crawlSessionId, "results"],
     enabled: !!crawlSessionId,
     refetchInterval: (data) => {
-      // Keep polling if crawling is in progress
-      return data?.status === "crawling" ? 2000 : false;
+      // Keep polling if crawling is in progress or pending
+      return (data?.status === "crawling" || data?.status === "pending") ? 2000 : false;
     },
+    staleTime: 0, // Always refetch to get latest results
+    refetchOnWindowFocus: true,
   });
 
   const startCrawlMutation = useMutation({
