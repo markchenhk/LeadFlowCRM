@@ -1,10 +1,11 @@
 import { 
-  users, companies, contacts, crawlSessions, apiServiceSettings,
+  users, companies, contacts, crawlSessions, apiServiceSettings, globalApiSettings,
   type User, type InsertUser,
   type Company, type InsertCompany,
   type Contact, type InsertContact,
   type CrawlSession, type InsertCrawlSession,
-  type ApiServiceSettings, type InsertApiServiceSettings
+  type ApiServiceSettings, type InsertApiServiceSettings,
+  type GlobalApiSettings, type InsertGlobalApiSettings
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, like, and, sql } from "drizzle-orm";
@@ -45,6 +46,13 @@ export interface IStorage {
   createApiServiceSetting(setting: InsertApiServiceSettings): Promise<ApiServiceSettings>;
   updateApiServiceSetting(id: string, updates: Partial<ApiServiceSettings>): Promise<ApiServiceSettings>;
   deleteApiServiceSetting(id: string): Promise<void>;
+
+  // Global API Settings methods (Admin only)
+  getGlobalApiSettings(): Promise<GlobalApiSettings[]>;
+  getGlobalApiSetting(serviceName: string): Promise<GlobalApiSettings | undefined>;
+  createGlobalApiSetting(setting: InsertGlobalApiSettings): Promise<GlobalApiSettings>;
+  updateGlobalApiSetting(id: string, updates: Partial<GlobalApiSettings>): Promise<GlobalApiSettings>;
+  deleteGlobalApiSetting(id: string): Promise<void>;
 
   // Analytics methods
   getStats(): Promise<{
@@ -274,6 +282,34 @@ export class DatabaseStorage implements IStorage {
 
   async deleteApiServiceSetting(id: string): Promise<void> {
     await db.delete(apiServiceSettings).where(eq(apiServiceSettings.id, id));
+  }
+
+  // Global API Settings methods (Admin only)
+  async getGlobalApiSettings(): Promise<GlobalApiSettings[]> {
+    return await db.select().from(globalApiSettings).orderBy(desc(globalApiSettings.serviceName));
+  }
+
+  async getGlobalApiSetting(serviceName: string): Promise<GlobalApiSettings | undefined> {
+    const [setting] = await db.select().from(globalApiSettings).where(eq(globalApiSettings.serviceName, serviceName));
+    return setting || undefined;
+  }
+
+  async createGlobalApiSetting(setting: InsertGlobalApiSettings): Promise<GlobalApiSettings> {
+    const [newSetting] = await db.insert(globalApiSettings).values(setting).returning();
+    return newSetting;
+  }
+
+  async updateGlobalApiSetting(id: string, updates: Partial<GlobalApiSettings>): Promise<GlobalApiSettings> {
+    const [setting] = await db
+      .update(globalApiSettings)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(globalApiSettings.id, id))
+      .returning();
+    return setting;
+  }
+
+  async deleteGlobalApiSetting(id: string): Promise<void> {
+    await db.delete(globalApiSettings).where(eq(globalApiSettings.id, id));
   }
 
   // Analytics methods

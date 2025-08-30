@@ -225,7 +225,11 @@ function ServiceCard({
   );
 }
 
-export default function Settings() {
+interface SettingsProps {
+  userRole: string;
+}
+
+export default function Settings({ userRole }: SettingsProps) {
   const { toast } = useToast();
   
   const { data: settings = [], isLoading } = useQuery<ApiServiceSettings[]>({

@@ -7,8 +7,11 @@ import {
   BarChart3, 
   Settings, 
   User,
-  Activity
+  Activity,
+  LogOut
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { User as UserType } from "../../../shared/schema";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: Activity },
@@ -19,7 +22,12 @@ const navigation = [
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
-export default function Sidebar() {
+interface SidebarProps {
+  user?: UserType | null;
+  onLogout?: () => void;
+}
+
+export default function Sidebar({ user, onLogout }: SidebarProps) {
   const [location] = useLocation();
 
   return (
@@ -64,14 +72,29 @@ export default function Sidebar() {
       </nav>
       
       <div className="p-4 border-t border-border">
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
-            <User className="text-muted-foreground" size={16} />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3 flex-1 min-w-0">
+            <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+              <User className="text-primary" size={16} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium">{user?.username || 'User'}</p>
+              <p className="text-xs text-muted-foreground truncate capitalize">
+                {user?.role || 'user'}
+              </p>
+            </div>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium">John Smith</p>
-            <p className="text-xs text-muted-foreground truncate">john@company.com</p>
-          </div>
+          {onLogout && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={onLogout}
+              className="ml-2"
+              data-testid="button-logout"
+            >
+              <LogOut size={16} />
+            </Button>
+          )}
         </div>
       </div>
     </aside>

@@ -8,7 +8,11 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  role: text("role").notNull().default("user"), // "user" or "admin"
+  isActive: boolean("is_active").default(true),
+  lastLoginAt: timestamp("last_login_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const companies = pgTable("companies", {
@@ -56,6 +60,30 @@ export const crawlSessions = pgTable("crawl_sessions", {
   completedAt: timestamp("completed_at"),
 });
 
+// Global API settings that apply to all users
+export const globalApiSettings = pgTable("global_api_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  serviceName: text("service_name").notNull().unique(), // publio, hunter, etc.
+  isEnabled: boolean("is_enabled").default(false),
+  apiKey: text("api_key"), // encrypted API key
+  baseUrl: text("base_url").notNull(),
+  requestsUsed: integer("requests_used").default(0),
+  requestsLimit: integer("requests_limit").default(0),
+  lastUsedAt: timestamp("last_used_at"),
+  settings: jsonb("settings"), // service-specific settings
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// User sessions table for authentication
+export const userSessions = pgTable("user_sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  token: text("token").notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const apiServiceSettings = pgTable("api_service_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
@@ -93,6 +121,14 @@ export const crawlSessionsRelations = relations(crawlSessions, ({ one }) => ({
 
 export const usersRelations = relations(users, ({ many }) => ({
   apiServiceSettings: many(apiServiceSettings),
+  sessions: many(userSessions),
+}));
+
+export const userSessionsRelations = relations(userSessions, ({ one }) => ({
+  user: one(users, {
+    fields: [userSessions.userId],
+    references: [users.id],
+  }),
 }));
 
 export const apiServiceSettingsRelations = relations(apiServiceSettings, ({ one }) => ({
@@ -136,6 +172,31 @@ export const insertApiServiceSettingsSchema = createInsertSchema(apiServiceSetti
   lastUsedAt: true,
 });
 
+export const insertGlobalApiSettingsSchema = createInsertSchema(globalApiSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  requestsUsed: true,
+  lastUsedAt: true,
+});
+
+export const insertUserSessionSchema = createInsertSchema(userSessions).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Login schemas
+export const loginSchema = z.object({
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export const registerSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  role: z.enum(["user", "admin"]).default("user"),
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -151,3 +212,12 @@ export type InsertCrawlSession = z.infer<typeof insertCrawlSessionSchema>;
 
 export type ApiServiceSettings = typeof apiServiceSettings.$inferSelect;
 export type InsertApiServiceSettings = z.infer<typeof insertApiServiceSettingsSchema>;
+
+export type GlobalApiSettings = typeof globalApiSettings.$inferSelect;
+export type InsertGlobalApiSettings = z.infer<typeof insertGlobalApiSettingsSchema>;
+
+export type UserSession = typeof userSessions.$inferSelect;
+export type InsertUserSession = z.infer<typeof insertUserSessionSchema>;
+
+export type LoginData = z.infer<typeof loginSchema>;
+export type RegisterData = z.infer<typeof registerSchema>;

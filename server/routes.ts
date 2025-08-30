@@ -1,15 +1,130 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import cookieParser from "cookie-parser";
 import { storage } from "./storage";
+import { 
+  authenticateUser, 
+  requireAdmin, 
+  loginUser, 
+  registerUser, 
+  deleteSession,
+  type AuthenticatedRequest 
+} from "./auth";
+import { loginSchema, registerSchema } from "../shared/schema";
 import { insertCompanySchema, insertContactSchema, insertCrawlSessionSchema, insertApiServiceSettingsSchema } from "@shared/schema";
 import { spawn } from "child_process";
 import path from "path";
 import { EmailDiscoveryManager } from "./services/email-discovery";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Add cookie parser middleware
+  app.use(cookieParser());
+
+  // Authentication routes
+  app.post('/api/auth/login', async (req, res) => {
+    try {
+      const loginData = loginSchema.parse(req.body);
+      const result = await loginUser(loginData);
+      
+      if (!result) {
+        return res.status(401).json({ message: 'Invalid username or password' });
+      }
+
+      const { user, token } = result;
+      
+      // Set HTTP-only cookie
+      res.cookie('authToken', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      });
+
+      // Return user data (without password)
+      const { password: _, ...userWithoutPassword } = user;
+      res.json({ user: userWithoutPassword, token });
+    } catch (error) {
+      console.error('Login error:', error);
+      res.status(400).json({ message: 'Invalid login data' });
+    }
+  });
+
+  app.post('/api/auth/register', async (req, res) => {
+    try {
+      const registerData = registerSchema.parse(req.body);
+      const user = await registerUser(registerData);
+      
+      // Return user data (without password)
+      const { password: _, ...userWithoutPassword } = user;
+      res.status(201).json({ user: userWithoutPassword });
+    } catch (error: any) {
+      console.error('Registration error:', error);
+      if (error.code === '23505') { // Unique constraint violation
+        return res.status(409).json({ message: 'Username already exists' });
+      }
+      res.status(400).json({ message: 'Registration failed' });
+    }
+  });
+
+  app.post('/api/auth/logout', async (req, res) => {
+    const token = req.headers.authorization?.replace('Bearer ', '') || req.cookies?.authToken;
+    
+    if (token) {
+      await deleteSession(token);
+    }
+    
+    res.clearCookie('authToken');
+    res.json({ message: 'Logged out successfully' });
+  });
+
+  app.get('/api/auth/me', authenticateUser, async (req: AuthenticatedRequest, res) => {
+    const { password: _, ...userWithoutPassword } = req.user!;
+    res.json({ user: userWithoutPassword });
+  });
   
+  // Global API Settings routes (Admin only)
+  app.get("/api/admin/global-settings", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const settings = await storage.getGlobalApiSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error('Error fetching global settings:', error);
+      res.status(500).json({ message: "Failed to fetch global settings" });
+    }
+  });
+
+  app.post("/api/admin/global-settings", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const setting = await storage.createGlobalApiSetting(req.body);
+      res.json(setting);
+    } catch (error) {
+      console.error('Error creating global setting:', error);
+      res.status(400).json({ message: "Failed to create global setting" });
+    }
+  });
+
+  app.put("/api/admin/global-settings/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const setting = await storage.updateGlobalApiSetting(req.params.id, req.body);
+      res.json(setting);
+    } catch (error) {
+      console.error('Error updating global setting:', error);
+      res.status(400).json({ message: "Failed to update global setting" });
+    }
+  });
+
+  app.delete("/api/admin/global-settings/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await storage.deleteGlobalApiSetting(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error('Error deleting global setting:', error);
+      res.status(400).json({ message: "Failed to delete global setting" });
+    }
+  });
+
   // Company routes
-  app.get("/api/companies", async (req, res) => {
+  app.get("/api/companies", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const companies = await storage.getCompanies();
       res.json(companies);
