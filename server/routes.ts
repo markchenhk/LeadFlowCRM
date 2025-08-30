@@ -371,8 +371,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const service of enabledServices) {
         const serviceResult = results.find(r => r.source === service.serviceName);
         if (serviceResult) {
+          const currentRequests = service.requestsUsed || 0;
           await storage.updateApiServiceSetting(service.id, {
-            requestsUsed: service.requestsUsed + serviceResult.requestsUsed,
+            requestsUsed: currentRequests + serviceResult.requestsUsed,
             lastUsedAt: new Date()
           });
         }

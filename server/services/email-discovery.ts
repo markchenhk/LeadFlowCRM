@@ -133,16 +133,23 @@ export class PubrioService extends EmailDiscoveryService {
       }
 
       const data = await response.json();
+      console.log('Pubrio API Response:', JSON.stringify(data, null, 2));
       
-      // Pubrio response format (based on typical B2B data API patterns)
-      const contacts: EmailContact[] = (data.results || data.data || []).map((item: any) => ({
-        email: item.email || item.email_address,
-        name: item.full_name || (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : undefined),
-        title: item.job_title || item.position || item.title,
-        department: item.department || item.division,
-        confidence: item.confidence || item.score,
-        source: 'pubrio'
-      }));
+      // Pubrio response format (based on actual API response)
+      let contacts: EmailContact[] = [];
+      
+      if (data.success && data.data && data.data.people && Array.isArray(data.data.people)) {
+        contacts = data.data.people.map((item: any) => ({
+          email: item.email || item.email_address,
+          name: item.full_name || (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : undefined),
+          title: item.job_title || item.position || item.title,
+          department: item.department || item.division,
+          confidence: item.confidence || item.score,
+          source: 'pubrio'
+        }));
+      } else {
+        console.log('Unexpected Pubrio response format:', data);
+      }
 
       return {
         contacts,
