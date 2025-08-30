@@ -289,7 +289,7 @@ export default function LeadDiscovery() {
                           <SelectValue placeholder="Select seniority level (optional)" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">Any Level</SelectItem>
+                          <SelectItem value="any">Any Level</SelectItem>
                           <SelectItem value="entry">Entry Level</SelectItem>
                           <SelectItem value="mid">Mid Level</SelectItem>
                           <SelectItem value="senior">Senior Level</SelectItem>

@@ -165,7 +165,7 @@ export class PubrioService extends EmailDiscoveryService {
         // Map all contacts, even without emails for now to see what we get
         const allPeople = data.data.peoples.map((item: any) => ({
           email: item.email || item.email_address || (Array.isArray(item.emails) ? item.emails[0] : null) || (item.contacts && Array.isArray(item.contacts) ? item.contacts.find((c: any) => c.type === 'email')?.value : null),
-          name: item.full_name || (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : undefined),
+          name: item.full_name || (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : null) || item.name || `Contact from ${item.company?.company_name || 'Unknown Company'}`,
           title: item.job_title || item.position || item.title || item.employment_history?.[0]?.title,
           department: item.department || item.division || item.departments?.[0],
           confidence: item.confidence || item.score,
