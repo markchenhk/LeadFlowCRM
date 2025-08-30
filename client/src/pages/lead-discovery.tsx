@@ -352,7 +352,7 @@ export default function LeadDiscovery() {
         )}
 
         {/* Discovery Results */}
-        {discoveryResults && discoveryResults.status === "completed" && currentCompanyId && (
+        {discoveryResults && discoveryResults.status === "completed" && (
           <>
             {/* Results Summary */}
             <Card className="mb-6">
@@ -402,7 +402,7 @@ export default function LeadDiscovery() {
             <DiscoveredContacts 
               emails={discoveryResults.emails || []}
               sessionId={discoveryResults.sessionId || ""}
-              companyId={currentCompanyId}
+              companyId={currentCompanyId || ""}
             />
           </>
         )}
