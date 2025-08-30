@@ -153,13 +153,7 @@ export class PubrioService extends EmailDiscoveryService {
       if (data.data && data.data.peoples && Array.isArray(data.data.peoples)) {
         // Log first person to debug email availability
         if (data.data.peoples.length > 0) {
-          console.log('Sample person data:', {
-            name: data.data.peoples[0].full_name,
-            email: data.data.peoples[0].email,
-            emails: data.data.peoples[0].emails,
-            contacts: data.data.peoples[0].contacts,
-            linkedin: data.data.peoples[0].linkedin_url
-          });
+          console.log('Full person object structure:', JSON.stringify(data.data.peoples[0], null, 2));
         }
 
         // Map all contacts, even without emails for now to see what we get
