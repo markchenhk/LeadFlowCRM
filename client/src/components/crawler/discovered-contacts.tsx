@@ -92,7 +92,8 @@ export default function DiscoveredContacts({ emails, sessionId, companyId }: Dis
       department: emailData.department || null,
       linkedinUrl: emailData.linkedinUrl || null,
       source: emailData.source,
-      companyId: companyId || "", // Ensure companyId is never undefined
+      companyId: companyId || null, // Use null instead of empty string if no company
+      companyName: emailData.company || null, // Include company name for auto-creation
       status: "discovered",
       isVerified: false
     }));

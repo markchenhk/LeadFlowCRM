@@ -107,7 +107,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sample: contactsData[0]
       });
       
-      const parsed = contactsData.map(contact => insertContactSchema.parse(contact));
+      // Handle contacts without company - create default company
+      const processedContacts = await Promise.all(
+        contactsData.map(async (contact) => {
+          if (!contact.companyId && contact.companyName) {
+            // Try to find existing company by name first
+            const companies = await storage.getCompanies();
+            let existingCompany = companies.find(c => 
+              c.name.toLowerCase() === contact.companyName.toLowerCase()
+            );
+            
+            if (!existingCompany) {
+              // Create new company for this contact
+              const newCompany = await storage.createCompany({
+                name: contact.companyName,
+                domain: `${contact.companyName.toLowerCase().replace(/\s+/g, '')}.com`,
+                website: `https://${contact.companyName.toLowerCase().replace(/\s+/g, '')}.com`,
+                description: `Company discovered through API search`
+              });
+              existingCompany = newCompany;
+            }
+            
+            contact.companyId = existingCompany.id;
+          } else if (!contact.companyId) {
+            // Create generic "Discovered Contacts" company
+            const companies = await storage.getCompanies();
+            let defaultCompany = companies.find(c => c.name === "Discovered Contacts");
+            
+            if (!defaultCompany) {
+              defaultCompany = await storage.createCompany({
+                name: "Discovered Contacts",
+                domain: "discovered-contacts.com",
+                website: "https://discovered-contacts.com",
+                description: "Default company for contacts discovered through API searches"
+              });
+            }
+            
+            contact.companyId = defaultCompany.id;
+          }
+          
+          // Remove companyName from contact data before parsing
+          const { companyName, ...contactWithoutCompanyName } = contact;
+          return contactWithoutCompanyName;
+        })
+      );
+      
+      const parsed = processedContacts.map(contact => insertContactSchema.parse(contact));
       const contacts = await storage.createContacts(parsed);
       res.json(contacts);
     } catch (error) {
