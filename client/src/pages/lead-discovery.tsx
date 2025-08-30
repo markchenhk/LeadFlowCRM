@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,12 @@ import DiscoveredContacts from "@/components/crawler/discovered-contacts";
 import URLInput from "@/components/crawler/url-input";
 import { Link } from "wouter";
 
+// Storage keys for persistence
+const STORAGE_KEYS = {
+  DISCOVERY_RESULTS: 'leadDiscovery_results',
+  SEARCH_STATE: 'leadDiscovery_searchState'
+};
+
 export default function LeadDiscovery() {
   const [discoveryResults, setDiscoveryResults] = useState<any>(null);
   const [currentCompanyId, setCurrentCompanyId] = useState<string | null>(null);
@@ -27,6 +33,64 @@ export default function LeadDiscovery() {
   const [companyName, setCompanyName] = useState("");
   const [department, setDepartment] = useState("");
   const [seniority, setSeniority] = useState("");
+
+  // Load saved state on component mount
+  useEffect(() => {
+    try {
+      const savedResults = localStorage.getItem(STORAGE_KEYS.DISCOVERY_RESULTS);
+      const savedState = localStorage.getItem(STORAGE_KEYS.SEARCH_STATE);
+      
+      if (savedResults) {
+        const results = JSON.parse(savedResults);
+        setDiscoveryResults(results);
+      }
+      
+      if (savedState) {
+        const state = JSON.parse(savedState);
+        setCurrentCompanyId(state.currentCompanyId || null);
+        setCurrentDomain(state.currentDomain || null);
+        setSearchMode(state.searchMode || 'domain');
+        setJobTitle(state.jobTitle || "");
+        setLocation(state.location || "");
+        setCompanyName(state.companyName || "");
+        setDepartment(state.department || "");
+        setSeniority(state.seniority || "");
+      }
+    } catch (error) {
+      console.warn('Failed to load saved search state:', error);
+    }
+  }, []);
+
+  // Save results when they change
+  useEffect(() => {
+    if (discoveryResults) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.DISCOVERY_RESULTS, JSON.stringify(discoveryResults));
+      } catch (error) {
+        console.warn('Failed to save discovery results:', error);
+      }
+    }
+  }, [discoveryResults]);
+
+  // Save search state when it changes
+  useEffect(() => {
+    const state = {
+      currentCompanyId,
+      currentDomain,
+      searchMode,
+      jobTitle,
+      location,
+      companyName,
+      department,
+      seniority
+    };
+    
+    try {
+      localStorage.setItem(STORAGE_KEYS.SEARCH_STATE, JSON.stringify(state));
+    } catch (error) {
+      console.warn('Failed to save search state:', error);
+    }
+  }, [currentCompanyId, currentDomain, searchMode, jobTitle, location, companyName, department, seniority]);
   
   const { toast } = useToast();
 

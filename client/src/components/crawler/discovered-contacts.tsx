@@ -89,8 +89,12 @@ export default function DiscoveredContacts({ emails, sessionId, companyId }: Dis
       email: emailData.email,
       name: emailData.name || null,
       title: emailData.title || null,
+      department: emailData.department || null,
+      linkedinUrl: emailData.linkedinUrl || null,
       source: emailData.source,
-      companyId: companyId,
+      companyId: companyId || "", // Ensure companyId is never undefined
+      status: "discovered",
+      isVerified: false
     }));
 
     addContactsMutation.mutate(contactsData);
