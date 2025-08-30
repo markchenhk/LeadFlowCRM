@@ -11,14 +11,23 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X } from "lucide-react";
+import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink } from "lucide-react";
 import type { Contact, Company } from "@shared/schema";
 
 export default function Contacts() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -124,6 +133,26 @@ export default function Contacts() {
                 <SelectItem value="qualified">Qualified</SelectItem>
               </SelectContent>
             </Select>
+            <div className="flex items-center border rounded-md">
+              <Button
+                variant={viewMode === "cards" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("cards")}
+                className="rounded-r-none"
+                data-testid="button-view-cards"
+              >
+                <Grid3X3 size={16} />
+              </Button>
+              <Button
+                variant={viewMode === "table" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("table")}
+                className="rounded-l-none"
+                data-testid="button-view-table"
+              >
+                <List size={16} />
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -144,7 +173,7 @@ export default function Contacts() {
               </p>
             </CardContent>
           </Card>
-        ) : (
+        ) : viewMode === "cards" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredContacts.map((contact: Contact & { company: Company }) => (
               <Card 
@@ -245,6 +274,130 @@ export default function Contacts() {
               </Card>
             ))}
           </div>
+        ) : (
+          <Card>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Contact</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Title</TableHead>
+                  <TableHead>Company</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>LinkedIn</TableHead>
+                  <TableHead>Source</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredContacts.map((contact: Contact & { company: Company }) => (
+                  <TableRow key={contact.id} data-testid={`contact-row-${contact.id}`}>
+                    <TableCell>
+                      <div className="flex items-center space-x-3">
+                        <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+                          <span className="text-primary-foreground font-medium text-xs">
+                            {getInitials(contact)}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="font-medium" data-testid={`table-contact-name-${contact.id}`}>
+                            {contact.name || contact.email.split('@')[0]}
+                          </p>
+                          {contact.isVerified && (
+                            <Badge variant="secondary" className="text-xs">Verified</Badge>
+                          )}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        <Mail className="text-muted-foreground" size={14} />
+                        <span className="text-sm" data-testid={`table-contact-email-${contact.id}`}>
+                          {contact.email}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-sm" data-testid={`table-contact-title-${contact.id}`}>
+                        {contact.title || "-"}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        <Building className="text-muted-foreground" size={14} />
+                        <span className="text-sm" data-testid={`table-contact-company-${contact.id}`}>
+                          {contact.company.name}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-sm" data-testid={`table-contact-department-${contact.id}`}>
+                        {contact.department || "-"}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      {contact.linkedinUrl ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 px-2"
+                          onClick={() => window.open(contact.linkedinUrl!, '_blank')}
+                          data-testid={`table-contact-linkedin-${contact.id}`}
+                        >
+                          <Linkedin className="text-blue-600" size={16} />
+                          <ExternalLink className="text-muted-foreground ml-1" size={12} />
+                        </Button>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        <Globe className="text-muted-foreground" size={14} />
+                        <span className="text-sm text-muted-foreground">
+                          {contact.source ? contact.source.split('/').pop() || contact.source : "-"}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={contact.status || "discovered"}
+                        onValueChange={(value) => 
+                          updateContactMutation.mutate({ 
+                            id: contact.id, 
+                            updates: { status: value } 
+                          })
+                        }
+                      >
+                        <SelectTrigger className="w-32" data-testid={`table-select-status-${contact.id}`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="discovered">Discovered</SelectItem>
+                          <SelectItem value="contacted">Contacted</SelectItem>
+                          <SelectItem value="responded">Responded</SelectItem>
+                          <SelectItem value="qualified">Qualified</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => deleteContactMutation.mutate(contact.id)}
+                        disabled={deleteContactMutation.isPending}
+                        data-testid={`table-button-delete-${contact.id}`}
+                        className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                      >
+                        <X size={16} />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
         )}
       </div>
     </div>
