@@ -34,14 +34,16 @@ export default function Dashboard() {
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <header className="bg-card border-b border-border px-6 py-4">
+      <header className="bg-gradient-to-r from-card to-accent/30 border-b border-border px-8 py-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold">Lead Discovery Dashboard</h2>
-            <p className="text-muted-foreground">Discover and manage email contacts from company websites</p>
+            <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+              Lead Discovery Dashboard
+            </h2>
+            <p className="text-muted-foreground mt-1 text-lg">Discover and manage email contacts from company websites</p>
           </div>
-          <Button data-testid="button-add-company">
-            <Plus size={16} className="mr-2" />
+          <Button className="btn-primary" data-testid="button-add-company">
+            <Plus size={18} className="mr-2" />
             Add Company
           </Button>
         </div>
@@ -50,83 +52,83 @@ export default function Dashboard() {
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-6">
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <Card>
-            <CardContent className="p-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <Card className="stats-card">
+            <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Contacts</p>
-                  <p className="text-2xl font-bold" data-testid="stat-total-contacts">
+                  <p className="text-sm font-medium text-muted-foreground">Total Contacts</p>
+                  <p className="text-3xl font-bold text-foreground mt-1" data-testid="stat-total-contacts">
                     {statsLoading ? "..." : stats?.totalContacts || 0}
                   </p>
                 </div>
-                <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
-                  <Users className="text-primary" size={16} />
+                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+                  <Users className="text-primary" size={20} />
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">+12% from last month</p>
+              <p className="text-xs text-green-600 mt-3 font-medium">+12% from last month</p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardContent className="p-4">
+          <Card className="stats-card">
+            <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Companies</p>
-                  <p className="text-2xl font-bold" data-testid="stat-total-companies">
+                  <p className="text-sm font-medium text-muted-foreground">Companies</p>
+                  <p className="text-3xl font-bold text-foreground mt-1" data-testid="stat-total-companies">
                     {statsLoading ? "..." : stats?.totalCompanies || 0}
                   </p>
                 </div>
-                <div className="w-8 h-8 bg-secondary/10 rounded-full flex items-center justify-center">
-                  <Building className="text-secondary-foreground" size={16} />
+                <div className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center">
+                  <Building className="text-blue-600" size={20} />
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">+5% from last month</p>
+              <p className="text-xs text-green-600 mt-3 font-medium">+5% from last month</p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardContent className="p-4">
+          <Card className="stats-card">
+            <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Active Leads</p>
-                  <p className="text-2xl font-bold" data-testid="stat-active-leads">
+                  <p className="text-sm font-medium text-muted-foreground">Active Leads</p>
+                  <p className="text-3xl font-bold text-foreground mt-1" data-testid="stat-active-leads">
                     {statsLoading ? "..." : stats?.activeLeads || 0}
                   </p>
                 </div>
-                <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                  <TrendingUp className="text-green-600" size={16} />
+                <div className="w-12 h-12 bg-green-500/10 rounded-xl flex items-center justify-center">
+                  <TrendingUp className="text-green-600" size={20} />
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">+23% from last month</p>
+              <p className="text-xs text-green-600 mt-3 font-medium">+23% from last month</p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardContent className="p-4">
+          <Card className="stats-card">
+            <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Success Rate</p>
-                  <p className="text-2xl font-bold" data-testid="stat-success-rate">
+                  <p className="text-sm font-medium text-muted-foreground">Success Rate</p>
+                  <p className="text-3xl font-bold text-foreground mt-1" data-testid="stat-success-rate">
                     {statsLoading ? "..." : `${stats?.successRate || 0}%`}
                   </p>
                 </div>
-                <div className="w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center">
-                  <Target className="text-yellow-600" size={16} />
+                <div className="w-12 h-12 bg-orange-500/10 rounded-xl flex items-center justify-center">
+                  <Target className="text-orange-600" size={20} />
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">+3% from last month</p>
+              <p className="text-xs text-green-600 mt-3 font-medium">+3% from last month</p>
             </CardContent>
           </Card>
         </div>
 
         {/* Recent Activity */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Recent Contacts */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-lg font-semibold">Recent Contacts</CardTitle>
-              <Button variant="ghost" size="sm" data-testid="button-view-all-contacts">
+          <Card className="dashboard-card">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-6">
+              <CardTitle className="text-xl font-bold">Recent Contacts</CardTitle>
+              <Button variant="ghost" size="sm" className="btn-secondary" data-testid="button-view-all-contacts">
                 View All
               </Button>
             </CardHeader>
@@ -162,7 +164,7 @@ export default function Dashboard() {
                         <p className="text-xs text-muted-foreground">
                           {new Date(contact.updatedAt).toLocaleDateString()}
                         </p>
-                        <span className={`inline-block w-2 h-2 rounded-full ${getStatusColor(contact.updatedAt)}`}></span>
+                        <span className={`inline-block w-2 h-2 rounded-full ${getStatusColor(contact.updatedAt.toString())}`}></span>
                       </div>
                     </div>
                   ))
@@ -172,10 +174,10 @@ export default function Dashboard() {
           </Card>
 
           {/* Tracked Companies */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-lg font-semibold">Tracked Companies</CardTitle>
-              <Button variant="ghost" size="sm" data-testid="button-manage-companies">
+          <Card className="dashboard-card">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-6">
+              <CardTitle className="text-xl font-bold">Tracked Companies</CardTitle>
+              <Button variant="ghost" size="sm" className="btn-secondary" data-testid="button-manage-companies">
                 Manage
               </Button>
             </CardHeader>

@@ -228,30 +228,6 @@ export default function LeadDiscovery() {
           </Alert>
         )}
 
-        {/* API Services Status */}
-        {enabledServices.length > 0 && (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <ExternalLink className="h-5 w-5" />
-                Active Email Discovery Services
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-2 flex-wrap">
-                {enabledServices.map((service: any) => (
-                  <Badge key={service.id} variant="outline" className="flex items-center gap-1">
-                    <CheckCircle className="h-3 w-3" />
-                    {service.serviceName.charAt(0).toUpperCase() + service.serviceName.slice(1)}
-                    <span className="text-xs opacity-70">
-                      ({service.requestsUsed || 0} requests used)
-                    </span>
-                  </Badge>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
 
         {/* Search Interface */}
         <Card className="mb-6">
