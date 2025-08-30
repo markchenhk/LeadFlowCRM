@@ -17,9 +17,10 @@ interface DiscoveredEmail {
 interface DiscoveredContactsProps {
   emails: DiscoveredEmail[];
   sessionId: string;
+  companyId: string;
 }
 
-export default function DiscoveredContacts({ emails, sessionId }: DiscoveredContactsProps) {
+export default function DiscoveredContacts({ emails, sessionId, companyId }: DiscoveredContactsProps) {
   const [selectedEmails, setSelectedEmails] = useState<Set<string>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -75,15 +76,12 @@ export default function DiscoveredContacts({ emails, sessionId }: DiscoveredCont
       return;
     }
 
-    // We need to get the company ID from the crawl session
-    // For now, we'll assume the first company in the list
-    // In a real implementation, this should come from the crawl session
     const contactsData = selectedEmailData.map(emailData => ({
       email: emailData.email,
       name: emailData.name || null,
       title: emailData.title || null,
       source: emailData.source,
-      companyId: "placeholder-company-id", // This should come from crawl session
+      companyId: companyId,
     }));
 
     addContactsMutation.mutate(contactsData);

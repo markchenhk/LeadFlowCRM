@@ -12,6 +12,7 @@ import URLInput from "@/components/crawler/url-input";
 
 export default function LeadDiscovery() {
   const [crawlSessionId, setCrawlSessionId] = useState<string | null>(null);
+  const [currentCompanyId, setCurrentCompanyId] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -61,12 +62,10 @@ export default function LeadDiscovery() {
   });
 
   const handleStartCrawl = (url: string, companyId: string) => {
+    setCurrentCompanyId(companyId);
     startCrawlMutation.mutate({ url, companyId });
   };
 
-  // Debug: Log crawl results data
-  console.log("Crawl Results:", crawlResults);
-  console.log("Session ID:", crawlSessionId);
 
   return (
     <div className="flex flex-col h-full">
@@ -124,10 +123,11 @@ export default function LeadDiscovery() {
         )}
 
         {/* Discovered Contacts */}
-        {crawlSessionId && crawlResults?.status === "completed" && (
+        {crawlSessionId && crawlResults?.status === "completed" && currentCompanyId && (
           <DiscoveredContacts 
             emails={crawlResults.emails || []}
             sessionId={crawlSessionId}
+            companyId={currentCompanyId}
           />
         )}
 
