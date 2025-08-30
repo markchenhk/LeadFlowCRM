@@ -27,9 +27,13 @@ export default function LeadDiscovery() {
   }>({
     queryKey: ["/api/crawl", crawlSessionId, "results"],
     enabled: !!crawlSessionId,
-    refetchInterval: (data) => {
+    refetchInterval: (query) => {
       // Keep polling if crawling is in progress or pending
-      return (data?.status === "crawling" || data?.status === "pending") ? 2000 : false;
+      const data = query.state.data;
+      if (data?.status === "completed" || data?.status === "failed") {
+        return false; // Stop polling
+      }
+      return 2000; // Continue polling every 2 seconds
     },
     staleTime: 0, // Always refetch to get latest results
     refetchOnWindowFocus: true,
@@ -59,6 +63,10 @@ export default function LeadDiscovery() {
   const handleStartCrawl = (url: string, companyId: string) => {
     startCrawlMutation.mutate({ url, companyId });
   };
+
+  // Debug: Log crawl results data
+  console.log("Crawl Results:", crawlResults);
+  console.log("Session ID:", crawlSessionId);
 
   return (
     <div className="flex flex-col h-full">
