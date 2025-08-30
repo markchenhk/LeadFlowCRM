@@ -117,7 +117,9 @@ export class PubrioService extends EmailDiscoveryService {
         },
         body: JSON.stringify({
           filters: pubrioFilters,
-          limit: 50
+          limit: 50,
+          include_emails: true,
+          include_contacts: true
         })
       });
 
@@ -133,20 +135,30 @@ export class PubrioService extends EmailDiscoveryService {
       }
 
       const data = await response.json();
-      console.log('Pubrio API Response:', JSON.stringify(data, null, 2));
+      console.log('Pubrio API Response Summary:', {
+        total_entries: data.data?.pagination?.total_entries,
+        returned_count: data.data?.peoples?.length,
+        first_person_sample: data.data?.peoples?.[0] ? {
+          name: data.data.peoples[0].full_name,
+          email: data.data.peoples[0].email,
+          emails: data.data.peoples[0].emails,
+          contacts: data.data.peoples[0].contacts,
+          title: data.data.peoples[0].employment_history?.[0]?.title
+        } : 'No people returned'
+      });
       
       // Pubrio response format (based on actual API response)
       let contacts: EmailContact[] = [];
       
       if (data.data && data.data.peoples && Array.isArray(data.data.peoples)) {
         contacts = data.data.peoples.map((item: any) => ({
-          email: item.email || item.email_address || item.emails?.[0],
+          email: item.email || item.email_address || (Array.isArray(item.emails) ? item.emails[0] : null) || (item.contacts && Array.isArray(item.contacts) ? item.contacts.find((c: any) => c.type === 'email')?.value : null),
           name: item.full_name || (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : undefined),
           title: item.job_title || item.position || item.title || item.employment_history?.[0]?.title,
           department: item.department || item.division || item.departments?.[0],
           confidence: item.confidence || item.score,
           source: 'pubrio'
-        })).filter(contact => contact.email); // Only include contacts with emails
+        })).filter((contact: any) => contact.email); // Only include contacts with emails
       } else {
         console.log('Unexpected Pubrio response format:', data);
       }
