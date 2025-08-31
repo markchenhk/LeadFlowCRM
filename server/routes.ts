@@ -218,17 +218,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Contacts must be an array" });
       }
       
-      // Check existing contacts to prevent duplicates
+      // Check existing contacts and update them if we have better domain information
       const existingContacts = await storage.getContacts();
-      const existingEmails = new Set(existingContacts.map(c => c.email.toLowerCase()));
+      const existingEmailMap = new Map(existingContacts.map(c => [c.email.toLowerCase(), c]));
       
-      // Filter out contacts that already exist
-      const newContactsData = contactsData.filter(contact => 
-        !existingEmails.has(contact.email.toLowerCase())
-      );
+      // Separate new contacts from existing ones that need updates
+      const newContactsData: any[] = [];
+      const contactsToUpdate: any[] = [];
+      
+      for (const contact of contactsData) {
+        const existingContact = existingEmailMap.get(contact.email.toLowerCase());
+        if (existingContact) {
+          // If we have better domain information, update the existing contact's company
+          if (contact.companyDomain && existingContact.company?.domain !== contact.companyDomain) {
+            contactsToUpdate.push({ existing: existingContact, update: contact });
+          }
+        } else {
+          newContactsData.push(contact);
+        }
+      }
+      
+      // Update existing contacts' companies with better domain information
+      const updatedContacts = [];
+      for (const { existing, update } of contactsToUpdate) {
+        if (existing.company) {
+          const updatedCompany = await storage.updateCompany(existing.company.id, {
+            domain: update.companyDomain,
+            website: update.companyUrl || `https://${update.companyDomain}`,
+          });
+          updatedContacts.push({ ...existing, company: updatedCompany });
+        }
+      }
       
       if (newContactsData.length === 0) {
-        return res.json([]); // No new contacts to add
+        return res.json(updatedContacts); // Return updated contacts
       }
       
       // Handle contacts without company - create default company BEFORE parsing
