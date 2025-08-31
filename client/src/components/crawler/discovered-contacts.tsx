@@ -39,7 +39,7 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
 
   const addContactsMutation = useMutation({
     mutationFn: async (contactsData: any[]) => {
-      return await apiRequest("POST", "/api/contacts", contactsData);
+      return await apiRequest("POST", "/api/contacts/batch", { contacts: contactsData });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
@@ -102,8 +102,6 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
       department: emailData.department || null,
       linkedinUrl: emailData.linkedinUrl || null,
       source: emailData.source,
-      companyId: companyId || null,
-      companyName: emailData.company || null,
       companyDomain: searchDomain || emailData.companyDomain || null,
       companyUrl: searchDomain ? `https://${searchDomain}` : (emailData.companyUrl || null),
       status: "discovered",
