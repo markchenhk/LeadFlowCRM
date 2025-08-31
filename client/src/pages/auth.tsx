@@ -121,8 +121,8 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
               <Search className="text-primary-foreground" size={24} />
             </div>
             <div className="text-left">
-              <h1 className="text-2xl font-bold text-foreground">ProspectFlow</h1>
-              <p className="text-sm text-muted-foreground">Lead Intelligence Platform</p>
+              <h1 className="text-2xl font-bold text-foreground">Atomleads</h1>
+              <p className="text-sm text-muted-foreground">B2B Lead Discovery Platform</p>
             </div>
           </div>
           <h2 className="text-2xl font-bold">
@@ -131,7 +131,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           <p className="text-muted-foreground">
             {isLogin 
               ? "Sign in to access your lead discovery dashboard" 
-              : "Join ProspectFlow to start discovering leads"
+              : "Join Atomleads to start discovering leads"
             }
           </p>
         </div>
@@ -270,7 +270,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
 
         {/* Footer */}
         <div className="text-center text-sm text-muted-foreground">
-          <p>© 2024 ProspectFlow. All rights reserved.</p>
+          <p>© 2024 Atomleads. All rights reserved.</p>
         </div>
       </div>
     </div>

@@ -10,11 +10,14 @@ import Contacts from "@/pages/contacts";
 import Companies from "@/pages/companies";
 import Settings from "@/pages/settings";
 import AuthPage from "@/pages/auth";
+import LandingPage from "@/pages/landing";
 import MainLayout from "@/components/layout/main-layout";
 import { useAuth } from "@/hooks/useAuth";
+import { useState } from "react";
 
 function Router() {
   const { user, isAuthenticated, isLoading, login, logout } = useAuth();
+  const [showAuth, setShowAuth] = useState(false);
 
   // Show loading state while checking authentication
   if (isLoading) {
@@ -28,26 +31,31 @@ function Router() {
     );
   }
 
-  // Show auth page if not authenticated
-  if (!isAuthenticated) {
+  // Show main app for authenticated users
+  if (isAuthenticated) {
+    return (
+      <MainLayout user={user} onLogout={logout}>
+        <Switch>
+          <Route path="/" component={Dashboard} />
+          <Route path="/lead-discovery" component={LeadDiscovery} />
+          <Route path="/contacts" component={Contacts} />
+          <Route path="/companies" component={Companies} />
+          <Route path="/settings">
+            <Settings userRole={user?.role || 'user'} />
+          </Route>
+          <Route component={NotFound} />
+        </Switch>
+      </MainLayout>
+    );
+  }
+
+  // Show auth page if user clicked get started
+  if (showAuth) {
     return <AuthPage onLogin={login} />;
   }
 
-  // Show main app for authenticated users
-  return (
-    <MainLayout user={user} onLogout={logout}>
-      <Switch>
-        <Route path="/" component={Dashboard} />
-        <Route path="/lead-discovery" component={LeadDiscovery} />
-        <Route path="/contacts" component={Contacts} />
-        <Route path="/companies" component={Companies} />
-        <Route path="/settings">
-          <Settings userRole={user?.role || 'user'} />
-        </Route>
-        <Route component={NotFound} />
-      </Switch>
-    </MainLayout>
-  );
+  // Show landing page for non-authenticated users
+  return <LandingPage onGetStarted={() => setShowAuth(true)} />;
 }
 
 function App() {
