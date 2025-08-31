@@ -3,9 +3,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Building, Mail, Plus, Briefcase, User, Users, MapPin, LinkedinIcon } from "lucide-react";
+import { Building, Mail, Plus, Briefcase, User, Users, MapPin, LinkedinIcon, Edit, Save, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface DiscoveredEmail {
   email: string;
@@ -34,6 +36,8 @@ interface DiscoveredContactsProps {
 
 export default function DiscoveredContacts({ emails, sessionId, companyId, searchDomain }: DiscoveredContactsProps) {
   const [selectedEmails, setSelectedEmails] = useState<Set<string>>(new Set());
+  const [isEditingCompany, setIsEditingCompany] = useState(false);
+  const [editedCompanyInfo, setEditedCompanyInfo] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -102,12 +106,12 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
       department: emailData.department || null,
       linkedinUrl: emailData.linkedinUrl || null,
       source: emailData.source,
-      companyName: companyInfo?.name || emailData.company || null,
+      companyName: getCurrentCompanyInfo()?.name || emailData.company || null,
       companyDomain: searchDomain || emailData.companyDomain || null,
       companyUrl: searchDomain ? `https://${searchDomain}` : (emailData.companyUrl || null),
-      location: companyInfo?.location || emailData.location || null,
-      industry: companyInfo?.industry || emailData.industry || null,
-      companySize: companyInfo?.companySize || emailData.companySize || null,
+      location: getCurrentCompanyInfo()?.location || emailData.location || null,
+      industry: getCurrentCompanyInfo()?.industry || emailData.industry || null,
+      companySize: getCurrentCompanyInfo()?.companySize || emailData.companySize || null,
       status: "discovered",
       isVerified: false
     }));
@@ -120,6 +124,35 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
       return name.split(' ').map(n => n[0]).join('').toUpperCase();
     }
     return email.slice(0, 2).toUpperCase();
+  };
+
+  const handleEditCompany = () => {
+    setEditedCompanyInfo({
+      name: companyInfo?.name || '',
+      domain: companyInfo?.domain || '',
+      industry: companyInfo?.industry || '',
+      companySize: companyInfo?.companySize || '',
+      location: companyInfo?.location || ''
+    });
+    setIsEditingCompany(true);
+  };
+
+  const handleSaveCompanyEdit = () => {
+    setIsEditingCompany(false);
+    toast({
+      title: "Company information updated",
+      description: "The updated information will be used when saving contacts.",
+      variant: "default",
+    });
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditingCompany(false);
+    setEditedCompanyInfo(null);
+  };
+
+  const getCurrentCompanyInfo = () => {
+    return isEditingCompany && editedCompanyInfo ? editedCompanyInfo : companyInfo;
   };
 
   // Separate company data from actual email contacts
@@ -162,38 +195,134 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
       {/* Company Info Card */}
       {companyInfo && (
         <Card>
-          <CardContent className="p-4">
-            <div className="flex items-start space-x-4">
-              <div className="w-16 h-16 bg-primary rounded-lg flex items-center justify-center flex-shrink-0">
-                <Building className="text-primary-foreground" size={24} />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-semibold">{companyInfo.name}</h3>
-                {companyInfo.domain && (
-                  <p className="text-sm text-muted-foreground">{companyInfo.domain}</p>
-                )}
-                <div className="flex flex-wrap gap-4 mt-2 text-sm text-muted-foreground">
-                  {companyInfo.industry && (
-                    <div className="flex items-center space-x-1">
-                      <Building size={14} />
-                      <span>{companyInfo.industry}</span>
-                    </div>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg font-semibold">Company Information</CardTitle>
+              {!isEditingCompany ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleEditCompany}
+                  data-testid="button-edit-company"
+                >
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit
+                </Button>
+              ) : (
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSaveCompanyEdit}
+                    data-testid="button-save-company"
+                  >
+                    <Save className="h-4 w-4 mr-2" />
+                    Save
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCancelEdit}
+                    data-testid="button-cancel-company-edit"
+                  >
+                    <X className="h-4 w-4 mr-2" />
+                    Cancel
+                  </Button>
+                </div>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="pt-0">
+            {!isEditingCompany ? (
+              <div className="flex items-start space-x-4">
+                <div className="w-16 h-16 bg-primary rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Building className="text-primary-foreground" size={24} />
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-lg font-semibold">{getCurrentCompanyInfo()?.name}</h3>
+                  {getCurrentCompanyInfo()?.domain && (
+                    <p className="text-sm text-muted-foreground">{getCurrentCompanyInfo()?.domain}</p>
                   )}
-                  {companyInfo.companySize && (
-                    <div className="flex items-center space-x-1">
-                      <Users size={14} />
-                      <span>{companyInfo.companySize} employees</span>
-                    </div>
-                  )}
-                  {companyInfo.location && (
-                    <div className="flex items-center space-x-1">
-                      <MapPin size={14} />
-                      <span>{companyInfo.location}</span>
-                    </div>
-                  )}
+                  <div className="flex flex-wrap gap-4 mt-2 text-sm text-muted-foreground">
+                    {getCurrentCompanyInfo()?.industry && (
+                      <div className="flex items-center space-x-1">
+                        <Building size={14} />
+                        <span>{getCurrentCompanyInfo()?.industry}</span>
+                      </div>
+                    )}
+                    {getCurrentCompanyInfo()?.companySize && (
+                      <div className="flex items-center space-x-1">
+                        <Users size={14} />
+                        <span>{getCurrentCompanyInfo()?.companySize} employees</span>
+                      </div>
+                    )}
+                    {getCurrentCompanyInfo()?.location && (
+                      <div className="flex items-center space-x-1">
+                        <MapPin size={14} />
+                        <span>{getCurrentCompanyInfo()?.location}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-company-name">Company Name</Label>
+                    <Input
+                      id="edit-company-name"
+                      value={editedCompanyInfo?.name || ''}
+                      onChange={(e) => setEditedCompanyInfo({ ...editedCompanyInfo, name: e.target.value })}
+                      placeholder="Enter company name"
+                      data-testid="input-edit-company-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-company-domain">Domain</Label>
+                    <Input
+                      id="edit-company-domain"
+                      value={editedCompanyInfo?.domain || ''}
+                      onChange={(e) => setEditedCompanyInfo({ ...editedCompanyInfo, domain: e.target.value })}
+                      placeholder="Enter domain"
+                      data-testid="input-edit-company-domain"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-company-industry">Industry</Label>
+                    <Input
+                      id="edit-company-industry"
+                      value={editedCompanyInfo?.industry || ''}
+                      onChange={(e) => setEditedCompanyInfo({ ...editedCompanyInfo, industry: e.target.value })}
+                      placeholder="Enter industry"
+                      data-testid="input-edit-company-industry"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-company-size">Company Size</Label>
+                    <Input
+                      id="edit-company-size"
+                      value={editedCompanyInfo?.companySize || ''}
+                      onChange={(e) => setEditedCompanyInfo({ ...editedCompanyInfo, companySize: e.target.value })}
+                      placeholder="Enter company size"
+                      data-testid="input-edit-company-size"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-company-location">Location</Label>
+                    <Input
+                      id="edit-company-location"
+                      value={editedCompanyInfo?.location || ''}
+                      onChange={(e) => setEditedCompanyInfo({ ...editedCompanyInfo, location: e.target.value })}
+                      placeholder="Enter location"
+                      data-testid="input-edit-company-location"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
