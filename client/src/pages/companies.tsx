@@ -612,16 +612,17 @@ export default function Companies() {
                               <Button 
                                 variant="ghost" 
                                 size="sm"
-                                className="h-8 w-8 p-0 text-muted-foreground"
+                                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-accent rounded-md"
                                 data-testid={`button-company-menu-${company.id}`}
                               >
                                 <MoreHorizontal size={16} />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
+                            <DropdownMenuContent align="end" className="w-48">
                               <DropdownMenuItem 
                                 onClick={() => handleEditCompany(company)}
                                 data-testid={`button-edit-company-${company.id}`}
+                                className="cursor-pointer"
                               >
                                 <Edit size={14} className="mr-2" />
                                 Edit Company
@@ -633,7 +634,7 @@ export default function Companies() {
                                   }
                                 }}
                                 disabled={deleteCompanyMutation.isPending}
-                                className="text-destructive focus:text-destructive"
+                                className="text-destructive focus:text-destructive cursor-pointer"
                                 data-testid={`button-delete-company-${company.id}`}
                               >
                                 <Trash2 size={14} className="mr-2" />
@@ -681,17 +682,29 @@ export default function Companies() {
                       </span>
                     </div>
                     
-                    <div className="text-xs text-muted-foreground">
-                      {company.lastCrawledAt ? (
-                        <div className="flex items-center space-x-1">
-                          <Calendar size={12} />
-                          <span>
-                            Crawled {new Date(company.lastCrawledAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                      ) : (
-                        "Never crawled"
-                      )}
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleEditCompany(company)}
+                        className="h-7 px-2 text-xs"
+                        data-testid={`button-edit-company-alt-${company.id}`}
+                      >
+                        <Edit size={12} className="mr-1" />
+                        Edit
+                      </Button>
+                      <div className="text-xs text-muted-foreground">
+                        {company.lastCrawledAt ? (
+                          <div className="flex items-center space-x-1">
+                            <Calendar size={12} />
+                            <span>
+                              Crawled {new Date(company.lastCrawledAt).toLocaleDateString()}
+                            </span>
+                          </div>
+                        ) : (
+                          "Never crawled"
+                        )}
+                      </div>
                     </div>
                   </div>
                 </CardContent>
