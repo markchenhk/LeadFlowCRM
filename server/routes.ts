@@ -1128,6 +1128,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User Management routes (Admin only)
+  app.get("/api/users", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.post("/api/users", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { username, role } = req.body;
+      if (!username || !role) {
+        return res.status(400).json({ message: "Username and role are required" });
+      }
+      
+      // Generate a default password (in a real app, this should be sent to the user via email)
+      const defaultPassword = "temppassword123";
+      
+      const newUser = await storage.createUser({
+        username,
+        password: defaultPassword, // In production, this should be hashed
+        role,
+        isActive: true
+      });
+      
+      res.json(newUser);
+    } catch (error) {
+      console.error('Error creating user:', error);
+      res.status(400).json({ message: "Failed to create user" });
+    }
+  });
+
+  app.patch("/api/users/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      const user = await storage.updateUser(id, updates);
+      res.json(user);
+    } catch (error) {
+      console.error('Error updating user:', error);
+      res.status(400).json({ message: "Failed to update user" });
+    }
+  });
+
+  app.delete("/api/users/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Prevent admin from deleting themselves
+      if (req.user?.id === id) {
+        return res.status(400).json({ message: "Cannot delete your own account" });
+      }
+      
+      await storage.deleteUser(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

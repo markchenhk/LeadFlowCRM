@@ -8,7 +8,8 @@ import {
   Settings, 
   User,
   Activity,
-  LogOut
+  LogOut,
+  UserCog
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { User as UserType } from "../../../shared/schema";
@@ -19,6 +20,10 @@ const navigation = [
   { name: "Contacts", href: "/contacts", icon: Users },
   { name: "Companies", href: "/companies", icon: Building },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
+];
+
+const adminNavigation = [
+  { name: "User Management", href: "/user-management", icon: UserCog },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
@@ -29,6 +34,7 @@ interface SidebarProps {
 
 export default function Sidebar({ user, onLogout }: SidebarProps) {
   const [location] = useLocation();
+  const isAdmin = user?.role === 'admin';
 
   return (
     <aside className="w-64 bg-card border-r border-border flex flex-col">
@@ -71,6 +77,39 @@ export default function Sidebar({ user, onLogout }: SidebarProps) {
             );
           })}
         </ul>
+        
+        {/* Admin Section */}
+        {isAdmin && (
+          <div className="mt-8">
+            <div className="px-3 mb-2">
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Admin</h3>
+            </div>
+            <ul className="space-y-2">
+              {adminNavigation.map((item) => {
+                const IconComponent = item.icon;
+                const isActive = location === item.href;
+                
+                return (
+                  <li key={item.name}>
+                    <Link href={item.href}>
+                      <span 
+                        className={`sidebar-nav-item flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium cursor-pointer relative ${
+                          isActive 
+                            ? 'active' 
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                        data-testid={`nav-link-${item.name.toLowerCase().replace(' ', '-')}`}
+                      >
+                        <IconComponent size={16} />
+                        <span>{item.name}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </nav>
       
       <div className="p-4 border-t border-border">

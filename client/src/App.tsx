@@ -9,6 +9,7 @@ import LeadDiscovery from "@/pages/lead-discovery";
 import Contacts from "@/pages/contacts";
 import Companies from "@/pages/companies";
 import Settings from "@/pages/settings";
+import UserManagement from "@/pages/user-management";
 import AuthPage from "@/pages/auth";
 import LandingPage from "@/pages/landing";
 import MainLayout from "@/components/layout/main-layout";
@@ -40,6 +41,7 @@ function Router() {
           <Route path="/lead-discovery" component={LeadDiscovery} />
           <Route path="/contacts" component={Contacts} />
           <Route path="/companies" component={Companies} />
+          <Route path="/user-management" component={UserManagement} />
           <Route path="/settings">
             <Settings userRole={user?.role || 'user'} />
           </Route>
