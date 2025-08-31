@@ -43,24 +43,63 @@ async function processEmailFindingForContacts(contacts: any[]) {
         
         if (!firstName) continue;
         
-        // Use Hunter.io to find email
-        const hunterResult = await hunterService.findEmail({
-          domain: company.domain,
-          firstName: firstName,
-          lastName: lastName,
-          company: company.name
-        });
+        // Try to find specific email first
+        let emailFound = false;
         
-        if (hunterResult && hunterResult.data.email && hunterResult.data.email !== contact.email) {
-          // Update contact with found email
-          const isVerified = hunterResult.data.verification?.status === 'valid';
-          await storage.updateContact(contact.id, {
-            email: hunterResult.data.email,
-            isVerified: isVerified,
-            status: isVerified ? "email" : "discovered"
+        try {
+          const hunterResult = await hunterService.findEmail({
+            domain: company.domain,
+            firstName: firstName,
+            lastName: lastName,
+            company: company.name
           });
           
-          console.log(`Updated ${contact.name} with email: ${hunterResult.data.email}`);
+          if (hunterResult && hunterResult.data.email) {
+            // Update contact with found personal email
+            const isVerified = hunterResult.data.verification?.status === 'valid';
+            await storage.updateContact(contact.id, {
+              email: hunterResult.data.email,
+              isVerified: isVerified,
+              status: isVerified ? "email" : "discovered"
+            });
+            
+            console.log(`Updated ${contact.name} with personal email: ${hunterResult.data.email}`);
+            emailFound = true;
+          }
+        } catch (personalEmailError) {
+          console.log(`No personal email found for ${contact.name}, trying generic emails...`);
+        }
+        
+        // If no personal email found, try domain search for generic emails
+        if (!emailFound) {
+          try {
+            const domainResult = await hunterService.getDomainSearch(company.domain, 10);
+            
+            if (domainResult && domainResult.data && domainResult.data.emails) {
+              // Filter generic emails and find highest confidence
+              const genericEmails = domainResult.data.emails.filter((email: any) => 
+                email.type === 'generic' && email.value
+              );
+              
+              if (genericEmails.length > 0) {
+                // Sort by confidence and get the highest
+                const bestGenericEmail = genericEmails.sort((a: any, b: any) => 
+                  (b.confidence || 0) - (a.confidence || 0)
+                )[0];
+                
+                // Update contact with best generic email
+                await storage.updateContact(contact.id, {
+                  email: bestGenericEmail.value,
+                  isVerified: false, // Generic emails are not verified
+                  status: "discovered"
+                });
+                
+                console.log(`Updated ${contact.name} with generic email: ${bestGenericEmail.value} (${bestGenericEmail.confidence}% confidence)`);
+              }
+            }
+          } catch (genericEmailError) {
+            console.log(`No generic emails found for ${contact.name} at ${company.domain}`);
+          }
         }
       } catch (contactError) {
         console.error(`Failed to find email for contact ${contact.id}:`, contactError);
