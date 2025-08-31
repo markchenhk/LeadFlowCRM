@@ -283,8 +283,10 @@ export class HunterService extends EmailDiscoveryService {
       // Hunter.io supports different endpoints for different search types
       if (filters.domain || filters.company_domain) {
         // Domain search
+        const domain = filters.domain || filters.company_domain;
+        console.log(`Hunter: Starting domain search for ${domain}`);
         url += '/domain-search';
-        params.append('domain', filters.domain || filters.company_domain);
+        params.append('domain', domain);
       } else {
         // Hunter.io doesn't support complex people search like Pubrio
         // For now, return empty results with a message
@@ -382,10 +384,12 @@ export class AnyMailFinderService extends EmailDiscoveryService {
 
   async discoverEmails(domain: string): Promise<EmailDiscoveryResult> {
     try {
+      console.log(`AnyMailFinder: Making API call for domain ${domain}`);
       const url = new URL(`${this.settings.baseUrl}/search/company`);
       url.searchParams.set('domain', domain);
       url.searchParams.set('api_key', this.settings.apiKey!);
 
+      console.log(`AnyMailFinder: API URL: ${url.toString()}`);
       const response = await fetch(url.toString());
       
       if (!response.ok) {
@@ -394,6 +398,7 @@ export class AnyMailFinderService extends EmailDiscoveryService {
       }
 
       const data = await response.json();
+      console.log(`AnyMailFinder: API response:`, JSON.stringify(data, null, 2));
       
       if (!data.success) {
         throw new Error(data.message || 'AnyMailFinder search failed');
@@ -431,10 +436,13 @@ export class AnyMailFinderService extends EmailDiscoveryService {
 
   async discoverEmailsWithFilters(filters: any): Promise<EmailDiscoveryResult> {
     // AnyMailFinder doesn't support advanced filters, so we'll use domain search
-    if (filters.domain) {
-      return this.discoverEmails(filters.domain);
+    const domain = filters.domain || filters.company_domain;
+    if (domain) {
+      console.log(`AnyMailFinder: Starting domain search for ${domain}`);
+      return this.discoverEmails(domain);
     }
     
+    console.log('AnyMailFinder: No domain provided in filters:', filters);
     return {
       contacts: [],
       requestsUsed: 0,
