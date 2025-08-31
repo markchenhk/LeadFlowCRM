@@ -39,6 +39,7 @@ export interface IStorage {
   getCrawlSession(id: string): Promise<CrawlSession | undefined>;
   createCrawlSession(session: InsertCrawlSession): Promise<CrawlSession>;
   updateCrawlSession(id: string, updates: Partial<CrawlSession>): Promise<CrawlSession>;
+  deleteCrawlSessionsByCompany(companyId: string): Promise<void>;
 
   // API Service Settings methods
   getApiServiceSettings(userId: string): Promise<ApiServiceSettings[]>;
@@ -253,6 +254,10 @@ export class DatabaseStorage implements IStorage {
     return session;
   }
 
+  async deleteCrawlSessionsByCompany(companyId: string): Promise<void> {
+    await db.delete(crawlSessions).where(eq(crawlSessions.companyId, companyId));
+  }
+
   // API Service Settings methods
   async getApiServiceSettings(userId: string): Promise<ApiServiceSettings[]> {
     return await db.select().from(apiServiceSettings).where(eq(apiServiceSettings.userId, userId));
@@ -349,9 +354,9 @@ export class DatabaseStorage implements IStorage {
       : 0;
 
     return {
-      totalContacts: contactCount[0]?.count || 0,
-      totalCompanies: companyCount[0]?.count || 0,
-      activeLeads: activeLeadCount[0]?.count || 0,
+      totalContacts: Number(contactCount[0]?.count) || 0,
+      totalCompanies: Number(companyCount[0]?.count) || 0,
+      activeLeads: Number(activeLeadCount[0]?.count) || 0,
       successRate,
     };
   }

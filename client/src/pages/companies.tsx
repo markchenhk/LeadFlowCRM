@@ -89,6 +89,10 @@ export default function Companies() {
   const enrichLocationsMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("POST", "/api/companies/enrich-locations");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to enrich locations');
+      }
       const data = await response.json();
       return data;
     },
@@ -99,10 +103,10 @@ export default function Companies() {
         description: `Added location data to ${data.enrichedCount} companies based on their domains.`,
       });
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
         title: "Error",
-        description: "Failed to enrich company locations.",
+        description: error.message || "Failed to enrich company locations.",
         variant: "destructive",
       });
     },

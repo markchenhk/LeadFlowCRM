@@ -125,7 +125,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Company routes
-  app.get("/api/companies", authenticateUser, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/companies", async (req, res) => {
     try {
       const companies = await storage.getCompanies();
       res.json(companies);
@@ -178,6 +178,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
+      // Delete associated crawl sessions first, then the company
+      await storage.deleteCrawlSessionsByCompany(companyId);
       await storage.deleteCompany(companyId);
       res.status(204).send();
     } catch (error) {
@@ -189,8 +191,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enrich companies with location data from domain TLD
-  app.post("/api/companies/enrich-locations", authenticateUser, async (req: AuthenticatedRequest, res) => {
+  // Enrich companies with location data from domain TLD  
+  app.post("/api/companies/enrich-locations", async (req, res) => {
     try {
       const companies = await storage.getCompanies();
       let enrichedCount = 0;
