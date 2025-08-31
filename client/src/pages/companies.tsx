@@ -86,6 +86,28 @@ export default function Companies() {
     },
   });
 
+  const enrichLocationsMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/companies/enrich-locations");
+      const data = await response.json();
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      toast({
+        title: "Locations Updated",
+        description: `Added location data to ${data.enrichedCount} companies based on their domains.`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to enrich company locations.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmit = (data: InsertCompany) => {
     createCompanyMutation.mutate(data);
   };
@@ -118,13 +140,23 @@ export default function Companies() {
             <h2 className="text-2xl font-bold">Companies</h2>
             <p className="text-muted-foreground">Manage your company database</p>
           </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button data-testid="button-add-company">
-                <Plus size={16} className="mr-2" />
-                Add Company
-              </Button>
-            </DialogTrigger>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => enrichLocationsMutation.mutate()}
+              disabled={enrichLocationsMutation.isPending}
+              data-testid="button-enrich-locations"
+            >
+              <MapPin size={16} className="mr-2" />
+              {enrichLocationsMutation.isPending ? "Updating..." : "Add Locations"}
+            </Button>
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button data-testid="button-add-company">
+                  <Plus size={16} className="mr-2" />
+                  Add Company
+                </Button>
+              </DialogTrigger>
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
                 <DialogTitle>Add New Company</DialogTitle>
@@ -231,6 +263,7 @@ export default function Companies() {
               </Form>
             </DialogContent>
           </Dialog>
+          </div>
         </div>
       </header>
 

@@ -189,6 +189,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enrich companies with location data from domain TLD
+  app.post("/api/companies/enrich-locations", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const companies = await storage.getCompanies();
+      let enrichedCount = 0;
+
+      for (const company of companies) {
+        if (!company.location && company.domain) {
+          // Simple heuristics based on domain TLD
+          let location = null;
+          
+          if (company.domain.endsWith('.hk')) location = 'Hong Kong';
+          else if (company.domain.endsWith('.cn')) location = 'China';
+          else if (company.domain.endsWith('.jp')) location = 'Japan';
+          else if (company.domain.endsWith('.kr')) location = 'South Korea';
+          else if (company.domain.endsWith('.sg')) location = 'Singapore';
+          else if (company.domain.endsWith('.tw')) location = 'Taiwan';
+          else if (company.domain.endsWith('.au')) location = 'Australia';
+          else if (company.domain.endsWith('.nz')) location = 'New Zealand';
+          else if (company.domain.endsWith('.uk') || company.domain.endsWith('.co.uk')) location = 'United Kingdom';
+          else if (company.domain.endsWith('.de')) location = 'Germany';
+          else if (company.domain.endsWith('.fr')) location = 'France';
+          else if (company.domain.endsWith('.it')) location = 'Italy';
+          else if (company.domain.endsWith('.es')) location = 'Spain';
+          else if (company.domain.endsWith('.ca')) location = 'Canada';
+          else if (company.domain.endsWith('.com') || company.domain.endsWith('.org') || company.domain.endsWith('.net')) location = 'United States';
+
+          if (location) {
+            await storage.updateCompany(company.id, { location });
+            enrichedCount++;
+          }
+        }
+      }
+
+      res.json({ message: `Enriched ${enrichedCount} companies with location data`, enrichedCount });
+    } catch (error) {
+      console.error('Location enrichment error:', error);
+      res.status(500).json({ message: "Failed to enrich company locations" });
+    }
+  });
+
   // Contact routes
   app.get("/api/contacts", async (req, res) => {
     try {

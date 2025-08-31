@@ -157,7 +157,8 @@ export class PubrioService extends EmailDiscoveryService {
           name: data.data.peoples[0].name || data.data.peoples[0].first_name + ' ' + data.data.peoples[0].last_name,
           email: data.data.peoples[0].emails,
           contacts: data.data.peoples[0].contacts,
-          title: data.data.peoples[0].title
+          title: data.data.peoples[0].title,
+          company_data: data.data.peoples[0].company || 'No company data'
         } : 'No people returned'
       });
       
@@ -165,9 +166,17 @@ export class PubrioService extends EmailDiscoveryService {
       let contacts: EmailContact[] = [];
       
       if (data.data && data.data.peoples && Array.isArray(data.data.peoples)) {
-        // Log first person to debug email availability
+        // Log first person to debug email availability and company data structure
         if (data.data.peoples.length > 0) {
           console.log('Full person object structure:', JSON.stringify(data.data.peoples[0], null, 2));
+          console.log('Company data structure:', JSON.stringify(data.data.peoples[0].company, null, 2));
+          console.log('Available location fields:', {
+            company_country: data.data.peoples[0].company?.country,
+            company_location: data.data.peoples[0].company?.location,
+            person_location: data.data.peoples[0].location,
+            person_city: data.data.peoples[0].city,
+            person_state: data.data.peoples[0].state
+          });
         }
 
         // Return all people with their professional information
