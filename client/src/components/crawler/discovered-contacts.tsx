@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface DiscoveredEmail {
   email: string;
@@ -26,6 +27,37 @@ interface DiscoveredEmail {
   companyDomain?: string;
   companyUrl?: string;
 }
+
+// Location options for the dropdown
+const LOCATION_OPTIONS = [
+  { value: "Hong Kong", label: "Hong Kong" },
+  { value: "China", label: "China" },
+  { value: "Japan", label: "Japan" },
+  { value: "South Korea", label: "South Korea" },
+  { value: "Singapore", label: "Singapore" },
+  { value: "Taiwan", label: "Taiwan" },
+  { value: "Australia", label: "Australia" },
+  { value: "New Zealand", label: "New Zealand" },
+  { value: "United Kingdom", label: "United Kingdom" },
+  { value: "Germany", label: "Germany" },
+  { value: "France", label: "France" },
+  { value: "Italy", label: "Italy" },
+  { value: "Spain", label: "Spain" },
+  { value: "Canada", label: "Canada" },
+  { value: "United States", label: "United States" },
+  { value: "Netherlands", label: "Netherlands" },
+  { value: "Switzerland", label: "Switzerland" },
+  { value: "Sweden", label: "Sweden" },
+  { value: "India", label: "India" },
+  { value: "Thailand", label: "Thailand" },
+  { value: "Malaysia", label: "Malaysia" },
+  { value: "Philippines", label: "Philippines" },
+  { value: "Indonesia", label: "Indonesia" },
+  { value: "Vietnam", label: "Vietnam" },
+  { value: "Brazil", label: "Brazil" },
+  { value: "Mexico", label: "Mexico" },
+  { value: "Other", label: "Other" },
+];
 
 interface DiscoveredContactsProps {
   emails: DiscoveredEmail[];
@@ -328,13 +360,21 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="edit-company-location">Location</Label>
-                    <Input
-                      id="edit-company-location"
-                      value={editedCompanyInfo?.location || ''}
-                      onChange={(e) => setEditedCompanyInfo({ ...editedCompanyInfo, location: e.target.value })}
-                      placeholder="Enter location"
-                      data-testid="input-edit-company-location"
-                    />
+                    <Select 
+                      value={editedCompanyInfo?.location || ''} 
+                      onValueChange={(value) => setEditedCompanyInfo({ ...editedCompanyInfo, location: value })}
+                    >
+                      <SelectTrigger data-testid="select-edit-company-location">
+                        <SelectValue placeholder="Select location" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {LOCATION_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
               </div>
