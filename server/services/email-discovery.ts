@@ -373,9 +373,20 @@ export class AnyMailFinderService extends EmailDiscoveryService {
         return false;
       }
       
-      // Test with a simple domain search
-      const response = await fetch(`${this.settings.baseUrl}/search/company?domain=example.com&api_key=${this.settings.apiKey}`);
-      return response.ok;
+      // Test with the new v5.1 API
+      const response = await fetch(`${this.settings.baseUrl}/v5.1/find-email/company`, {
+        method: 'POST',
+        headers: {
+          'Authorization': this.settings.apiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          domain: 'example.com'
+        })
+      });
+      
+      // Even if example.com returns no results, a 200 status means the API key is valid
+      return response.status === 200 || response.status === 402; // 402 = payment needed but key is valid
     } catch (error) {
       console.error('AnyMailFinder API key validation failed:', error);
       return false;
@@ -385,33 +396,42 @@ export class AnyMailFinderService extends EmailDiscoveryService {
   async discoverEmails(domain: string): Promise<EmailDiscoveryResult> {
     try {
       console.log(`AnyMailFinder: Making API call for domain ${domain}`);
-      const url = new URL(`${this.settings.baseUrl}/search/company`);
-      url.searchParams.set('domain', domain);
-      url.searchParams.set('api_key', this.settings.apiKey!);
+      
+      // Use the correct v5.1 API endpoint
+      const url = `${this.settings.baseUrl}/v5.1/find-email/company`;
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': this.settings.apiKey!,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          domain: domain,
+          email_type: 'any' // Get both generic and personal emails
+        })
+      });
 
-      console.log(`AnyMailFinder: API URL: ${url.toString()}`);
-      const response = await fetch(url.toString());
+      console.log(`AnyMailFinder: API URL: ${url}`);
+      console.log(`AnyMailFinder: Response status: ${response.status}`);
       
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(`AnyMailFinder API Error: ${error.message || response.statusText}`);
+        const errorText = await response.text();
+        console.error(`AnyMailFinder: Error response:`, errorText);
+        throw new Error(`AnyMailFinder API Error: ${response.status} - ${errorText}`);
       }
 
       const data = await response.json();
       console.log(`AnyMailFinder: API response:`, JSON.stringify(data, null, 2));
       
-      if (!data.success) {
-        throw new Error(data.message || 'AnyMailFinder search failed');
-      }
-
-      const contacts: EmailContact[] = (data.emails || []).map((emailData: any) => ({
-        email: emailData.email,
-        name: emailData.name || emailData.firstName && emailData.lastName ? 
-          `${emailData.firstName} ${emailData.lastName}` : 
-          emailData.email.split('@')[0],
-        title: emailData.position || emailData.title,
-        department: emailData.department,
-        confidence: emailData.confidence || 80,
+      // New API returns emails array directly
+      const emails = data.emails || [];
+      const contacts: EmailContact[] = emails.map((email: string, index: number) => ({
+        email: email,
+        name: email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()),
+        title: undefined,
+        department: undefined,
+        confidence: data.email_status === 'valid' ? 95 : data.email_status === 'risky' ? 70 : 50,
         source: `AnyMailFinder - ${domain}`,
         companyDomain: domain
       }));
