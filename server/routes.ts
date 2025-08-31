@@ -446,10 +446,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Use Hunter.io to find email
+      const contactName = contact.name || contact.email?.split('@')[0] || 'Unknown';
+      const nameParts = contactName.split(' ');
+      const firstName = nameParts[0] || 'Unknown';
+      const lastName = nameParts.slice(1).join(' ') || '';
+      
       const result = await hunterService.findEmail({
         domain,
-        firstName: contact.name.split(' ')[0],
-        lastName: contact.name.split(' ').slice(1).join(' ') || '',
+        firstName,
+        lastName,
         company: company.name
       });
 
