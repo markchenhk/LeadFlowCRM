@@ -462,14 +462,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Searching Hunter.io for: ${firstName} ${lastName} at ${domain} (${company.name})`);
       
-      const result = await hunterService.findEmail({
-        domain,
-        firstName,
-        lastName,
-        company: company.name
-      });
+      // Try multiple domain variations to increase success rate
+      const domainsToTry = [domain];
+      
+      // Add common domain variations
+      if (domain.includes('.com')) {
+        domainsToTry.push(domain.replace('.com', '.ai'));
+        domainsToTry.push(domain.replace('.com', '.co'));
+        domainsToTry.push(domain.replace('.com', '.io'));
+      }
+      
+      // For company name based variations
+      const companySlug = company.name.toLowerCase()
+        .replace(/[^a-z0-9]/g, '')
+        .replace(/ltd|limited|inc|corp|corporation/g, '');
+      
+      if (companySlug && companySlug !== domain.split('.')[0]) {
+        domainsToTry.push(`${companySlug}.com`);
+        domainsToTry.push(`${companySlug}.ai`);
+        domainsToTry.push(`${companySlug}.io`);
+      }
+      
+      let result = null;
+      let successDomain = null;
+      
+      // Try each domain until we find an email
+      for (const tryDomain of domainsToTry) {
+        console.log(`Trying domain: ${tryDomain}`);
+        try {
+          const searchResult = await hunterService.findEmail({
+            domain: tryDomain,
+            firstName,
+            lastName,
+            company: company.name
+          });
+          
+          if (searchResult.data && searchResult.data.email) {
+            result = searchResult;
+            successDomain = tryDomain;
+            console.log(`Found email at domain: ${tryDomain}`);
+            break;
+          }
+        } catch (error) {
+          console.log(`No results for domain: ${tryDomain}`);
+          continue;
+        }
+      }
+      
+      // If no email found after trying all domains, use the last result for response
+      if (!result) {
+        result = await hunterService.findEmail({
+          domain,
+          firstName,
+          lastName,
+          company: company.name
+        });
+      }
 
-      console.log('Hunter.io response:', JSON.stringify(result, null, 2));
+      console.log('Hunter.io final response:', JSON.stringify(result, null, 2));
 
       // Update contact with found email if available
       if (result.data && result.data.email) {
