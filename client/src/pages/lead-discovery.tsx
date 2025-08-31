@@ -124,28 +124,18 @@ export default function LeadDiscovery() {
   });
 
   const handleStartDiscovery = (companyInput: string) => {
-    // Determine if input is a URL or company name
-    let searchParams: any = {};
-    
-    // Check if input looks like a URL
-    if (companyInput.includes('.') && (companyInput.startsWith('http') || companyInput.includes('www.') || companyInput.match(/\.[a-z]{2,}$/i))) {
-      // Extract domain from URL
-      let domain = companyInput;
-      try {
-        const urlObj = new URL(companyInput.startsWith('http') ? companyInput : `https://${companyInput}`);
-        domain = urlObj.hostname.replace('www.', '');
-      } catch (e) {
-        // If URL parsing fails, clean up the input
-        domain = companyInput.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
-      }
-      searchParams.domain = domain;
-      setCurrentDomain(domain);
-    } else {
-      // Treat as company name
-      searchParams.filters = { company_name: companyInput };
-      setCurrentDomain(companyInput);
+    // Extract domain from URL/domain input
+    let domain = companyInput;
+    try {
+      const urlObj = new URL(companyInput.startsWith('http') ? companyInput : `https://${companyInput}`);
+      domain = urlObj.hostname.replace('www.', '');
+    } catch (e) {
+      // If URL parsing fails, clean up the input
+      domain = companyInput.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
     }
     
+    const searchParams = { domain };
+    setCurrentDomain(domain);
     setCurrentCompanyId(null);
     setDiscoveryResults(null);
     discoverEmailsMutation.mutate(searchParams);
@@ -393,59 +383,12 @@ export default function LeadDiscovery() {
 
         {/* Discovery Results */}
         {discoveryResults && discoveryResults.status === "completed" && (
-          <>
-            {/* Results Summary */}
-            <Card className="mb-6">
-              <CardContent className="p-4">
-                <div className="bg-green-50 dark:bg-green-950/20 rounded-md p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <CheckCircle className="h-5 w-5 text-green-600" />
-                      <div>
-                        <p className="font-medium text-green-800 dark:text-green-200">
-                          Discovery Complete
-                        </p>
-                        <p className="text-sm text-green-600 dark:text-green-300">
-                          Found {discoveryResults.emailsFound} email contacts from {currentDomain}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm text-muted-foreground">
-                        Services used: {discoveryResults.servicesUsed?.join(", ")}
-                      </p>
-                      {discoveryResults.requestsUsed && (
-                        <p className="text-xs text-muted-foreground">
-                          {discoveryResults.requestsUsed} API requests
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  
-                  {discoveryResults.errors && discoveryResults.errors.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-green-200 dark:border-green-800">
-                      <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
-                        Some services encountered errors:
-                      </p>
-                      <ul className="text-xs text-amber-600 dark:text-amber-300 mt-1 list-disc list-inside">
-                        {discoveryResults.errors.map((error: string, idx: number) => (
-                          <li key={idx}>{error}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Discovered Contacts */}
-            <DiscoveredContacts 
-              emails={discoveryResults.emails || []}
-              sessionId={discoveryResults.sessionId || ""}
-              companyId={currentCompanyId || ""}
-              searchDomain={currentDomain}
-            />
-          </>
+          <DiscoveredContacts 
+            emails={discoveryResults.emails || []}
+            sessionId={discoveryResults.sessionId || ""}
+            companyId={currentCompanyId || ""}
+            searchDomain={currentDomain}
+          />
         )}
 
         {/* Error State */}

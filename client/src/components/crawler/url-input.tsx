@@ -18,29 +18,41 @@ export default function URLInput({ onStartCrawl, isLoading, disabled = false }: 
   const handleStartCrawl = () => {
     if (!companyInput.trim()) {
       toast({
-        title: "Company Information Required",
-        description: "Please enter a company website URL or company name.",
+        title: "Domain Required",
+        description: "Please enter a company website URL or domain.",
         variant: "destructive",
       });
       return;
     }
 
-    onStartCrawl(companyInput.trim());
+    const input = companyInput.trim();
+    
+    // Validate that input looks like a domain/URL
+    if (!input.includes('.') || input.includes(' ')) {
+      toast({
+        title: "Invalid Domain",
+        description: "Please enter a valid website URL or domain (e.g., google.com or https://google.com).",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    onStartCrawl(input);
   };
 
   return (
     <div className="space-y-4">
       <div>
-        <Label htmlFor="company-input">Company Website URL or Company Name</Label>
+        <Label htmlFor="company-input">Company Website URL or Domain</Label>
         <Input
           id="company-input"
-          placeholder="e.g., https://example.com or Company Name"
+          placeholder="e.g., https://example.com or example.com"
           value={companyInput}
           onChange={(e) => setCompanyInput(e.target.value)}
           data-testid="input-company-search"
         />
         <p className="text-sm text-muted-foreground mt-1">
-          Enter either a company website URL (like https://google.com) or a company name (like Google)
+          Enter a company website URL or domain (like https://google.com or google.com)
         </p>
       </div>
 
