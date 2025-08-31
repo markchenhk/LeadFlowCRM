@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, CheckCircle, Settings as SettingsIcon, ExternalLink, Key, Shield } from "lucide-react";
+import { AlertCircle, CheckCircle, Settings as SettingsIcon, ExternalLink, Key, Shield, Search, Mail } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { ApiServiceSettings } from "@shared/schema";
@@ -19,36 +19,67 @@ interface ServiceInfo {
   features: string[];
 }
 
-const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo }> = {
+interface ServiceCategory {
+  title: string;
+  description: string;
+  icon: string;
+}
+
+const serviceCategories: Record<string, ServiceCategory> = {
+  discovery: {
+    title: "Contact Discovery APIs",
+    description: "Services for finding and enriching contact information from company data",
+    icon: "search"
+  },
+  email: {
+    title: "Email Finder & Verification APIs", 
+    description: "Services for finding and verifying email addresses of discovered contacts",
+    icon: "mail"
+  }
+};
+
+const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo; category: string }> = {
   pubrio: {
     baseUrl: "https://api.pubrio.com",
+    category: "discovery",
     info: {
       name: "Pubrio",
-      description: "Find verified email addresses and contact information from company domains",
+      description: "Find verified contact information and organizational data from company domains",
       website: "https://pubrio.com",
       features: [
-        "Domain-based email discovery",
-        "Email verification",
+        "Company contact discovery",
+        "Organizational structure mapping", 
         "Contact enrichment",
-        "Bulk processing"
+        "Bulk domain processing"
       ]
     }
   },
   hunter: {
     baseUrl: "https://api.hunter.io/v2",
+    category: "email",
     info: {
       name: "Hunter.io", 
       description: "Professional email finder and verifier for businesses",
       website: "https://hunter.io",
       features: [
-        "Domain search",
-        "Email finder",
-        "Email verification",
-        "Bulk operations",
-        "API rate limiting"
+        "Individual email finding",
+        "Email verification & validation",
+        "Confidence scoring",
+        "Deliverability checking"
       ]
     }
   }
+  // Future services can be easily added here:
+  // apollo: {
+  //   baseUrl: "https://api.apollo.io/v1",
+  //   category: "discovery", 
+  //   info: { name: "Apollo.io", description: "Sales intelligence platform", ... }
+  // },
+  // zerobounce: {
+  //   baseUrl: "https://api.zerobounce.net/v2",
+  //   category: "email",
+  //   info: { name: "ZeroBounce", description: "Email validation service", ... }
+  // }
 };
 
 function ServiceCard({ 
@@ -328,18 +359,44 @@ export default function Settings({ userRole }: SettingsProps) {
           </AlertDescription>
         </Alert>
 
-        <div className="grid gap-6">
-          {Object.entries(serviceDefaults).map(([key, config]) => {
-            const setting = settings.find(s => s.serviceName === key);
+        <div className="space-y-8">
+          {Object.entries(serviceCategories).map(([categoryKey, category]) => {
+            const categoryServices = Object.entries(serviceDefaults).filter(
+              ([, config]) => config.category === categoryKey
+            );
+            
+            if (categoryServices.length === 0) return null;
+            
+            const CategoryIcon = categoryKey === 'discovery' ? Search : Mail;
+            
             return (
-              <ServiceCard
-                key={key}
-                service={config.info}
-                setting={setting}
-                onSave={(data) => handleSaveSetting(key, data)}
-                onDelete={setting ? () => handleDeleteSetting(setting.id) : undefined}
-                isSaving={saveSettingMutation.isPending}
-              />
+              <div key={categoryKey} className="space-y-4">
+                <div className="flex items-center gap-3 pb-2 border-b">
+                  <div className="p-2 bg-primary/10 rounded-lg">
+                    <CategoryIcon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-semibold">{category.title}</h2>
+                    <p className="text-sm text-muted-foreground">{category.description}</p>
+                  </div>
+                </div>
+                
+                <div className="grid gap-4">
+                  {categoryServices.map(([key, config]) => {
+                    const setting = settings.find(s => s.serviceName === key);
+                    return (
+                      <ServiceCard
+                        key={key}
+                        service={config.info}
+                        setting={setting}
+                        onSave={(data) => handleSaveSetting(key, data)}
+                        onDelete={setting ? () => handleDeleteSetting(setting.id) : undefined}
+                        isSaving={saveSettingMutation.isPending}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
         </div>
@@ -348,11 +405,21 @@ export default function Settings({ userRole }: SettingsProps) {
           <Alert>
             <CheckCircle className="h-4 w-4" />
             <AlertDescription>
-              Great! You have {settings.filter(s => s.isEnabled).length} API service(s) configured. 
-              You can now use the Lead Discovery feature to find email contacts using these external services.
+              <strong>Setup Complete!</strong> You have {settings.filter(s => s.isEnabled).length} API service(s) configured. 
+              <br />
+              <strong>Workflow:</strong> Use Discovery APIs to find contacts from company domains, then use Email Finder APIs to get specific email addresses for discovered contacts.
             </AlertDescription>
           </Alert>
         )}
+        
+        {/* Future API Integration Guide */}
+        <div className="mt-8 p-4 bg-muted/30 rounded-lg border border-dashed">
+          <h3 className="font-medium text-sm mb-2">Adding New API Services</h3>
+          <p className="text-xs text-muted-foreground">
+            This modular design supports easy integration of additional contact discovery and email verification services. 
+            Future services can be categorized and added to expand your lead generation capabilities.
+          </p>
+        </div>
       </div>
     </div>
   );
