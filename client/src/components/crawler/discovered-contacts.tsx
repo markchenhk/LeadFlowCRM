@@ -119,8 +119,16 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
   };
 
   // Separate company data from actual email contacts
-  const companyDataEntries = emails.filter(email => email.source === 'pubrio-company-data');
-  const actualEmailContacts = emails.filter(email => email.source !== 'pubrio-company-data');
+  const companyDataEntries = emails.filter(email => 
+    email.source === 'pubrio-company-data' || 
+    email.source === 'pubrio API' || 
+    email.title === 'Company Information'
+  );
+  const actualEmailContacts = emails.filter(email => 
+    email.source !== 'pubrio-company-data' && 
+    email.source !== 'pubrio API' && 
+    email.title !== 'Company Information'
+  );
   
   // Extract company info from Pubrio company data or first email data
   const companyInfo = companyDataEntries.length > 0 ? {

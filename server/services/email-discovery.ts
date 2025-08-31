@@ -199,7 +199,7 @@ export class PubrioService extends EmailDiscoveryService {
                 industry: item.company?.industry,
                 seniority: null,
                 headline: `Business information for ${item.company.company_name}`,
-                source: 'pubrio-company-data',
+                source: 'pubrio API',
                 companyDomain: item.company?.domain,
                 companyUrl: item.company?.company_url,
                 companyLocation: item.company?.country || item.company?.location || null
