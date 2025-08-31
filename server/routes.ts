@@ -979,14 +979,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       // If no contacts found from API and this is a domain search, trigger crawler fallback
-      if (uniqueContacts.length === 0 && domain && companyId) {
+      if (uniqueContacts.length === 0 && domain) {
         console.log(`No contacts found via API for domain ${domain}, triggering crawler fallback...`);
         
         try {
+          // Find or create company for the domain if companyId not provided
+          let targetCompanyId = companyId;
+          if (!targetCompanyId) {
+            // Check if company exists with this domain
+            const companies = await storage.getCompanies();
+            const existingCompany = companies.find(c => c.domain === domain);
+            
+            if (existingCompany) {
+              targetCompanyId = existingCompany.id;
+            } else {
+              // Create a new company for this domain
+              const newCompany = await storage.createCompany({
+                name: domain.charAt(0).toUpperCase() + domain.slice(1).replace(/\.[^.]*$/, ''),
+                domain: domain,
+                website: `https://${domain}`,
+                description: "Company discovered through email crawler fallback",
+                industry: null,
+                size: null,
+                location: null
+              });
+              targetCompanyId = newCompany.id;
+            }
+          }
+
           // Create crawl session for fallback
           const crawlSession = await storage.createCrawlSession({
             url: `https://${domain}`,
-            companyId: companyId,
+            companyId: targetCompanyId,
             status: "pending",
           });
 
@@ -1025,7 +1049,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 });
 
                 // Update company last crawled time
-                await storage.updateCompany(companyId, {
+                await storage.updateCompany(targetCompanyId, {
                   lastCrawledAt: new Date(),
                 });
 
@@ -1034,7 +1058,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   console.log(`Crawler found ${result.emails.length} emails for ${domain}`);
                   
                   const crawlerContacts = result.emails.map((emailData: any) => ({
-                    companyId: companyId,
+                    companyId: targetCompanyId,
                     name: emailData.name || "Contact",
                     email: emailData.email,
                     title: emailData.title || null,
