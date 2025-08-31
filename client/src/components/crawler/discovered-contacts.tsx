@@ -29,9 +29,10 @@ interface DiscoveredContactsProps {
   emails: DiscoveredEmail[];
   sessionId: string;
   companyId: string;
+  searchDomain?: string | null;
 }
 
-export default function DiscoveredContacts({ emails, sessionId, companyId }: DiscoveredContactsProps) {
+export default function DiscoveredContacts({ emails, sessionId, companyId, searchDomain }: DiscoveredContactsProps) {
   const [selectedEmails, setSelectedEmails] = useState<Set<string>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -96,8 +97,9 @@ export default function DiscoveredContacts({ emails, sessionId, companyId }: Dis
       source: emailData.source,
       companyId: companyId || null, // Use null instead of empty string if no company
       companyName: emailData.company || null, // Include company name for auto-creation
-      companyDomain: emailData.companyDomain || null, // Include actual domain from Pubrio
-      companyUrl: emailData.companyUrl || null, // Include company URL from Pubrio
+      // Prioritize search domain over individual contact domain
+      companyDomain: searchDomain || emailData.companyDomain || null,
+      companyUrl: searchDomain ? `https://${searchDomain}` : (emailData.companyUrl || null),
       status: "discovered",
       isVerified: false
     }));

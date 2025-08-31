@@ -443,6 +443,7 @@ export default function LeadDiscovery() {
               emails={discoveryResults.emails || []}
               sessionId={discoveryResults.sessionId || ""}
               companyId={currentCompanyId || ""}
+              searchDomain={currentDomain}
             />
           </>
         )}
