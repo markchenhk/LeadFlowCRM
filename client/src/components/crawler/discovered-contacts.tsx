@@ -102,8 +102,12 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
       department: emailData.department || null,
       linkedinUrl: emailData.linkedinUrl || null,
       source: emailData.source,
+      companyName: companyInfo?.name || emailData.company || null,
       companyDomain: searchDomain || emailData.companyDomain || null,
       companyUrl: searchDomain ? `https://${searchDomain}` : (emailData.companyUrl || null),
+      location: companyInfo?.location || emailData.location || null,
+      industry: companyInfo?.industry || emailData.industry || null,
+      companySize: companyInfo?.companySize || emailData.companySize || null,
       status: "discovered",
       isVerified: false
     }));
