@@ -247,18 +247,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               let actualWebsite = `https://${actualDomain}`;
               
               // If contact has company domain information from discovery API, use it
-              console.log(`Contact domain data for ${contact.companyName}:`, {
-                companyDomain: contact.companyDomain,
-                companyUrl: contact.companyUrl,
-                source: contact.source
-              });
-              
               if (contact.companyDomain) {
                 actualDomain = contact.companyDomain;
                 actualWebsite = contact.companyUrl || `https://${actualDomain}`;
-                console.log(`Using actual domain from API: ${actualDomain}`);
-              } else {
-                console.log(`No domain data found, using generated domain: ${actualDomain}`);
               }
               
               // Create new company for this contact
@@ -271,8 +262,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
               existingCompany = newCompany;
             } else if (contact.companyDomain && contact.companyDomain !== existingCompany.domain) {
               // Update existing company with more accurate domain information from API
-              console.log(`Updating ${existingCompany.name} domain from ${existingCompany.domain} to ${contact.companyDomain}`);
-              
               const updatedCompany = await storage.updateCompany(existingCompany.id, {
                 domain: contact.companyDomain,
                 website: contact.companyUrl || `https://${contact.companyDomain}`,
@@ -791,7 +780,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           allContacts.push(...result.contacts.map(contact => ({
             ...contact,
             companyId: companyId || 'people-search',
-            source: `${result.source} API`
+            source: `${result.source} API`,
+            // If this was a domain search, override any company domain info with the search domain
+            ...(domain && { 
+              companyDomain: domain,
+              companyUrl: `https://${domain}`
+            })
           })));
         } else if (result.error) {
           errors.push(`${result.source}: ${result.error}`);
