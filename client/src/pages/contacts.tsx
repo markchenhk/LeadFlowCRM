@@ -311,11 +311,14 @@ export default function Contacts() {
                     </Select>
                     
                     {/* Email Discovery Button */}
-                    {(!contact.email || contact.email === 'N/A' || contact.email.includes('@example.com')) && (
+                    {(!contact.email || contact.email === 'N/A' || contact.email.includes('@example.com') || contact.email.startsWith('contact-')) && (
                       <Button 
                         variant="outline" 
                         size="sm"
-                        onClick={() => findEmailMutation.mutate(contact.id)}
+                        onClick={() => {
+                          console.log('Calling findEmailMutation for contact:', contact.id, 'email:', contact.email);
+                          findEmailMutation.mutate(contact.id);
+                        }}
                         disabled={findEmailMutation.isPending}
                         title="Find email using Hunter.io"
                         data-testid={`button-find-email-${contact.id}`}
@@ -329,11 +332,14 @@ export default function Contacts() {
                     )}
                     
                     {/* Email Verification Button */}
-                    {contact.email && contact.email !== 'N/A' && !contact.email.includes('@example.com') && contact.status !== 'verified' && contact.status !== 'invalid' && (
+                    {contact.email && contact.email !== 'N/A' && !contact.email.includes('@example.com') && !contact.email.startsWith('contact-') && contact.status !== 'verified' && contact.status !== 'invalid' && (
                       <Button 
                         variant="outline" 
                         size="sm"
-                        onClick={() => verifyEmailMutation.mutate(contact.id)}
+                        onClick={() => {
+                          console.log('Calling verifyEmailMutation for contact:', contact.id, 'email:', contact.email);
+                          verifyEmailMutation.mutate(contact.id);
+                        }}
                         disabled={verifyEmailMutation.isPending}
                         title="Verify email with Hunter.io"
                         data-testid={`button-verify-email-${contact.id}`}
@@ -470,7 +476,7 @@ export default function Contacts() {
                     <TableCell>
                       <div className="flex space-x-1">
                         {/* Email Discovery Button */}
-                        {(!contact.email || contact.email === 'N/A' || contact.email.includes('@example.com')) && (
+                        {(!contact.email || contact.email === 'N/A' || contact.email.includes('@example.com') || contact.email.startsWith('contact-')) && (
                           <Button 
                             variant="ghost" 
                             size="sm"
@@ -489,7 +495,7 @@ export default function Contacts() {
                         )}
                         
                         {/* Email Verification Button */}
-                        {contact.email && contact.email !== 'N/A' && !contact.email.includes('@example.com') && contact.status !== 'verified' && contact.status !== 'invalid' && (
+                        {contact.email && contact.email !== 'N/A' && !contact.email.includes('@example.com') && !contact.email.startsWith('contact-') && contact.status !== 'verified' && contact.status !== 'invalid' && (
                           <Button 
                             variant="ghost" 
                             size="sm"
