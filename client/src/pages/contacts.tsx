@@ -45,6 +45,8 @@ export default function Contacts() {
     alternatives: []
   });
   const [manualContactDialog, setManualContactDialog] = useState(false);
+  const [processingEmailContacts, setProcessingEmailContacts] = useState<Set<string>>(new Set());
+  const [processingVerifyContacts, setProcessingVerifyContacts] = useState<Set<string>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -96,10 +98,16 @@ export default function Contacts() {
 
   const findEmailMutation = useMutation({
     mutationFn: async (contactId: string) => {
+      setProcessingEmailContacts(prev => new Set([...prev, contactId]));
       const response = await apiRequest("POST", `/api/contacts/${contactId}/find-email`);
       return response.json();
     },
     onSuccess: (data, contactId) => {
+      setProcessingEmailContacts(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(contactId);
+        return newSet;
+      });
       if (data.hunterData?.alternatives) {
         // Show alternatives dialog
         const contact = contacts?.find(c => c.id === contactId);
@@ -125,7 +133,12 @@ export default function Contacts() {
         }
       }
     },
-    onError: (error: any) => {
+    onError: (error: any, contactId) => {
+      setProcessingEmailContacts(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(contactId);
+        return newSet;
+      });
       toast({
         title: "Email Discovery Failed",
         description: error.message || "Failed to find email address.",
@@ -187,17 +200,28 @@ export default function Contacts() {
 
   const verifyEmailMutation = useMutation({
     mutationFn: async (contactId: string) => {
+      setProcessingVerifyContacts(prev => new Set([...prev, contactId]));
       const response = await apiRequest("POST", `/api/contacts/${contactId}/verify-email`);
       return response.json();
     },
-    onSuccess: (data) => {
+    onSuccess: (data, contactId) => {
+      setProcessingVerifyContacts(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(contactId);
+        return newSet;
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
       toast({
         title: "Email Verified",
         description: `Verification status: ${data.verification.status}`,
       });
     },
-    onError: (error: any) => {
+    onError: (error: any, contactId) => {
+      setProcessingVerifyContacts(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(contactId);
+        return newSet;
+      });
       toast({
         title: "Verification Failed",
         description: error.message || "Failed to verify email address.",
@@ -517,11 +541,11 @@ export default function Contacts() {
                                 console.log('Calling findEmailMutation for contact:', contact.id, 'email:', contact.email);
                                 findEmailMutation.mutate(contact.id);
                               }}
-                              disabled={findEmailMutation.isPending}
+                              disabled={processingEmailContacts.has(contact.id)}
                               title="Find email using Hunter.io"
                               data-testid={`button-find-email-${contact.id}`}
                             >
-                              {findEmailMutation.isPending ? (
+                              {processingEmailContacts.has(contact.id) ? (
                                 <Loader2 className="animate-spin" size={12} />
                               ) : (
                                 <Target size={12} />
@@ -539,11 +563,11 @@ export default function Contacts() {
                                 console.log('Calling verifyEmailMutation for contact:', contact.id, 'email:', contact.email);
                                 verifyEmailMutation.mutate(contact.id);
                               }}
-                              disabled={verifyEmailMutation.isPending}
+                              disabled={processingVerifyContacts.has(contact.id)}
                               title="Verify email with Hunter.io"
                               data-testid={`button-verify-email-${contact.id}`}
                             >
-                              {verifyEmailMutation.isPending ? (
+                              {processingVerifyContacts.has(contact.id) ? (
                                 <Loader2 className="animate-spin" size={12} />
                               ) : (
                                 <CheckCircle size={12} />
@@ -704,12 +728,12 @@ export default function Contacts() {
                             variant="ghost" 
                             size="sm"
                             onClick={() => findEmailMutation.mutate(contact.id)}
-                            disabled={findEmailMutation.isPending}
+                            disabled={processingEmailContacts.has(contact.id)}
                             title="Find email using Hunter.io"
                             data-testid={`table-button-find-email-${contact.id}`}
                             className="h-8 w-8 p-0 text-muted-foreground hover:text-primary"
                           >
-                            {findEmailMutation.isPending ? (
+                            {processingEmailContacts.has(contact.id) ? (
                               <Loader2 className="animate-spin" size={14} />
                             ) : (
                               <Target size={14} />
@@ -723,12 +747,12 @@ export default function Contacts() {
                             variant="ghost" 
                             size="sm"
                             onClick={() => verifyEmailMutation.mutate(contact.id)}
-                            disabled={verifyEmailMutation.isPending}
+                            disabled={processingVerifyContacts.has(contact.id)}
                             title="Verify email with Hunter.io"
                             data-testid={`table-button-verify-email-${contact.id}`}
                             className="h-8 w-8 p-0 text-muted-foreground hover:text-green-600"
                           >
-                            {verifyEmailMutation.isPending ? (
+                            {processingVerifyContacts.has(contact.id) ? (
                               <Loader2 className="animate-spin" size={14} />
                             ) : (
                               <CheckCircle size={14} />
