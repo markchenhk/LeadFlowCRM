@@ -5,9 +5,10 @@ import { Check, ArrowRight, Search, Users, Building, Target, BarChart3, Zap, Shi
 
 interface LandingPageProps {
   onGetStarted: () => void;
+  onGoHome?: () => void;
 }
 
-export default function LandingPage({ onGetStarted }: LandingPageProps) {
+export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps) {
   const features = [
     {
       icon: Brain,
@@ -99,7 +100,7 @@ export default function LandingPage({ onGetStarted }: LandingPageProps) {
       <nav className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-3 cursor-pointer hover:opacity-80 transition-opacity" onClick={onGetStarted} data-testid="landing-logo-home-link">
+            <div className="flex items-center space-x-3 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => window.location.href = '/'} data-testid="landing-logo-home-link">
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                 <Search className="text-primary-foreground" size={16} />
               </div>
