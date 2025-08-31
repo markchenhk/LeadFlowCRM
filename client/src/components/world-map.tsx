@@ -1,6 +1,7 @@
 import { ComposableMap, Geographies, Geography, Marker } from "react-simple-maps";
+import { useState } from "react";
 
-const geoUrl = "https://raw.githubusercontent.com/deldersveld/topojson/master/world-countries.json";
+const geoUrl = "https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson";
 
 interface CompanyLocation {
   coordinates: [number, number];
@@ -31,6 +32,8 @@ const getCoordinatesForCountry = (country: string): [number, number] | null => {
 };
 
 export function WorldMap({ companies }: WorldMapProps) {
+  const [mapError, setMapError] = useState(false);
+  
   // Aggregate companies by location
   const locationData = companies.reduce((acc, company) => {
     if (!company.location) return acc;
@@ -59,35 +62,61 @@ export function WorldMap({ companies }: WorldMapProps) {
     return 3;
   };
 
+  if (mapError) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-muted/20 rounded-lg">
+        <div className="text-center">
+          <p className="text-muted-foreground mb-4">Map temporarily unavailable</p>
+          <div className="flex flex-wrap gap-4 justify-center">
+            {locationData.map((location, index) => (
+              <div key={index} className="text-center bg-background p-3 rounded-lg border">
+                <div className="font-semibold text-lg">{location.count}</div>
+                <div className="text-sm text-muted-foreground">{location.country}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full h-full">
       <ComposableMap
-        projection="geoMercator"
+        projection="geoNaturalEarth1"
         projectionConfig={{
-          scale: 100,
-          center: [0, 20],
+          scale: 120,
+          center: [0, 0],
         }}
         width={800}
         height={400}
       >
-        <Geographies geography={geoUrl}>
-          {({ geographies }: any) =>
-            geographies.map((geo: any) => (
+        <Geographies 
+          geography={geoUrl}
+          onError={() => setMapError(true)}
+        >
+          {({ geographies }: any) => {
+            console.log('Geographies loaded:', geographies?.length || 0);
+            if (!geographies || geographies.length === 0) {
+              setMapError(true);
+              return null;
+            }
+            return geographies.map((geo: any) => (
               <Geography
-                key={geo.rsmKey}
+                key={geo.rsmKey || geo.id || Math.random()}
                 geography={geo}
-                fill="hsl(var(--muted))"
-                stroke="hsl(var(--border))"
+                fill="#E5E7EB"
+                stroke="#9CA3AF"
                 strokeWidth={0.5}
-                className="outline-none"
+                className="outline-none hover:fill-gray-300 transition-colors"
                 style={{
                   default: { outline: "none" },
-                  hover: { outline: "none", fill: "hsl(var(--muted-foreground))" },
+                  hover: { outline: "none", fill: "#D1D5DB" },
                   pressed: { outline: "none" },
                 }}
               />
-            ))
-          }
+            ));
+          }}
         </Geographies>
         
         {locationData.map((location, index) => (
