@@ -137,6 +137,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/companies", async (req, res) => {
     try {
       const { contactEmail, ...companyData } = req.body;
+      console.log('Received company data:', companyData);
       const parsed = insertCompanySchema.parse(companyData);
       const company = await storage.createCompany(parsed);
       
@@ -158,7 +159,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(company);
     } catch (error) {
-      res.status(400).json({ message: "Invalid company data" });
+      console.error('Company creation error:', error);
+      res.status(400).json({ message: "Invalid company data", error: error instanceof Error ? error.message : String(error) });
     }
   });
 
