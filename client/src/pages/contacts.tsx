@@ -127,9 +127,18 @@ export default function Contacts() {
     },
   });
 
+  const getContactStatus = (contact: Contact) => {
+    // If email is found (not a placeholder), show "email" status
+    if (contact.email && !contact.email.includes('@no-email-access') && !contact.email.startsWith('contact-')) {
+      return "email";
+    }
+    return contact.status || "discovered";
+  };
+
   const getStatusBadgeVariant = (status: string) => {
     switch (status) {
       case "discovered": return "default";
+      case "email": return "default"; // Will be styled as green
       case "contacted": return "secondary";
       case "responded": return "outline";
       case "qualified": return "default";
@@ -145,7 +154,7 @@ export default function Contacts() {
   };
 
   const filteredContacts = contacts?.filter((contact: Contact & { company: Company }) => {
-    if (statusFilter !== "all" && contact.status !== statusFilter) {
+    if (statusFilter !== "all" && getContactStatus(contact) !== statusFilter) {
       return false;
     }
     return true;
@@ -178,6 +187,7 @@ export default function Contacts() {
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="discovered">Discovered</SelectItem>
+                <SelectItem value="email">Email</SelectItem>
                 <SelectItem value="contacted">Contacted</SelectItem>
                 <SelectItem value="responded">Responded</SelectItem>
                 <SelectItem value="qualified">Qualified</SelectItem>
@@ -250,8 +260,11 @@ export default function Contacts() {
                         )}
                       </div>
                     </div>
-                    <Badge variant={getStatusBadgeVariant(contact.status || "discovered")}>
-                      {contact.status || "discovered"}
+                    <Badge 
+                      variant={getStatusBadgeVariant(getContactStatus(contact))}
+                      className={getContactStatus(contact) === "email" ? "bg-green-100 text-green-800 border-green-300 dark:bg-green-900 dark:text-green-100" : ""}
+                    >
+                      {getContactStatus(contact)}
                     </Badge>
                   </div>
                   
@@ -286,7 +299,7 @@ export default function Contacts() {
                       </div>
                     )}
                     
-                    {contact.source && (
+                    {contact.source && getContactStatus(contact) === "discovered" && (
                       <div className="flex items-center space-x-2 text-sm">
                         <Globe className="text-muted-foreground" size={14} />
                         <span className="text-muted-foreground truncate">
@@ -464,13 +477,17 @@ export default function Contacts() {
                       <div className="flex items-center space-x-2">
                         <Globe className="text-muted-foreground" size={14} />
                         <span className="text-sm text-muted-foreground">
-                          {contact.source ? contact.source.split('/').pop() || contact.source : "-"}
+                          {contact.source && getContactStatus(contact) === "discovered" 
+                            ? contact.source.split('/').pop() || contact.source 
+                            : getContactStatus(contact) === "email" 
+                            ? "Email found" 
+                            : "-"}
                         </span>
                       </div>
                     </TableCell>
                     <TableCell>
                       <Select
-                        value={contact.status || "discovered"}
+                        value={getContactStatus(contact)}
                         onValueChange={(value) => 
                           updateContactMutation.mutate({ 
                             id: contact.id, 
@@ -483,6 +500,7 @@ export default function Contacts() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="discovered">Discovered</SelectItem>
+                          <SelectItem value="email">Email</SelectItem>
                           <SelectItem value="contacted">Contacted</SelectItem>
                           <SelectItem value="responded">Responded</SelectItem>
                           <SelectItem value="qualified">Qualified</SelectItem>

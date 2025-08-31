@@ -18,9 +18,18 @@ export default function ContactCard({ contact, onStatusChange, onDelete }: Conta
     return contact.email[0].toUpperCase();
   };
 
+  const getContactStatus = (contact: Contact) => {
+    // If email is found (not a placeholder), show "email" status
+    if (contact.email && !contact.email.includes('@no-email-access') && !contact.email.startsWith('contact-')) {
+      return "email";
+    }
+    return contact.status || "discovered";
+  };
+
   const getStatusBadgeVariant = (status: string) => {
     switch (status) {
       case "discovered": return "default";
+      case "email": return "default"; // Will be styled as green
       case "contacted": return "secondary";
       case "responded": return "outline";
       case "qualified": return "default";
@@ -49,8 +58,11 @@ export default function ContactCard({ contact, onStatusChange, onDelete }: Conta
               )}
             </div>
           </div>
-          <Badge variant={getStatusBadgeVariant(contact.status || "discovered")}>
-            {contact.status || "discovered"}
+          <Badge 
+            variant={getStatusBadgeVariant(getContactStatus(contact))}
+            className={getContactStatus(contact) === "email" ? "bg-green-100 text-green-800 border-green-300 dark:bg-green-900 dark:text-green-100" : ""}
+          >
+            {getContactStatus(contact)}
           </Badge>
         </div>
         
@@ -72,7 +84,7 @@ export default function ContactCard({ contact, onStatusChange, onDelete }: Conta
             </div>
           )}
           
-          {contact.source && (
+          {contact.source && getContactStatus(contact) === "discovered" && (
             <div className="flex items-center space-x-2 text-sm">
               <Globe className="text-muted-foreground" size={14} />
               <span className="text-muted-foreground truncate">
