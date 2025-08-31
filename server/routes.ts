@@ -447,9 +447,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Use Hunter.io to find email
       const contactName = contact.name || contact.email?.split('@')[0] || 'Unknown';
-      const nameParts = contactName.split(' ');
+      const nameParts = contactName.split(' ').filter(part => part.length > 0);
       const firstName = nameParts[0] || 'Unknown';
-      const lastName = nameParts.slice(1).join(' ') || '';
+      let lastName = nameParts.slice(1).join(' ') || '';
+      
+      // Hunter.io rejects single-letter last names, so we need to handle them
+      if (lastName.length === 1) {
+        // Use a generic last name for single-letter surnames
+        lastName = 'Contact';
+      } else if (!lastName) {
+        // If no last name at all, use generic
+        lastName = 'Contact';
+      }
       
       const result = await hunterService.findEmail({
         domain,
