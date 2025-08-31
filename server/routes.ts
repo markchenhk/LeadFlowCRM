@@ -551,107 +551,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Searching Hunter.io for: ${firstName} ${lastName} at ${domain} (${company.name})`);
       
-      // Try multiple domain variations to increase success rate
-      const domainsToTry = [domain];
-      
-      // If contact has source data from Pubrio with actual domain, prioritize it
-      if (contact.source === 'pubrio' || contact.source === 'pubrio API') {
-        // For Pubrio discovered contacts, we need to try the actual company domains
-        // Look for the most likely email domain based on company name patterns
-        const companyWords = company.name.toLowerCase().split(/\s+/);
-        if (companyWords.length > 0) {
-          const firstWord = companyWords[0].replace(/[^a-z0-9]/g, '');
-          
-          // Add likely domains based on common patterns
-          if (firstWord === 'neuron') {
-            // Specific case for Neuron Digital -> neuroncloud.ai
-            domainsToTry.unshift('neuroncloud.ai');
-            domainsToTry.push('neuroncloud.com');
-            domainsToTry.push('neuroncloud.io');
-          }
-          
-          // Add general word+cloud patterns (common in tech companies)
-          domainsToTry.push(`${firstWord}cloud.ai`);
-          domainsToTry.push(`${firstWord}cloud.com`);
-          domainsToTry.push(`${firstWord}cloud.io`);
-        }
-      }
-      
-      // Add common domain variations
-      if (domain.includes('.com')) {
-        domainsToTry.push(domain.replace('.com', '.ai'));
-        domainsToTry.push(domain.replace('.com', '.co'));
-        domainsToTry.push(domain.replace('.com', '.io'));
-      }
-      
-      // For company name based variations
-      const companySlug = company.name.toLowerCase()
-        .replace(/[^a-z0-9]/g, '')
-        .replace(/ltd|limited|inc|corp|corporation/g, '');
-      
-      if (companySlug && companySlug !== domain.split('.')[0]) {
-        domainsToTry.push(`${companySlug}.com`);
-        domainsToTry.push(`${companySlug}.ai`);
-        domainsToTry.push(`${companySlug}.io`);
-      }
-      
-      // Additional intelligent variations for company names
-      const companyWords = company.name.toLowerCase().split(/\s+/);
-      if (companyWords.length > 1) {
-        // Try combining first word with "cloud" (common pattern)
-        const firstWord = companyWords[0].replace(/[^a-z0-9]/g, '');
-        if (firstWord && firstWord !== domain.split('.')[0]) {
-          domainsToTry.push(`${firstWord}cloud.ai`);
-          domainsToTry.push(`${firstWord}cloud.com`);
-          domainsToTry.push(`${firstWord}cloud.io`);
-        }
-        
-        // Try different word combinations
-        for (let i = 0; i < companyWords.length - 1; i++) {
-          const wordCombo = companyWords.slice(i, i + 2).join('').replace(/[^a-z0-9]/g, '');
-          if (wordCombo && wordCombo.length > 3) {
-            domainsToTry.push(`${wordCombo}.com`);
-            domainsToTry.push(`${wordCombo}.ai`);
-            domainsToTry.push(`${wordCombo}.io`);
-          }
-        }
-      }
-      
-      let result = null;
-      let successDomain = null;
-      
-      // Try each domain until we find an email
-      for (const tryDomain of domainsToTry) {
-        console.log(`Trying domain: ${tryDomain}`);
-        try {
-          const searchResult = await hunterService.findEmail({
-            domain: tryDomain,
-            firstName,
-            lastName,
-            company: company.name
-          });
-          
-          if (searchResult.data && searchResult.data.email) {
-            result = searchResult;
-            successDomain = tryDomain;
-            console.log(`Found email at domain: ${tryDomain}`);
-            break;
-          }
-        } catch (error) {
-          console.log(`No results for domain: ${tryDomain}`);
-          continue;
-        }
-      }
-      
-      // If no email found after trying all domains, use the last result for response
-      if (!result) {
-        result = await hunterService.findEmail({
-          domain,
-          firstName,
-          lastName,
-          company: company.name
-        });
-      }
+      // Use only the exact domain from the company record - no variations
+      const result = await hunterService.findEmail({
+        domain,
+        firstName,
+        lastName,
+        company: company.name
+      });
 
       console.log('Hunter.io final response:', JSON.stringify(result, null, 2));
 
