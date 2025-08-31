@@ -47,10 +47,22 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
       queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       
-      toast({
-        title: "Contacts Added",
-        description: `${data.length} contacts have been added to your CRM.`,
-      });
+      // Check if any contacts need email finding
+      const contactsNeedingEmails = data.filter((contact: any) => 
+        !contact.email || contact.email === "Email not available" || contact.email.includes("@no-email-access")
+      );
+      
+      if (contactsNeedingEmails.length > 0) {
+        toast({
+          title: "Contacts Added",
+          description: `${data.length} contacts added. Finding emails for ${contactsNeedingEmails.length} contacts in the background...`,
+        });
+      } else {
+        toast({
+          title: "Contacts Added",
+          description: `${data.length} contacts have been added to your CRM.`,
+        });
+      }
       
       // Clear selected emails
       setSelectedEmails(new Set());

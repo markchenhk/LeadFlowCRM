@@ -17,6 +17,61 @@ import path from "path";
 import { EmailDiscoveryManager } from "./services/email-discovery";
 import { createHunterService } from "./services/hunter";
 
+// Background email finding function
+async function processEmailFindingForContacts(contacts: any[]) {
+  try {
+    const hunterService = await createHunterService();
+    if (!hunterService) {
+      console.log('Hunter.io service not available, skipping email finding');
+      return;
+    }
+    
+    for (const contact of contacts) {
+      try {
+        if (!contact.name || !contact.companyId) continue;
+        
+        // Get company details
+        const company = await storage.getCompany(contact.companyId);
+        if (!company || !company.domain) continue;
+        
+        console.log(`Finding email for ${contact.name} at ${company.domain}...`);
+        
+        // Parse first and last name from contact name
+        const nameParts = contact.name.trim().split(' ');
+        const firstName = nameParts[0] || '';
+        const lastName = nameParts.slice(1).join(' ') || '';
+        
+        if (!firstName) continue;
+        
+        // Use Hunter.io to find email
+        const hunterResult = await hunterService.findEmail({
+          domain: company.domain,
+          firstName: firstName,
+          lastName: lastName,
+          company: company.name
+        });
+        
+        if (hunterResult && hunterResult.data.email && hunterResult.data.email !== contact.email) {
+          // Update contact with found email
+          const isVerified = hunterResult.data.verification?.status === 'valid';
+          await storage.updateContact(contact.id, {
+            email: hunterResult.data.email,
+            isVerified: isVerified,
+            status: isVerified ? "email" : "discovered"
+          });
+          
+          console.log(`Updated ${contact.name} with email: ${hunterResult.data.email}`);
+        }
+      } catch (contactError) {
+        console.error(`Failed to find email for contact ${contact.id}:`, contactError);
+        // Continue with next contact even if one fails
+      }
+    }
+  } catch (error) {
+    console.error('Error in background email finding:', error);
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Add cookie parser middleware
   app.use(cookieParser());
@@ -500,6 +555,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const parsed = processedContacts.map(contact => insertContactSchema.parse(contact));
       const contacts = await storage.createContacts(parsed);
+      
+      // Automatically trigger email finding for contacts without real emails
+      const contactsNeedingEmails = contacts.filter(contact => 
+        !contact.email || contact.email === "Email not available" || contact.email.includes("@no-email-access")
+      );
+      
+      if (contactsNeedingEmails.length > 0) {
+        // Process email finding in background (don't wait for completion)
+        processEmailFindingForContacts(contactsNeedingEmails);
+      }
+      
       res.json(contacts);
     } catch (error) {
       console.error('Batch contact creation error:', error);
