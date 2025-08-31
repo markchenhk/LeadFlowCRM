@@ -282,6 +282,10 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
                           'Email not available' : 
                           emailData.email}
                       </span>
+                      {/* Debug info */}
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Source: {emailData.source}
+                      </div>
                     </div>
                     
                     {emailData.linkedinUrl && (
