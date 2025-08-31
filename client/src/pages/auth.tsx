@@ -121,7 +121,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
               <Search className="text-primary-foreground" size={24} />
             </div>
             <div className="text-left">
-              <h1 className="text-2xl font-bold text-foreground">Atomleads</h1>
+              <h1 className="text-2xl font-bold text-foreground">EasyLeadFlow</h1>
               <p className="text-sm text-muted-foreground">B2B Lead Discovery Platform</p>
             </div>
           </div>
@@ -131,7 +131,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           <p className="text-muted-foreground">
             {isLogin 
               ? "Sign in to access your lead discovery dashboard" 
-              : "Join Atomleads to start discovering leads"
+              : "Join EasyLeadFlow to start discovering leads"
             }
           </p>
         </div>

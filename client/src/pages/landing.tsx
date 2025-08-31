@@ -105,7 +105,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
                 <Search className="text-primary-foreground" size={16} />
               </div>
               <div>
-                <span className="font-bold text-lg">Atomleads</span>
+                <span className="font-bold text-lg">EasyLeadFlow</span>
                 <span className="text-xs text-muted-foreground ml-2">B2B Lead Discovery Platform</span>
               </div>
             </div>
@@ -334,7 +334,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
                 <Search className="text-primary-foreground" size={16} />
               </div>
               <div>
-                <span className="font-bold text-lg">Atomleads</span>
+                <span className="font-bold text-lg">EasyLeadFlow</span>
                 <span className="text-xs text-muted-foreground ml-2">B2B Lead Discovery Platform</span>
               </div>
             </div>

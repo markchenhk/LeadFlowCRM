@@ -51,7 +51,7 @@ export default function Dashboard() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-              Atomleads Dashboard
+              EasyLeadFlow Dashboard
             </h2>
             <p className="text-muted-foreground mt-1 text-lg">B2B Lead Discovery Platform</p>
           </div>

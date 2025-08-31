@@ -39,7 +39,7 @@ export default function Sidebar({ user, onLogout }: SidebarProps) {
               <Search className="text-primary-foreground" size={16} />
             </div>
             <div>
-              <h1 className="font-bold text-lg text-foreground">Atomleads</h1>
+              <h1 className="font-bold text-lg text-foreground">EasyLeadFlow</h1>
               <p className="text-xs text-muted-foreground">B2B Lead Discovery Platform</p>
             </div>
           </div>
