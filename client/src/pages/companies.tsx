@@ -10,9 +10,38 @@ import { apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertCompanySchema } from "@shared/schema";
-import { Plus, Building, Globe, Users, Calendar, MoreHorizontal, Trash2, MapPin } from "lucide-react";
+import { Plus, Building, Globe, Users, Calendar, MoreHorizontal, Trash2, MapPin, User, Mail } from "lucide-react";
 import type { Company, InsertCompany } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { z } from "zod";
+
+// Location options based on the domain mapping logic
+const LOCATION_OPTIONS = [
+  { value: "", label: "Select location (Optional)" },
+  { value: "Hong Kong", label: "Hong Kong" },
+  { value: "China", label: "China" },
+  { value: "Japan", label: "Japan" },
+  { value: "South Korea", label: "South Korea" },
+  { value: "Singapore", label: "Singapore" },
+  { value: "Taiwan", label: "Taiwan" },
+  { value: "Australia", label: "Australia" },
+  { value: "New Zealand", label: "New Zealand" },
+  { value: "United Kingdom", label: "United Kingdom" },
+  { value: "Germany", label: "Germany" },
+  { value: "France", label: "France" },
+  { value: "Italy", label: "Italy" },
+  { value: "Spain", label: "Spain" },
+  { value: "Canada", label: "Canada" },
+  { value: "United States", label: "United States" },
+];
+
+// Extended form schema to include contact email
+const manualCompanySchema = insertCompanySchema.extend({
+  contactEmail: z.string().email("Invalid email address").optional().or(z.literal("")),
+});
+
+type ManualCompanyFormData = z.infer<typeof manualCompanySchema>;
 
 export default function Companies() {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -23,8 +52,8 @@ export default function Companies() {
     queryKey: ["/api/companies"],
   });
 
-  const form = useForm<InsertCompany>({
-    resolver: zodResolver(insertCompanySchema),
+  const form = useForm<ManualCompanyFormData>({
+    resolver: zodResolver(manualCompanySchema),
     defaultValues: {
       name: "",
       domain: "",
@@ -33,12 +62,17 @@ export default function Companies() {
       industry: "",
       size: "",
       location: "",
+      contactEmail: "",
     },
   });
 
   const createCompanyMutation = useMutation({
-    mutationFn: async (data: InsertCompany) => {
-      const response = await apiRequest("POST", "/api/companies", data);
+    mutationFn: async (data: ManualCompanyFormData) => {
+      const { contactEmail, ...companyData } = data;
+      const response = await apiRequest("POST", "/api/companies", {
+        ...companyData,
+        contactEmail: contactEmail || undefined
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -112,7 +146,7 @@ export default function Companies() {
     },
   });
 
-  const onSubmit = (data: InsertCompany) => {
+  const onSubmit = (data: ManualCompanyFormData) => {
     createCompanyMutation.mutate(data);
   };
 
@@ -239,6 +273,51 @@ export default function Companies() {
                             {...field}
                             value={field.value || ""}
                             data-testid="input-company-description"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Location (Optional)</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <FormControl>
+                            <SelectTrigger data-testid="select-company-location">
+                              <SelectValue placeholder="Select location" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {LOCATION_OPTIONS.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="contactEmail"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Contact Email (Optional)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="email"
+                            placeholder="contact@company.com" 
+                            {...field}
+                            value={field.value || ""}
+                            data-testid="input-contact-email"
                           />
                         </FormControl>
                         <FormMessage />

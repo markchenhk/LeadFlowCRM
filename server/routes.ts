@@ -136,8 +136,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/companies", async (req, res) => {
     try {
-      const parsed = insertCompanySchema.parse(req.body);
+      const { contactEmail, ...companyData } = req.body;
+      const parsed = insertCompanySchema.parse(companyData);
       const company = await storage.createCompany(parsed);
+      
+      // If contact email provided, create a contact for this company
+      if (contactEmail && contactEmail.trim()) {
+        try {
+          await storage.createContact({
+            companyId: company.id,
+            name: "Primary Contact",
+            email: contactEmail.trim(),
+            source: "manual",
+            status: "discovered"
+          });
+        } catch (contactError) {
+          console.error('Failed to create contact for company:', contactError);
+          // Don't fail the company creation if contact creation fails
+        }
+      }
+      
       res.json(company);
     } catch (error) {
       res.status(400).json({ message: "Invalid company data" });
