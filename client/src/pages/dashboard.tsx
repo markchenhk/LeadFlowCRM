@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, Building, TrendingUp, Target } from "lucide-react";
+import { Plus, Users, Building, TrendingUp, Target, User, MapPin } from "lucide-react";
+import { WorldMap } from "@/components/world-map";
 import type { Company, Contact } from "@shared/schema";
 
 export default function Dashboard() {
@@ -24,6 +25,18 @@ export default function Dashboard() {
     select: (data: Company[]) => data.slice(0, 3),
   });
 
+  const { data: allCompanies } = useQuery<Company[]>({
+    queryKey: ["/api/companies"],
+  });
+
+  // Mock user data for demo - in production this would come from useAuth
+  const currentUser = {
+    id: "default-user",
+    username: "admin",
+    role: "admin",
+    createdAt: new Date().toISOString(),
+  };
+
   const getStatusColor = (lastContact: string) => {
     const days = Math.floor((Date.now() - new Date(lastContact).getTime()) / (1000 * 60 * 60 * 24));
     if (days <= 3) return "bg-green-500";
@@ -38,14 +51,26 @@ export default function Dashboard() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-              ProspectFlow Dashboard
+              Atomleads Dashboard
             </h2>
-            <p className="text-muted-foreground mt-1 text-lg">Intelligent lead discovery and contact management</p>
+            <p className="text-muted-foreground mt-1 text-lg">B2B Lead Discovery Platform</p>
           </div>
-          <Button className="btn-primary" data-testid="button-add-company">
-            <Plus size={18} className="mr-2" />
-            Add Company
-          </Button>
+          <div className="flex items-center gap-4">
+            {/* User Info */}
+            <div className="flex items-center gap-3 px-4 py-2 bg-background/50 rounded-lg border">
+              <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+                <User className="text-primary-foreground" size={16} />
+              </div>
+              <div className="text-sm">
+                <p className="font-medium">{currentUser.username}</p>
+                <p className="text-muted-foreground capitalize">{currentUser.role}</p>
+              </div>
+            </div>
+            <Button className="btn-primary" data-testid="button-add-company">
+              <Plus size={18} className="mr-2" />
+              Add Company
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -121,6 +146,30 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Global Company Map */}
+        <Card className="mb-8">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MapPin className="text-primary" size={20} />
+                <CardTitle className="text-xl font-bold">Global Company Distribution</CardTitle>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {allCompanies?.filter(c => c.location).length || 0} companies across {new Set(allCompanies?.map(c => c.location).filter(Boolean)).size || 0} countries
+              </p>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {allCompanies ? (
+              <WorldMap companies={allCompanies} />
+            ) : (
+              <div className="h-64 flex items-center justify-center text-muted-foreground">
+                Loading company locations...
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Recent Activity */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
