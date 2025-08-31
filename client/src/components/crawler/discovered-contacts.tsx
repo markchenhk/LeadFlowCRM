@@ -1,11 +1,11 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { Building, Mail, Plus, Briefcase, User, Users, MapPin, LinkedinIcon } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { Mail, Globe, User, Plus, X, MapPin, Building, LinkedinIcon, Briefcase, Users } from "lucide-react";
-import { useState } from "react";
 
 interface DiscoveredEmail {
   email: string;
@@ -39,35 +39,25 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
 
   const addContactsMutation = useMutation({
     mutationFn: async (contactsData: any[]) => {
-      const response = await apiRequest("POST", "/api/contacts/batch", { contacts: contactsData });
-      return response.json();
+      return await apiRequest("/api/contacts", {
+        method: "POST",
+        body: JSON.stringify(contactsData),
+        headers: { "Content-Type": "application/json" }
+      });
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       
-      // Check if any contacts need email finding
-      const contactsNeedingEmails = data.filter((contact: any) => 
-        !contact.email || contact.email === "Email not available" || contact.email.includes("@no-email-access")
-      );
-      
-      if (contactsNeedingEmails.length > 0) {
-        toast({
-          title: "Contacts Added",
-          description: `${data.length} contacts added. Finding emails for ${contactsNeedingEmails.length} contacts in the background...`,
-        });
-      } else {
-        toast({
-          title: "Contacts Added",
-          description: `${data.length} contacts have been added to your CRM.`,
-        });
-      }
-      
-      // Clear selected emails
+      toast({
+        title: "Success",
+        description: `${selectedEmails.size} contacts added successfully!`,
+        variant: "default",
+      });
       setSelectedEmails(new Set());
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error("Error adding contacts:", error);
       toast({
         title: "Error",
         description: "Failed to add contacts. Please try again.",
@@ -107,9 +97,8 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
       department: emailData.department || null,
       linkedinUrl: emailData.linkedinUrl || null,
       source: emailData.source,
-      companyId: companyId || null, // Use null instead of empty string if no company
-      companyName: emailData.company || null, // Include company name for auto-creation
-      // Prioritize search domain over individual contact domain
+      companyId: companyId || null,
+      companyName: emailData.company || null,
       companyDomain: searchDomain || emailData.companyDomain || null,
       companyUrl: searchDomain ? `https://${searchDomain}` : (emailData.companyUrl || null),
       status: "discovered",
@@ -123,28 +112,29 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
     if (name) {
       return name.split(' ').map(n => n[0]).join('').toUpperCase();
     }
-    return email[0].toUpperCase();
+    return email.slice(0, 2).toUpperCase();
   };
 
-  // Group contacts by company
-  const getCompanyInfo = () => {
-    if (emails.length === 0) return null;
-    
-    const firstContact = emails[0];
-    return {
-      name: firstContact.company || searchDomain || 'Company',
-      domain: searchDomain || firstContact.companyDomain,
-      industry: firstContact.industry,
-      companySize: firstContact.companySize,
-      location: firstContact.location
-    };
-  };
+  // Extract company info from first email data
+  const companyInfo = emails.length > 0 ? {
+    name: emails[0].company,
+    domain: searchDomain || emails[0].companyDomain,
+    industry: emails[0].industry,
+    companySize: emails[0].companySize,
+    location: emails[0].location
+  } : null;
 
-  const companyInfo = getCompanyInfo();
+  // Group emails by source
+  const emailsBySource = emails.reduce((groups: Record<string, DiscoveredEmail[]>, email) => {
+    const source = email.source || 'unknown';
+    if (!groups[source]) groups[source] = [];
+    groups[source].push(email);
+    return groups;
+  }, {});
 
   return (
-    <div className="space-y-4">
-      {/* Company Information Card */}
+    <div className="space-y-6" data-testid="discovered-contacts">
+      {/* Company Info Card */}
       {companyInfo && (
         <Card>
           <CardContent className="p-4">
@@ -213,107 +203,123 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
               No email contacts discovered yet.
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {emails.map((emailData, index) => (
-                <div
-                  key={`${emailData.email}-${index}`}
-                  className={`contact-card rounded-lg p-3 border transition-all duration-200 cursor-pointer ${
-                    selectedEmails.has(emailData.email)
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border bg-accent hover:shadow-md'
-                  }`}
-                  onClick={() => toggleEmailSelection(emailData.email)}
-                  data-testid={`discovered-contact-${index}`}
-                >
-                  {/* Compact Contact Header */}
-                  <div className="flex items-start justify-between mb-2">
-                    <div className="flex items-center space-x-2 flex-1">
-                      <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
-                        <span className="text-primary-foreground font-medium text-sm">
-                          {getInitials(emailData.name, emailData.email)}
-                        </span>
+            <>
+              {/* Sources Summary */}
+              <div className="mb-4 p-3 bg-muted/30 rounded-lg">
+                <h4 className="font-semibold text-sm mb-2">Email Sources Found:</h4>
+                <div className="flex gap-4 text-xs">
+                  {Object.entries(emailsBySource).map(([source, sourceEmails]) => (
+                    <div key={source} className="flex items-center gap-1">
+                      <div className="w-2 h-2 rounded-full bg-primary"></div>
+                      <span className="font-medium">{source}: {sourceEmails.length} contacts</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {emails.map((emailData, index) => (
+                  <div
+                    key={`${emailData.email}-${index}`}
+                    className={`contact-card rounded-lg p-3 border transition-all duration-200 cursor-pointer ${
+                      selectedEmails.has(emailData.email)
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border bg-accent hover:shadow-md'
+                    }`}
+                    onClick={() => toggleEmailSelection(emailData.email)}
+                    data-testid={`discovered-contact-${index}`}
+                  >
+                    {/* Contact Header */}
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center space-x-2 flex-1">
+                        <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
+                          <span className="text-primary-foreground font-medium text-sm">
+                            {getInitials(emailData.name, emailData.email)}
+                          </span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-semibold text-sm mb-0.5 truncate" data-testid={`contact-name-${index}`}>
+                            {emailData.name || emailData.email.split('@')[0]}
+                          </h4>
+                          {emailData.title && (
+                            <p className="text-xs text-primary font-medium truncate" data-testid={`contact-title-${index}`}>
+                              {emailData.title}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-semibold text-sm mb-0.5 truncate" data-testid={`contact-name-${index}`}>
-                          {emailData.name || emailData.email.split('@')[0]}
-                        </h4>
-                        {emailData.title && (
-                          <p className="text-xs text-primary font-medium truncate" data-testid={`contact-title-${index}`}>
-                            {emailData.title}
-                          </p>
+                      <div className="text-muted-foreground flex-shrink-0">
+                        {selectedEmails.has(emailData.email) ? (
+                          <div className="w-5 h-5 bg-primary rounded-full flex items-center justify-center">
+                            <Plus size={12} className="text-primary-foreground" />
+                          </div>
+                        ) : (
+                          <Plus size={16} />
                         )}
                       </div>
                     </div>
-                    <div className="text-muted-foreground flex-shrink-0">
-                      {selectedEmails.has(emailData.email) ? (
-                        <div className="w-5 h-5 bg-primary rounded-full flex items-center justify-center">
-                          <Plus size={12} className="text-primary-foreground" />
+                    
+                    {/* Professional Info */}
+                    <div className="space-y-1 mb-2">
+                      {emailData.department && (
+                        <div className="flex items-center text-xs text-muted-foreground">
+                          <Briefcase size={12} className="mr-1 flex-shrink-0" />
+                          <span className="truncate">{emailData.department}</span>
                         </div>
-                      ) : (
-                        <Plus size={16} />
+                      )}
+                      
+                      {emailData.seniority && (
+                        <div className="flex items-center text-xs text-muted-foreground">
+                          <User size={12} className="mr-1 flex-shrink-0" />
+                          <span className="truncate">{emailData.seniority}</span>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Contact Details */}
+                    <div className="space-y-1 border-t pt-2">
+                      <div className="space-y-1">
+                        <div className="flex items-center space-x-2 text-xs">
+                          <Mail className="text-muted-foreground" size={12} />
+                          <span className="truncate font-mono" data-testid={`contact-email-${index}`} 
+                                title={emailData.email}>
+                            {emailData.email.includes('@no-email-access') ? 
+                              'Email not available' : 
+                              emailData.email}
+                          </span>
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          Source: <span className="font-medium">{emailData.source}</span>
+                        </div>
+                      </div>
+                      
+                      {emailData.linkedinUrl && (
+                        <div className="flex items-center space-x-2 text-xs">
+                          <LinkedinIcon className="text-blue-600" size={12} />
+                          <a 
+                            href={emailData.linkedinUrl} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline truncate"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            LinkedIn
+                          </a>
+                        </div>
+                      )}
+                      
+                      {emailData.confidence && (
+                        <div className="flex justify-end">
+                          <Badge variant="outline" className="text-xs py-0 px-1">
+                            {Math.round(emailData.confidence * 100)}% match
+                          </Badge>
+                        </div>
                       )}
                     </div>
                   </div>
-                  
-                  {/* Compact Professional Info */}
-                  <div className="space-y-1 mb-2">
-                    {emailData.department && (
-                      <div className="flex items-center text-xs text-muted-foreground">
-                        <Briefcase size={12} className="mr-1 flex-shrink-0" />
-                        <span className="truncate">{emailData.department}</span>
-                      </div>
-                    )}
-                    
-                    {emailData.seniority && (
-                      <div className="flex items-center text-xs text-muted-foreground">
-                        <User size={12} className="mr-1 flex-shrink-0" />
-                        <span className="truncate">{emailData.seniority}</span>
-                      </div>
-                    )}
-                  </div>
-                  
-                  {/* Contact Details */}
-                  <div className="space-y-1 border-t pt-2">
-                    <div className="flex items-center space-x-2 text-xs">
-                      <Mail className="text-muted-foreground" size={12} />
-                      <span className="truncate font-mono" data-testid={`contact-email-${index}`} 
-                            title={emailData.email}>
-                        {emailData.email.includes('@no-email-access') ? 
-                          'Email not available' : 
-                          emailData.email}
-                      </span>
-                      {/* Debug info */}
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Source: {emailData.source}
-                      </div>
-                    </div>
-                    
-                    {emailData.linkedinUrl && (
-                      <div className="flex items-center space-x-2 text-xs">
-                        <LinkedinIcon className="text-blue-600" size={12} />
-                        <a 
-                          href={emailData.linkedinUrl} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="text-blue-600 hover:underline truncate"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          LinkedIn
-                        </a>
-                      </div>
-                    )}
-                    
-                    {emailData.confidence && (
-                      <div className="flex justify-end">
-                        <Badge variant="outline" className="text-xs py-0 px-1">
-                          {Math.round(emailData.confidence * 100)}% match
-                        </Badge>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
