@@ -21,6 +21,8 @@ interface DiscoveredEmail {
   seniority?: string;
   headline?: string;
   confidence?: number;
+  companyDomain?: string;
+  companyUrl?: string;
 }
 
 interface DiscoveredContactsProps {
@@ -94,6 +96,8 @@ export default function DiscoveredContacts({ emails, sessionId, companyId }: Dis
       source: emailData.source,
       companyId: companyId || null, // Use null instead of empty string if no company
       companyName: emailData.company || null, // Include company name for auto-creation
+      companyDomain: emailData.companyDomain || null, // Include actual domain from Pubrio
+      companyUrl: emailData.companyUrl || null, // Include company URL from Pubrio
       status: "discovered",
       isVerified: false
     }));

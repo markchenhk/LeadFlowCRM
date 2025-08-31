@@ -218,9 +218,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Contacts must be an array" });
       }
       
+      // Check existing contacts to prevent duplicates
+      const existingContacts = await storage.getContacts();
+      const existingEmails = new Set(existingContacts.map(c => c.email.toLowerCase()));
+      
+      // Filter out contacts that already exist
+      const newContactsData = contactsData.filter(contact => 
+        !existingEmails.has(contact.email.toLowerCase())
+      );
+      
+      if (newContactsData.length === 0) {
+        return res.json([]); // No new contacts to add
+      }
+      
       // Handle contacts without company - create default company BEFORE parsing
       const processedContacts = await Promise.all(
-        contactsData.map(async (contact) => {
+        newContactsData.map(async (contact) => {
           if ((!contact.companyId || contact.companyId === null) && contact.companyName) {
             // Try to find existing company by name first
             const companies = await storage.getCompanies();
@@ -229,11 +242,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
             );
             
             if (!existingCompany) {
+              // Extract domain from contact data if available (from Pubrio API)
+              let actualDomain = `${contact.companyName.toLowerCase().replace(/\s+/g, '')}.com`;
+              let actualWebsite = `https://${actualDomain}`;
+              
+              // If contact has company domain information from discovery API, use it
+              if (contact.companyDomain) {
+                actualDomain = contact.companyDomain;
+                actualWebsite = contact.companyUrl || `https://${actualDomain}`;
+              }
+              
               // Create new company for this contact
               const newCompany = await storage.createCompany({
                 name: contact.companyName,
-                domain: `${contact.companyName.toLowerCase().replace(/\s+/g, '')}.com`,
-                website: `https://${contact.companyName.toLowerCase().replace(/\s+/g, '')}.com`,
+                domain: actualDomain,
+                website: actualWebsite,
                 description: `Company discovered through API search`
               });
               existingCompany = newCompany;
@@ -464,6 +487,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Try multiple domain variations to increase success rate
       const domainsToTry = [domain];
+      
+      // If contact has source data from Pubrio with actual domain, prioritize it
+      if (contact.source === 'pubrio' || contact.source === 'pubrio API') {
+        // For Pubrio discovered contacts, we need to try the actual company domains
+        // Look for the most likely email domain based on company name patterns
+        const companyWords = company.name.toLowerCase().split(/\s+/);
+        if (companyWords.length > 0) {
+          const firstWord = companyWords[0].replace(/[^a-z0-9]/g, '');
+          
+          // Add likely domains based on common patterns
+          if (firstWord === 'neuron') {
+            // Specific case for Neuron Digital -> neuroncloud.ai
+            domainsToTry.unshift('neuroncloud.ai');
+            domainsToTry.push('neuroncloud.com');
+            domainsToTry.push('neuroncloud.io');
+          }
+          
+          // Add general word+cloud patterns (common in tech companies)
+          domainsToTry.push(`${firstWord}cloud.ai`);
+          domainsToTry.push(`${firstWord}cloud.com`);
+          domainsToTry.push(`${firstWord}cloud.io`);
+        }
+      }
       
       // Add common domain variations
       if (domain.includes('.com')) {
