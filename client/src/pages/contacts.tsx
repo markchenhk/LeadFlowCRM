@@ -21,8 +21,9 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink, Target, CheckCircle, XCircle, Loader2, Download } from "lucide-react";
+import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink, Target, CheckCircle, XCircle, Loader2, Download, UserPlus } from "lucide-react";
 import EmailAlternativesDialog from "@/components/crm/email-alternatives-dialog";
+import ManualContactDialog from "@/components/crm/manual-contact-dialog";
 import type { Contact, Company } from "@shared/schema";
 import * as XLSX from 'xlsx';
 
@@ -43,6 +44,7 @@ export default function Contacts() {
     domain: "",
     alternatives: []
   });
+  const [manualContactDialog, setManualContactDialog] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -153,6 +155,36 @@ export default function Contacts() {
     },
   });
 
+  const createManualContactMutation = useMutation({
+    mutationFn: async (contactData: {
+      name: string;
+      email: string;
+      title?: string;
+      department?: string;
+      linkedinUrl?: string;
+      companyName: string;
+      companyDomain: string;
+    }) => {
+      const response = await apiRequest("POST", "/api/contacts/manual", contactData);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      toast({
+        title: "Contact Added",
+        description: "Contact has been successfully added to your CRM.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Add Contact",
+        description: error.message || "An error occurred while adding the contact.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const verifyEmailMutation = useMutation({
     mutationFn: async (contactId: string) => {
       const response = await apiRequest("POST", `/api/contacts/${contactId}/verify-email`);
@@ -199,6 +231,24 @@ export default function Contacts() {
     }
     return contact.email[0].toUpperCase();
   };
+
+  // Filter contacts first
+  const filteredContacts = contacts?.filter((contact: Contact & { company: Company }) => {
+    if (statusFilter !== "all" && getContactStatus(contact) !== statusFilter) {
+      return false;
+    }
+    if (searchQuery) {
+      const searchLower = searchQuery.toLowerCase();
+      return (
+        contact.name?.toLowerCase().includes(searchLower) ||
+        contact.email?.toLowerCase().includes(searchLower) ||
+        contact.company.name?.toLowerCase().includes(searchLower) ||
+        contact.title?.toLowerCase().includes(searchLower) ||
+        contact.department?.toLowerCase().includes(searchLower)
+      );
+    }
+    return true;
+  }) || [];
 
   const exportToExcel = () => {
     if (!contacts || contacts.length === 0) {
@@ -258,13 +308,6 @@ export default function Contacts() {
     });
   };
 
-  const filteredContacts = contacts?.filter((contact: Contact & { company: Company }) => {
-    if (statusFilter !== "all" && getContactStatus(contact) !== statusFilter) {
-      return false;
-    }
-    return true;
-  }) || [];
-
   // Group contacts by domain
   const groupedContacts = filteredContacts.reduce((groups, contact) => {
     const domain = contact.company.domain;
@@ -308,6 +351,16 @@ export default function Contacts() {
                 <SelectItem value="qualified">Qualified</SelectItem>
               </SelectContent>
             </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setManualContactDialog(true)}
+              data-testid="button-add-manual-contact"
+              className="flex items-center space-x-2"
+            >
+              <UserPlus size={16} />
+              <span>Add Contact</span>
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -720,6 +773,16 @@ export default function Contacts() {
         contactName={alternativesDialog.contactName}
         domain={alternativesDialog.domain}
         alternatives={alternativesDialog.alternatives}
+      />
+
+      {/* Manual Contact Dialog */}
+      <ManualContactDialog
+        isOpen={manualContactDialog}
+        onClose={() => setManualContactDialog(false)}
+        onSubmit={async (data) => {
+          await createManualContactMutation.mutateAsync(data);
+        }}
+        isLoading={createManualContactMutation.isPending}
       />
     </div>
   );

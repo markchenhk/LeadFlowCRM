@@ -201,6 +201,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Manual contact creation
+  app.post("/api/contacts/manual", async (req, res) => {
+    try {
+      const { name, email, title, department, linkedinUrl, companyName, companyDomain } = req.body;
+      
+      // Validate required fields
+      if (!name || !email || !companyName || !companyDomain) {
+        return res.status(400).json({ 
+          message: "Name, email, company name, and company domain are required" 
+        });
+      }
+
+      // Check if contact with this email already exists
+      const existingContacts = await storage.getContacts();
+      const existingContact = existingContacts.find(c => c.email === email);
+      if (existingContact) {
+        return res.status(409).json({ 
+          message: "A contact with this email already exists" 
+        });
+      }
+
+      // Find or create company
+      const companies = await storage.getCompanies();
+      let company = companies.find(c => 
+        c.domain === companyDomain || c.name.toLowerCase() === companyName.toLowerCase()
+      );
+      
+      if (!company) {
+        company = await storage.createCompany({
+          name: companyName,
+          domain: companyDomain,
+          website: `https://${companyDomain}`,
+          description: "Company added through manual contact entry"
+        });
+      }
+
+      // Create contact
+      const contactData = {
+        name,
+        email,
+        title: title || null,
+        department: department || null,
+        linkedinUrl: linkedinUrl || null,
+        companyId: company.id,
+        source: "manual",
+        status: "email" as const, // Manual contacts have verified emails
+      };
+
+      const contact = await storage.createContact(contactData);
+      res.json(contact);
+    } catch (error) {
+      console.error('Manual contact creation error:', error);
+      res.status(500).json({ 
+        message: "Failed to create contact",
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   app.post("/api/contacts", async (req, res) => {
     try {
       const parsed = insertContactSchema.parse(req.body);
@@ -307,11 +366,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 });
                 existingCompany = newCompany;
               }
-            } else if (contact.companyDomain && contact.companyDomain !== existingCompany.domain) {
+            } else if (contact.companyDomain && existingCompany && contact.companyDomain !== existingCompany.domain) {
               // Check if another company already has this domain before updating
               const allCompanies = await storage.getCompanies();
               const existingDomainCompany = allCompanies.find(c => 
-                c.domain === contact.companyDomain && c.id !== existingCompany.id
+                c.domain === contact.companyDomain && c.id !== existingCompany!.id
               );
               
               if (existingDomainCompany) {
