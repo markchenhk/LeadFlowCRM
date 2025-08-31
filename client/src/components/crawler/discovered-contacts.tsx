@@ -39,11 +39,7 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
 
   const addContactsMutation = useMutation({
     mutationFn: async (contactsData: any[]) => {
-      return await apiRequest("/api/contacts", {
-        method: "POST",
-        body: JSON.stringify(contactsData),
-        headers: { "Content-Type": "application/json" }
-      });
+      return await apiRequest("POST", "/api/contacts", contactsData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
