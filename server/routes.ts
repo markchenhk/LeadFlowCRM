@@ -460,6 +460,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         lastName = 'Contact';
       }
       
+      console.log(`Searching Hunter.io for: ${firstName} ${lastName} at ${domain} (${company.name})`);
+      
       const result = await hunterService.findEmail({
         domain,
         firstName,
@@ -467,8 +469,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         company: company.name
       });
 
+      console.log('Hunter.io response:', JSON.stringify(result, null, 2));
+
       // Update contact with found email if available
-      if (result.data.email) {
+      if (result.data && result.data.email) {
         const updatedContact = await storage.updateContact(contactId, {
           email: result.data.email,
           status: 'discovered'
@@ -484,12 +488,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         });
       } else {
+        // No email found - this is normal and not an error
         res.json({
           contact,
           hunterData: {
             email: null,
             score: 0,
-            message: "No email found for this contact"
+            message: result.data ? "No email found for this contact" : "No data returned from Hunter.io",
+            searchParams: { firstName, lastName, domain, company: company.name }
           }
         });
       }
