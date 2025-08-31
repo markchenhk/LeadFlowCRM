@@ -21,9 +21,10 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink, Target, CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink, Target, CheckCircle, XCircle, Loader2, Download } from "lucide-react";
 import EmailAlternativesDialog from "@/components/crm/email-alternatives-dialog";
 import type { Contact, Company } from "@shared/schema";
+import * as XLSX from 'xlsx';
 
 export default function Contacts() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -199,12 +200,80 @@ export default function Contacts() {
     return contact.email[0].toUpperCase();
   };
 
+  const exportToExcel = () => {
+    if (!contacts || contacts.length === 0) {
+      toast({
+        title: "No Data",
+        description: "No contacts to export.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Prepare data for export
+    const exportData = filteredContacts.map(contact => ({
+      'Name': contact.name || contact.email.split('@')[0],
+      'Email': contact.email,
+      'Title': contact.title || '',
+      'Company': contact.company.name,
+      'Domain': contact.company.domain,
+      'Department': contact.department || '',
+      'LinkedIn': contact.linkedinUrl || '',
+      'Source': contact.source || '',
+      'Status': getContactStatus(contact),
+      'Created': new Date(contact.createdAt).toLocaleDateString(),
+    }));
+
+    // Create workbook and worksheet
+    const workbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    
+    // Auto-size columns
+    const cols = [
+      { width: 20 }, // Name
+      { width: 30 }, // Email
+      { width: 25 }, // Title
+      { width: 25 }, // Company
+      { width: 20 }, // Domain
+      { width: 15 }, // Department
+      { width: 30 }, // LinkedIn
+      { width: 15 }, // Source
+      { width: 12 }, // Status
+      { width: 12 }, // Created
+    ];
+    worksheet['!cols'] = cols;
+
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Contacts');
+    
+    // Generate filename with current date
+    const now = new Date();
+    const filename = `atomleads-contacts-${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}.xlsx`;
+    
+    // Save file
+    XLSX.writeFile(workbook, filename);
+    
+    toast({
+      title: "Export Complete",
+      description: `Exported ${filteredContacts.length} contacts to ${filename}`,
+    });
+  };
+
   const filteredContacts = contacts?.filter((contact: Contact & { company: Company }) => {
     if (statusFilter !== "all" && getContactStatus(contact) !== statusFilter) {
       return false;
     }
     return true;
   }) || [];
+
+  // Group contacts by domain
+  const groupedContacts = filteredContacts.reduce((groups, contact) => {
+    const domain = contact.company.domain;
+    if (!groups[domain]) {
+      groups[domain] = [];
+    }
+    groups[domain].push(contact);
+    return groups;
+  }, {} as Record<string, (Contact & { company: Company })[]>);
 
   return (
     <div className="flex flex-col h-full">
@@ -239,6 +308,17 @@ export default function Contacts() {
                 <SelectItem value="qualified">Qualified</SelectItem>
               </SelectContent>
             </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={exportToExcel}
+              disabled={!filteredContacts.length}
+              data-testid="button-export-excel"
+              className="flex items-center space-x-2"
+            >
+              <Download size={16} />
+              <span>Export Excel</span>
+            </Button>
             <div className="flex items-center border rounded-md">
               <Button
                 variant={viewMode === "cards" ? "default" : "ghost"}
@@ -426,24 +506,41 @@ export default function Contacts() {
             ))}
           </div>
         ) : (
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Contact</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Company</TableHead>
-                  <TableHead>Domain</TableHead>
-                  <TableHead>Department</TableHead>
-                  <TableHead>LinkedIn</TableHead>
-                  <TableHead>Source</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredContacts.map((contact: Contact & { company: Company }) => (
+          <div className="space-y-6">
+            {Object.entries(groupedContacts).map(([domain, domainContacts]) => (
+              <Card key={domain}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                        <Building className="text-primary" size={20} />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-lg">{domainContacts[0].company.name}</h3>
+                        <p className="text-sm text-muted-foreground flex items-center">
+                          <Globe size={14} className="mr-1" />
+                          {domain} • {domainContacts.length} contact{domainContacts.length > 1 ? 's' : ''}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Contact</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Title</TableHead>
+                        <TableHead>Department</TableHead>
+                        <TableHead>LinkedIn</TableHead>
+                        <TableHead>Source</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {domainContacts.map((contact: Contact & { company: Company }) => (
                   <TableRow key={contact.id} data-testid={`contact-row-${contact.id}`}>
                     <TableCell>
                       <div className="flex items-center space-x-3">
@@ -599,10 +696,13 @@ export default function Contacts() {
                       </div>
                     </TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
+                        ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         )}
       </div>
 
