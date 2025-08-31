@@ -167,10 +167,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/companies/:id", async (req, res) => {
     try {
-      await storage.deleteCompany(req.params.id);
+      const companyId = req.params.id;
+      
+      // First check if company has contacts
+      const companyContacts = await storage.getContactsByCompany(companyId);
+      
+      if (companyContacts.length > 0) {
+        return res.status(400).json({ 
+          message: "Cannot delete company with existing contacts. Please delete all contacts first or reassign them to another company." 
+        });
+      }
+      
+      await storage.deleteCompany(companyId);
       res.status(204).send();
     } catch (error) {
-      res.status(500).json({ message: "Failed to delete company" });
+      console.error('Company deletion error:', error);
+      res.status(500).json({ 
+        message: "Failed to delete company",
+        error: error instanceof Error ? error.message : String(error)
+      });
     }
   });
 
@@ -357,12 +372,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 // Use the existing company with this domain
                 existingCompany = existingDomainCompany;
               } else {
-                // Create new company for this contact
+                // Create new company for this contact with location data
                 const newCompany = await storage.createCompany({
                   name: contact.companyName,
                   domain: actualDomain,
                   website: actualWebsite,
-                  description: `Company discovered through API search`
+                  description: `Company discovered through API search`,
+                  location: contact.companyLocation || contact.location || null,
+                  industry: contact.industry || null,
+                  size: contact.companySize?.toString() || null
                 });
                 existingCompany = newCompany;
               }
@@ -377,11 +395,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 // Use the existing company with the correct domain
                 existingCompany = existingDomainCompany;
               } else {
-                // Safe to update the domain
+                // Safe to update the domain and location data
                 const updatedCompany = await storage.updateCompany(existingCompany.id, {
                   domain: contact.companyDomain,
                   website: contact.companyUrl || `https://${contact.companyDomain}`,
-                  description: existingCompany.description || `Company discovered through API search`
+                  description: existingCompany.description || `Company discovered through API search`,
+                  location: contact.companyLocation || contact.location || existingCompany.location,
+                  industry: contact.industry || existingCompany.industry,
+                  size: contact.companySize?.toString() || existingCompany.size
                 });
                 existingCompany = updatedCompany;
               }

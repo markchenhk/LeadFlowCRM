@@ -62,7 +62,12 @@ export default function Companies() {
 
   const deleteCompanyMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/companies/${id}`);
+      const response = await apiRequest("DELETE", `/api/companies/${id}`);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to delete company');
+      }
+      return response;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
@@ -72,10 +77,10 @@ export default function Companies() {
         description: "Company has been removed from your CRM.",
       });
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
-        title: "Error",
-        description: "Failed to delete company.",
+        title: "Cannot Delete Company",
+        description: error.message || "Failed to delete company.",
         variant: "destructive",
       });
     },

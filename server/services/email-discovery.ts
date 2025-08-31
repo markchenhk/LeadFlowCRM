@@ -16,6 +16,7 @@ export interface EmailContact {
   headline?: string;
   companyDomain?: string;
   companyUrl?: string;
+  companyLocation?: string;
 }
 
 export interface EmailDiscoveryResult {
@@ -192,7 +193,9 @@ export class PubrioService extends EmailDiscoveryService {
           source: 'pubrio',
           // Include company domain and URL information for proper domain extraction
           companyDomain: item.company?.domain,
-          companyUrl: item.company?.company_url
+          companyUrl: item.company?.company_url,
+          // Include company location data from Pubrio API
+          companyLocation: item.company?.country || item.company?.location || null
         }));
 
         console.log(`API returned ${data.data.peoples.length} people, showing all professional contacts`);
