@@ -978,6 +978,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
         index === self.findIndex(c => c.email === contact.email)
       );
 
+      // If no contacts found from API and this is a domain search, trigger crawler fallback
+      if (uniqueContacts.length === 0 && domain && companyId) {
+        console.log(`No contacts found via API for domain ${domain}, triggering crawler fallback...`);
+        
+        try {
+          // Create crawl session for fallback
+          const crawlSession = await storage.createCrawlSession({
+            url: `https://${domain}`,
+            companyId: companyId,
+            status: "pending",
+          });
+
+          // Start crawling process
+          const pythonScript = path.resolve(import.meta.dirname, "services", "crawler.py");
+          const crawlProcess = spawn("python3", [pythonScript, `https://${domain}`, crawlSession.id], {
+            stdio: ["pipe", "pipe", "pipe"],
+          });
+
+          // Update session status
+          await storage.updateCrawlSession(crawlSession.id, { status: "crawling" });
+
+          let stdout = "";
+          let stderr = "";
+
+          crawlProcess.stdout.on("data", (data) => {
+            stdout += data.toString();
+          });
+
+          crawlProcess.stderr.on("data", (data) => {
+            stderr += data.toString();
+          });
+
+          // Handle crawler completion
+          crawlProcess.on("close", async (code) => {
+            try {
+              if (code === 0) {
+                const result = JSON.parse(stdout);
+                
+                // Update session with results
+                await storage.updateCrawlSession(crawlSession.id, {
+                  status: "completed",
+                  emailsFound: result.emails.length,
+                  pagesScanned: result.pagesScanned,
+                  completedAt: new Date(),
+                });
+
+                // Update company last crawled time
+                await storage.updateCompany(companyId, {
+                  lastCrawledAt: new Date(),
+                });
+
+                // Create contacts from crawler results
+                if (result.emails && result.emails.length > 0) {
+                  console.log(`Crawler found ${result.emails.length} emails for ${domain}`);
+                  
+                  const crawlerContacts = result.emails.map((emailData: any) => ({
+                    companyId: companyId,
+                    name: emailData.name || "Contact",
+                    email: emailData.email,
+                    title: emailData.title || null,
+                    source: emailData.source || `https://${domain}`,
+                    status: "discovered"
+                  }));
+
+                  // Create contacts in database
+                  for (const contactData of crawlerContacts) {
+                    try {
+                      await storage.createContact(contactData);
+                    } catch (contactError) {
+                      console.error(`Failed to create contact ${contactData.email}:`, contactError);
+                    }
+                  }
+                }
+
+              } else {
+                await storage.updateCrawlSession(crawlSession.id, {
+                  status: "failed",
+                  errors: { stderr, code },
+                  completedAt: new Date(),
+                });
+              }
+            } catch (parseError) {
+              console.error("Error processing crawler results:", parseError);
+              await storage.updateCrawlSession(crawlSession.id, {
+                status: "failed",
+                errors: { parseError: parseError instanceof Error ? parseError.message : String(parseError), stderr },
+                completedAt: new Date(),
+              });
+            }
+          });
+
+          // Return response indicating crawler was triggered
+          res.json({
+            status: "crawler_fallback_triggered",
+            message: "No contacts found via API. Website crawler has been activated.",
+            emails: [],
+            emailsFound: 0,
+            servicesUsed: results.map(r => r.source),
+            requestsUsed: totalRequestsUsed,
+            crawlSessionId: crawlSession.id,
+            errors: errors.length > 0 ? errors : undefined
+          });
+          return;
+
+        } catch (crawlerError) {
+          console.error("Failed to trigger crawler fallback:", crawlerError);
+          // Continue with normal response if crawler fails
+        }
+      }
+
       // Update API usage tracking
       for (const service of enabledServices) {
         const serviceResult = results.find(r => r.source === service.serviceName);
