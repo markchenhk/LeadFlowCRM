@@ -348,8 +348,17 @@ export default function Contacts() {
       <header className="bg-card border-b border-border px-6 py-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold">Contacts</h2>
-            <p className="text-muted-foreground">Manage your contact database</p>
+            {filteredContacts.length > 0 && filteredContacts[0].company ? (
+              <>
+                <h2 className="text-2xl font-bold">{filteredContacts[0].company.name}</h2>
+                <p className="text-muted-foreground">{filteredContacts[0].company.domain} • {filteredContacts.length} contacts</p>
+              </>
+            ) : (
+              <>
+                <h2 className="text-2xl font-bold">Contacts</h2>
+                <p className="text-muted-foreground">Manage your contact database</p>
+              </>
+            )}
           </div>
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2">
