@@ -290,22 +290,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 actualWebsite = contact.companyUrl || `https://${actualDomain}`;
               }
               
-              // Create new company for this contact
-              const newCompany = await storage.createCompany({
-                name: contact.companyName,
-                domain: actualDomain,
-                website: actualWebsite,
-                description: `Company discovered through API search`
-              });
-              existingCompany = newCompany;
+              // Check if a company with this domain already exists
+              const allCompanies = await storage.getCompanies();
+              const existingDomainCompany = allCompanies.find(c => c.domain === actualDomain);
+              
+              if (existingDomainCompany) {
+                // Use the existing company with this domain
+                existingCompany = existingDomainCompany;
+              } else {
+                // Create new company for this contact
+                const newCompany = await storage.createCompany({
+                  name: contact.companyName,
+                  domain: actualDomain,
+                  website: actualWebsite,
+                  description: `Company discovered through API search`
+                });
+                existingCompany = newCompany;
+              }
             } else if (contact.companyDomain && contact.companyDomain !== existingCompany.domain) {
-              // Update existing company with more accurate domain information from API
-              const updatedCompany = await storage.updateCompany(existingCompany.id, {
-                domain: contact.companyDomain,
-                website: contact.companyUrl || `https://${contact.companyDomain}`,
-                description: existingCompany.description || `Company discovered through API search`
-              });
-              existingCompany = updatedCompany;
+              // Check if another company already has this domain before updating
+              const allCompanies = await storage.getCompanies();
+              const existingDomainCompany = allCompanies.find(c => 
+                c.domain === contact.companyDomain && c.id !== existingCompany.id
+              );
+              
+              if (existingDomainCompany) {
+                // Use the existing company with the correct domain
+                existingCompany = existingDomainCompany;
+              } else {
+                // Safe to update the domain
+                const updatedCompany = await storage.updateCompany(existingCompany.id, {
+                  domain: contact.companyDomain,
+                  website: contact.companyUrl || `https://${contact.companyDomain}`,
+                  description: existingCompany.description || `Company discovered through API search`
+                });
+                existingCompany = updatedCompany;
+              }
             }
             
             contact.companyId = existingCompany.id;
