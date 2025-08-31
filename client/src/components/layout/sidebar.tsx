@@ -12,7 +12,7 @@ import {
   UserCog
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { User as UserType } from "../../../shared/schema";
+import type { User as UserType } from "@shared/schema";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: Activity },
