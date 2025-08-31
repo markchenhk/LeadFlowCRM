@@ -578,21 +578,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         });
       } else {
-        // No email found - this is normal and not an error
-        res.json({
-          contact,
-          hunterData: {
-            email: null,
-            score: 0,
-            message: result.data ? "No email found for this contact" : "No data returned from Hunter.io",
-            searchParams: { firstName, lastName, domain, company: company.name }
+        // Fallback: search for any emails under the same domain
+        console.log(`No specific email found for ${firstName} ${lastName}. Searching for domain emails at ${domain}`);
+        
+        try {
+          const domainSearch = await hunterService.getDomainSearch(domain, 10);
+          console.log('Domain search result:', JSON.stringify(domainSearch, null, 2));
+          
+          if (domainSearch.data && domainSearch.data.emails && domainSearch.data.emails.length > 0) {
+            // Return alternative emails for user confirmation
+            res.json({
+              contact,
+              hunterData: {
+                email: null,
+                score: 0,
+                message: "No specific email found for this contact",
+                searchParams: { firstName, lastName, domain, company: company.name },
+                alternatives: {
+                  domain: domain,
+                  emails: domainSearch.data.emails.map((email: any) => ({
+                    email: email.value,
+                    name: email.first_name && email.last_name ? `${email.first_name} ${email.last_name}` : null,
+                    position: email.position,
+                    department: email.department,
+                    confidence: email.confidence,
+                    type: email.type
+                  }))
+                }
+              }
+            });
+          } else {
+            res.json({
+              contact,
+              hunterData: {
+                email: null,
+                score: 0,
+                message: result.data ? "No emails found for this domain" : "No data returned from Hunter.io",
+                searchParams: { firstName, lastName, domain, company: company.name }
+              }
+            });
           }
-        });
+        } catch (domainError) {
+          console.error('Domain search failed:', domainError);
+          res.json({
+            contact,
+            hunterData: {
+              email: null,
+              score: 0,
+              message: "No email found for this contact and domain search failed",
+              searchParams: { firstName, lastName, domain, company: company.name }
+            }
+          });
+        }
       }
     } catch (error: any) {
       console.error('Error finding email:', error);
       res.status(500).json({ 
         message: "Failed to find email", 
+        error: error.message 
+      });
+    }
+  });
+
+  // Endpoint to assign alternative email to contact
+  app.post("/api/contacts/:id/assign-email", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const contactId = req.params.id;
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+      
+      const contact = await storage.getContact(contactId);
+      if (!contact) {
+        return res.status(404).json({ message: "Contact not found" });
+      }
+      
+      // Update contact with selected email
+      const updatedContact = await storage.updateContact(contactId, {
+        email: email,
+        status: 'discovered'
+      });
+      
+      res.json({
+        contact: updatedContact,
+        message: "Email assigned successfully"
+      });
+    } catch (error: any) {
+      console.error('Error assigning email:', error);
+      res.status(500).json({ 
+        message: "Failed to assign email", 
         error: error.message 
       });
     }

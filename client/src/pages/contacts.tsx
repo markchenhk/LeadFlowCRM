@@ -22,12 +22,26 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink, Target, CheckCircle, XCircle, Loader2 } from "lucide-react";
+import EmailAlternativesDialog from "@/components/crm/email-alternatives-dialog";
 import type { Contact, Company } from "@shared/schema";
 
 export default function Contacts() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+  const [alternativesDialog, setAlternativesDialog] = useState<{
+    isOpen: boolean;
+    contactId: string;
+    contactName: string;
+    domain: string;
+    alternatives: any[];
+  }>({
+    isOpen: false,
+    contactId: "",
+    contactName: "",
+    domain: "",
+    alternatives: []
+  });
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -82,25 +96,57 @@ export default function Contacts() {
       const response = await apiRequest("POST", `/api/contacts/${contactId}/find-email`);
       return response.json();
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
-      if (data.hunterData.email) {
-        toast({
-          title: "Email Found!",
-          description: `Found email: ${data.hunterData.email} (Score: ${data.hunterData.score}%)`,
+    onSuccess: (data, contactId) => {
+      if (data.hunterData?.alternatives) {
+        // Show alternatives dialog
+        const contact = contacts?.find(c => c.id === contactId);
+        setAlternativesDialog({
+          isOpen: true,
+          contactId,
+          contactName: contact?.name || contact?.email?.split('@')[0] || 'Contact',
+          domain: data.hunterData.alternatives.domain,
+          alternatives: data.hunterData.alternatives.emails
         });
       } else {
-        toast({
-          title: "No Email Found",
-          description: data.hunterData.message || "Could not find an email for this contact.",
-          variant: "destructive",
-        });
+        queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+        if (data.hunterData?.email) {
+          toast({
+            title: "Email Found!",
+            description: `Found email: ${data.hunterData.email} (Score: ${data.hunterData.score || 0}%)`,
+          });
+        } else {
+          toast({
+            title: "No Email Found",
+            description: data.hunterData?.message || "Could not find an email for this contact.",
+          });
+        }
       }
     },
     onError: (error: any) => {
       toast({
         title: "Email Discovery Failed",
         description: error.message || "Failed to find email address.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const assignEmailMutation = useMutation({
+    mutationFn: async ({ contactId, email }: { contactId: string; email: string }) => {
+      const response = await apiRequest("POST", `/api/contacts/${contactId}/assign-email`, { email });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      toast({
+        title: "Email Assigned",
+        description: `Email ${data.contact?.email} has been assigned to the contact.`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error", 
+        description: "Failed to assign email to contact.",
         variant: "destructive",
       });
     },
@@ -559,6 +605,22 @@ export default function Contacts() {
           </Card>
         )}
       </div>
+
+      {/* Email Alternatives Dialog */}
+      <EmailAlternativesDialog
+        isOpen={alternativesDialog.isOpen}
+        onClose={() => setAlternativesDialog(prev => ({ ...prev, isOpen: false }))}
+        onSelectEmail={(email) => {
+          assignEmailMutation.mutate({ 
+            contactId: alternativesDialog.contactId, 
+            email 
+          });
+          setAlternativesDialog(prev => ({ ...prev, isOpen: false }));
+        }}
+        contactName={alternativesDialog.contactName}
+        domain={alternativesDialog.domain}
+        alternatives={alternativesDialog.alternatives}
+      />
     </div>
   );
 }
