@@ -72,6 +72,15 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
     setSelectedEmails(newSelected);
   };
 
+  const selectAllEmails = () => {
+    const allEmails = new Set(emails.map(email => email.email));
+    setSelectedEmails(allEmails);
+  };
+
+  const deselectAllEmails = () => {
+    setSelectedEmails(new Set());
+  };
+
   const addSelectedContacts = () => {
     const selectedEmailData = emails.filter(emailData => 
       selectedEmails.has(emailData.email)
@@ -176,6 +185,29 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
             Discovered Contacts ({emails.length})
           </CardTitle>
           <div className="flex items-center space-x-2">
+            {emails.length > 0 && (
+              <>
+                {selectedEmails.size === emails.length ? (
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={deselectAllEmails}
+                    data-testid="button-deselect-all"
+                  >
+                    Deselect All
+                  </Button>
+                ) : (
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={selectAllEmails}
+                    data-testid="button-select-all"
+                  >
+                    Select All
+                  </Button>
+                )}
+              </>
+            )}
             {selectedEmails.size > 0 && (
               <>
                 <Badge variant="secondary" data-testid="selected-count">
@@ -284,9 +316,6 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
                               emailData.email}
                           </span>
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          Source: <span className="font-medium">{emailData.source}</span>
-                        </div>
                       </div>
                       
                       {emailData.linkedinUrl && (
@@ -307,7 +336,7 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
                       {emailData.confidence && (
                         <div className="flex justify-end">
                           <Badge variant="outline" className="text-xs py-0 px-1">
-                            {Math.round(emailData.confidence * 100)}% match
+                            {Math.round(emailData.confidence)}% match
                           </Badge>
                         </div>
                       )}
