@@ -10,7 +10,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertCompanySchema } from "@shared/schema";
-import { Plus, Building, Globe, Users, Calendar, MoreHorizontal } from "lucide-react";
+import { Plus, Building, Globe, Users, Calendar, MoreHorizontal, Trash2, MapPin } from "lucide-react";
 import type { Company, InsertCompany } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
@@ -93,6 +93,16 @@ export default function Companies() {
       return '';
     }
   };
+
+  // Group companies by country/location
+  const groupedCompanies = companies?.reduce((groups, company) => {
+    const country = company.location || 'Unknown Location';
+    if (!groups[country]) {
+      groups[country] = [];
+    }
+    groups[country].push(company);
+    return groups;
+  }, {} as Record<string, Company[]>) || {};
 
   return (
     <div className="flex flex-col h-full">
@@ -240,39 +250,62 @@ export default function Companies() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {companies?.map((company: Company) => (
-              <Card 
-                key={company.id} 
-                className="hover:shadow-md transition-all duration-200"
-                data-testid={`company-card-${company.id}`}
-              >
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-                        <Building className="text-primary-foreground" size={16} />
-                      </div>
-                      <div>
-                        <CardTitle className="text-base" data-testid={`company-name-${company.id}`}>
-                          {company.name}
-                        </CardTitle>
-                        <p className="text-sm text-muted-foreground" data-testid={`company-domain-${company.id}`}>
-                          {company.domain}
-                        </p>
-                      </div>
-                    </div>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={() => deleteCompanyMutation.mutate(company.id)}
-                      disabled={deleteCompanyMutation.isPending}
-                      data-testid={`button-delete-company-${company.id}`}
-                    >
-                      <MoreHorizontal size={16} />
-                    </Button>
+          <div className="space-y-8">
+            {Object.entries(groupedCompanies).map(([country, countryCompanies]) => (
+              <div key={country} className="space-y-4">
+                {/* Country Header */}
+                <div className="flex items-center space-x-3 pb-2 border-b border-border">
+                  <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                    <MapPin className="text-primary" size={16} />
                   </div>
-                </CardHeader>
+                  <div>
+                    <h3 className="font-semibold text-lg">{country}</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {countryCompanies.length} compan{countryCompanies.length === 1 ? 'y' : 'ies'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Companies Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {countryCompanies.map((company: Company) => (
+                    <Card 
+                      key={company.id} 
+                      className="hover:shadow-md transition-all duration-200"
+                      data-testid={`company-card-${company.id}`}
+                    >
+                      <CardHeader className="pb-3">
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center space-x-3">
+                            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+                              <Building className="text-primary-foreground" size={16} />
+                            </div>
+                            <div>
+                              <CardTitle className="text-base" data-testid={`company-name-${company.id}`}>
+                                {company.name}
+                              </CardTitle>
+                              <p className="text-sm text-muted-foreground" data-testid={`company-domain-${company.id}`}>
+                                {company.domain}
+                              </p>
+                            </div>
+                          </div>
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => {
+                              if (window.confirm(`Are you sure you want to delete ${company.name}? This action cannot be undone.`)) {
+                                deleteCompanyMutation.mutate(company.id);
+                              }
+                            }}
+                            disabled={deleteCompanyMutation.isPending}
+                            data-testid={`button-delete-company-${company.id}`}
+                            className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                            title="Delete company"
+                          >
+                            <Trash2 size={14} />
+                          </Button>
+                        </div>
+                      </CardHeader>
                 
                 <CardContent className="pt-0">
                   <div className="space-y-2 mb-4">
@@ -328,6 +361,9 @@ export default function Companies() {
               </Card>
             ))}
           </div>
+        </div>
+      ))}
+    </div>
         )}
       </div>
     </div>
