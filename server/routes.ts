@@ -483,6 +483,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         domainsToTry.push(`${companySlug}.io`);
       }
       
+      // Additional intelligent variations for company names
+      const companyWords = company.name.toLowerCase().split(/\s+/);
+      if (companyWords.length > 1) {
+        // Try combining first word with "cloud" (common pattern)
+        const firstWord = companyWords[0].replace(/[^a-z0-9]/g, '');
+        if (firstWord && firstWord !== domain.split('.')[0]) {
+          domainsToTry.push(`${firstWord}cloud.ai`);
+          domainsToTry.push(`${firstWord}cloud.com`);
+          domainsToTry.push(`${firstWord}cloud.io`);
+        }
+        
+        // Try different word combinations
+        for (let i = 0; i < companyWords.length - 1; i++) {
+          const wordCombo = companyWords.slice(i, i + 2).join('').replace(/[^a-z0-9]/g, '');
+          if (wordCombo && wordCombo.length > 3) {
+            domainsToTry.push(`${wordCombo}.com`);
+            domainsToTry.push(`${wordCombo}.ai`);
+            domainsToTry.push(`${wordCombo}.io`);
+          }
+        }
+      }
+      
       let result = null;
       let successDomain = null;
       

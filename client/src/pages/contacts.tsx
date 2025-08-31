@@ -270,6 +270,13 @@ export default function Contacts() {
                       </span>
                     </div>
                     
+                    <div className="flex items-center space-x-2 text-sm">
+                      <Globe className="text-muted-foreground" size={14} />
+                      <span className="text-muted-foreground truncate">
+                        Domain: {contact.company.domain}
+                      </span>
+                    </div>
+                    
                     {contact.phone && (
                       <div className="flex items-center space-x-2 text-sm">
                         <Phone className="text-muted-foreground" size={14} />
@@ -375,6 +382,7 @@ export default function Contacts() {
                   <TableHead>Email</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead>Company</TableHead>
+                  <TableHead>Domain</TableHead>
                   <TableHead>Department</TableHead>
                   <TableHead>LinkedIn</TableHead>
                   <TableHead>Source</TableHead>
@@ -420,6 +428,14 @@ export default function Contacts() {
                         <Building className="text-muted-foreground" size={14} />
                         <span className="text-sm" data-testid={`table-contact-company-${contact.id}`}>
                           {contact.company.name}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        <Globe className="text-muted-foreground" size={14} />
+                        <span className="text-sm text-muted-foreground" data-testid={`table-contact-domain-${contact.id}`}>
+                          {contact.company.domain}
                         </span>
                       </div>
                     </TableCell>
