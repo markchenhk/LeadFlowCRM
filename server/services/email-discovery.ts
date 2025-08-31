@@ -49,13 +49,13 @@ export class PubrioService extends EmailDiscoveryService {
   getServiceInfo() {
     return {
       name: "Pubrio",
-      description: "Find verified email addresses and contact information from company domains",
+      description: "Find company information and business details from company domains",
       website: "https://pubrio.com",
       features: [
-        "Domain-based email discovery",
-        "Email verification",
-        "Contact enrichment",
-        "Bulk processing"
+        "Company data enrichment",
+        "Industry information", 
+        "Company size details",
+        "Business location data"
       ]
     };
   }
@@ -179,35 +179,38 @@ export class PubrioService extends EmailDiscoveryService {
           });
         }
 
-        // Return all people with their professional information
-        contacts = data.data.peoples.map((item: any) => ({
-          email: item.email || item.email_address || 
-            (Array.isArray(item.emails) ? item.emails[0] : null) || 
-            (item.contacts && Array.isArray(item.contacts) ? 
-             item.contacts.find((c: any) => c.type === 'email')?.value : null) ||
-            `contact-${item.people_search_id || 'unknown'}@no-email-access`, // Indicate no email access
-          name: item.name || 
-            (item.first_name && item.last_name ? `${item.first_name} ${item.last_name}` : null) || 
-            item.full_name || 'Professional Contact',
-          title: item.title || item.job_title || item.position || item.employment_history?.[0]?.title || 'Professional',
-          department: item.department || item.division || item.departments?.[0] || item.functions?.[0],
-          confidence: item.confidence || item.score || 0.8,
-          linkedinUrl: item.linkedin_url,
-          location: item.location || (item.city && item.state ? `${item.city}, ${item.state}` : null),
-          company: item.company?.company_name,
-          companySize: item.company?.company_size_printed,
-          industry: item.company?.industry,
-          seniority: item.seniority,
-          headline: item.headline,
-          source: 'pubrio',
-          // Include company domain and URL information for proper domain extraction
-          companyDomain: item.company?.domain,
-          companyUrl: item.company?.company_url,
-          // Include company location data from Pubrio API
-          companyLocation: item.company?.country || item.company?.location || null
-        }));
+        // Extract unique company information only (no contact persons)
+        const companyData = new Map();
+        
+        data.data.peoples.forEach((item: any) => {
+          if (item.company && item.company.domain) {
+            const domain = item.company.domain;
+            if (!companyData.has(domain)) {
+              companyData.set(domain, {
+                email: `company-info@${domain}`, // Placeholder for company data
+                name: item.company.company_name || `Company at ${domain}`,
+                title: "Company Information",
+                department: "Company Data",
+                confidence: 95,
+                linkedinUrl: null,
+                location: item.company?.country || item.company?.location || null,
+                company: item.company?.company_name,
+                companySize: item.company?.company_size_printed,
+                industry: item.company?.industry,
+                seniority: null,
+                headline: `Business information for ${item.company.company_name}`,
+                source: 'pubrio-company-data',
+                companyDomain: item.company?.domain,
+                companyUrl: item.company?.company_url,
+                companyLocation: item.company?.country || item.company?.location || null
+              });
+            }
+          }
+        });
+        
+        contacts = Array.from(companyData.values());
 
-        console.log(`API returned ${data.data.peoples.length} people, showing all professional contacts`);
+        console.log(`API returned ${data.data.peoples.length} people, extracted ${contacts.length} unique company records`);
       } else {
         console.log('Unexpected Pubrio response format:', data);
       }

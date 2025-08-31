@@ -73,7 +73,7 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
   };
 
   const selectAllEmails = () => {
-    const allEmails = new Set(emails.map(email => email.email));
+    const allEmails = new Set(actualEmailContacts.map(email => email.email));
     setSelectedEmails(allEmails);
   };
 
@@ -82,7 +82,7 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
   };
 
   const addSelectedContacts = () => {
-    const selectedEmailData = emails.filter(emailData => 
+    const selectedEmailData = actualEmailContacts.filter(emailData => 
       selectedEmails.has(emailData.email)
     );
 
@@ -118,17 +118,27 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
     return email.slice(0, 2).toUpperCase();
   };
 
-  // Extract company info from first email data
-  const companyInfo = emails.length > 0 ? {
-    name: emails[0].company,
-    domain: searchDomain || emails[0].companyDomain,
-    industry: emails[0].industry,
-    companySize: emails[0].companySize,
-    location: emails[0].location
+  // Separate company data from actual email contacts
+  const companyDataEntries = emails.filter(email => email.source === 'pubrio-company-data');
+  const actualEmailContacts = emails.filter(email => email.source !== 'pubrio-company-data');
+  
+  // Extract company info from Pubrio company data or first email data
+  const companyInfo = companyDataEntries.length > 0 ? {
+    name: companyDataEntries[0].company,
+    domain: searchDomain || companyDataEntries[0].companyDomain,
+    industry: companyDataEntries[0].industry,
+    companySize: companyDataEntries[0].companySize,
+    location: companyDataEntries[0].location
+  } : actualEmailContacts.length > 0 ? {
+    name: actualEmailContacts[0].company,
+    domain: searchDomain || actualEmailContacts[0].companyDomain,
+    industry: actualEmailContacts[0].industry,
+    companySize: actualEmailContacts[0].companySize,
+    location: actualEmailContacts[0].location
   } : null;
-
-  // Group emails by source
-  const emailsBySource = emails.reduce((groups: Record<string, DiscoveredEmail[]>, email) => {
+  
+  // Group actual email contacts by source
+  const emailsBySource = actualEmailContacts.reduce((groups: Record<string, DiscoveredEmail[]>, email) => {
     const source = email.source || 'unknown';
     if (!groups[source]) groups[source] = [];
     groups[source].push(email);
@@ -180,12 +190,12 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-lg font-semibold">
-            Discovered Contacts ({emails.length})
+            Email Contacts ({actualEmailContacts.length})
           </CardTitle>
           <div className="flex items-center space-x-2">
-            {emails.length > 0 && (
+            {actualEmailContacts.length > 0 && (
               <>
-                {selectedEmails.size === emails.length ? (
+                {selectedEmails.size === actualEmailContacts.length ? (
                   <Button 
                     variant="outline" 
                     size="sm"
@@ -224,7 +234,7 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
           </div>
         </CardHeader>
         <CardContent>
-          {emails.length === 0 ? (
+          {actualEmailContacts.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               No email contacts discovered yet.
             </div>
@@ -237,14 +247,19 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
                   {Object.entries(emailsBySource).map(([source, sourceEmails]) => (
                     <div key={source} className="flex items-center gap-1">
                       <div className="w-2 h-2 rounded-full bg-primary"></div>
-                      <span className="font-medium">{source}: {sourceEmails.length} contacts</span>
+                      <span className="font-medium">{source.replace('anymailfinder', 'AnyMailFinder')}: {sourceEmails.length} contacts</span>
                     </div>
                   ))}
                 </div>
+                {companyDataEntries.length > 0 && (
+                  <div className="text-xs text-muted-foreground mt-2 p-2 bg-blue-50 dark:bg-blue-950 rounded border">
+                    <strong>Company data enriched by Pubrio</strong> - Industry, size, and location information added
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {emails.map((emailData, index) => (
+                {actualEmailContacts.map((emailData, index) => (
                   <div
                     key={`${emailData.email}-${index}`}
                     className={`contact-card rounded-lg p-3 border transition-all duration-200 cursor-pointer ${
