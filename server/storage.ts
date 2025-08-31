@@ -8,7 +8,7 @@ import {
   type GlobalApiSettings, type InsertGlobalApiSettings
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, like, and, sql } from "drizzle-orm";
+import { eq, desc, like, and, sql, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -324,41 +324,46 @@ export class DatabaseStorage implements IStorage {
     activeLeads: number;
     successRate: number;
   }> {
-    const [contactCount] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(contacts);
+    try {
+      // Get basic counts
+      const allContacts = await db.select().from(contacts);
+      const allCompanies = await db.select().from(companies);
+      
+      const totalContacts = allContacts.length;
+      const totalCompanies = allCompanies.length;
+      
+      // Calculate active leads (discovered or contacted status)
+      const activeLeads = allContacts.filter(contact => 
+        contact.status === 'discovered' || contact.status === 'contacted'
+      ).length;
+      
+      // Calculate success rate
+      const contactedContacts = allContacts.filter(contact => 
+        contact.status === 'contacted' || contact.status === 'responded' || contact.status === 'qualified'
+      );
+      const respondedContacts = allContacts.filter(contact => 
+        contact.status === 'responded'
+      );
+      
+      const successRate = contactedContacts.length > 0 
+        ? Math.round((respondedContacts.length / contactedContacts.length) * 100)
+        : 0;
 
-    const [companyCount] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(companies);
-
-    const [activeLeadCount] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(contacts)
-      .where(sql`${contacts.status} IN ('discovered', 'contacted')`);
-
-    const [responseCount] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(contacts)
-      .where(eq(contacts.status, 'responded'));
-
-    const totalContacted = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(contacts)
-      .where(sql`${contacts.status} IN ('contacted', 'responded', 'qualified')`);
-
-    const totalContactedCount = totalContacted[0]?.count || 0;
-    const responseCountNum = responseCount[0]?.count || 0;
-    const successRate = totalContactedCount > 0 
-      ? Math.round(responseCountNum / totalContactedCount * 100)
-      : 0;
-
-    return {
-      totalContacts: Number(contactCount[0]?.count) || 0,
-      totalCompanies: Number(companyCount[0]?.count) || 0,
-      activeLeads: Number(activeLeadCount[0]?.count) || 0,
-      successRate,
-    };
+      return {
+        totalContacts,
+        totalCompanies,
+        activeLeads,
+        successRate,
+      };
+    } catch (error) {
+      console.error('Error getting stats:', error);
+      return {
+        totalContacts: 0,
+        totalCompanies: 0,
+        activeLeads: 0,
+        successRate: 0,
+      };
+    }
   }
 }
 
