@@ -247,9 +247,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
               let actualWebsite = `https://${actualDomain}`;
               
               // If contact has company domain information from discovery API, use it
+              console.log(`Contact domain data for ${contact.companyName}:`, {
+                companyDomain: contact.companyDomain,
+                companyUrl: contact.companyUrl,
+                source: contact.source
+              });
+              
               if (contact.companyDomain) {
                 actualDomain = contact.companyDomain;
                 actualWebsite = contact.companyUrl || `https://${actualDomain}`;
+                console.log(`Using actual domain from API: ${actualDomain}`);
+              } else {
+                console.log(`No domain data found, using generated domain: ${actualDomain}`);
               }
               
               // Create new company for this contact
@@ -260,6 +269,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 description: `Company discovered through API search`
               });
               existingCompany = newCompany;
+            } else if (contact.companyDomain && contact.companyDomain !== existingCompany.domain) {
+              // Update existing company with more accurate domain information from API
+              console.log(`Updating ${existingCompany.name} domain from ${existingCompany.domain} to ${contact.companyDomain}`);
+              
+              const updatedCompany = await storage.updateCompany(existingCompany.id, {
+                domain: contact.companyDomain,
+                website: contact.companyUrl || `https://${contact.companyDomain}`,
+                description: existingCompany.description || `Company discovered through API search`
+              });
+              existingCompany = updatedCompany;
             }
             
             contact.companyId = existingCompany.id;
@@ -280,8 +299,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             contact.companyId = defaultCompany.id;
           }
           
-          // Remove companyName from contact data before parsing
-          const { companyName, ...contactWithoutCompanyName } = contact;
+          // Remove companyName and domain fields from contact data before parsing
+          const { companyName, companyDomain, companyUrl, ...contactWithoutCompanyName } = contact;
           return {
             ...contactWithoutCompanyName,
             companyId: contactWithoutCompanyName.companyId
