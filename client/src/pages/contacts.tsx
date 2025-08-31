@@ -311,7 +311,7 @@ export default function Contacts() {
                     </Select>
                     
                     {/* Email Discovery Button */}
-                    {(!contact.email || contact.email === 'N/A') && (
+                    {(!contact.email || contact.email === 'N/A' || contact.email.includes('@example.com')) && (
                       <Button 
                         variant="outline" 
                         size="sm"
@@ -329,7 +329,7 @@ export default function Contacts() {
                     )}
                     
                     {/* Email Verification Button */}
-                    {contact.email && contact.email !== 'N/A' && contact.status !== 'verified' && contact.status !== 'invalid' && (
+                    {contact.email && contact.email !== 'N/A' && !contact.email.includes('@example.com') && contact.status !== 'verified' && contact.status !== 'invalid' && (
                       <Button 
                         variant="outline" 
                         size="sm"
@@ -470,7 +470,7 @@ export default function Contacts() {
                     <TableCell>
                       <div className="flex space-x-1">
                         {/* Email Discovery Button */}
-                        {(!contact.email || contact.email === 'N/A') && (
+                        {(!contact.email || contact.email === 'N/A' || contact.email.includes('@example.com')) && (
                           <Button 
                             variant="ghost" 
                             size="sm"
@@ -489,7 +489,7 @@ export default function Contacts() {
                         )}
                         
                         {/* Email Verification Button */}
-                        {contact.email && contact.email !== 'N/A' && contact.status !== 'verified' && contact.status !== 'invalid' && (
+                        {contact.email && contact.email !== 'N/A' && !contact.email.includes('@example.com') && contact.status !== 'verified' && contact.status !== 'invalid' && (
                           <Button 
                             variant="ghost" 
                             size="sm"
