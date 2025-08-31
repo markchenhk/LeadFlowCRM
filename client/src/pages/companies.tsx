@@ -10,10 +10,11 @@ import { apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertCompanySchema } from "@shared/schema";
-import { Plus, Building, Globe, Users, Calendar, MoreHorizontal, Trash2, MapPin, User, Mail } from "lucide-react";
+import { Plus, Building, Globe, Users, Calendar, MoreHorizontal, Trash2, MapPin, User, Mail, Edit, Settings } from "lucide-react";
 import type { Company, InsertCompany } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { z } from "zod";
 
 // Location options based on the domain mapping logic
@@ -44,6 +45,8 @@ type ManualCompanyFormData = z.infer<typeof manualCompanySchema>;
 
 export default function Companies() {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -52,6 +55,20 @@ export default function Companies() {
   });
 
   const form = useForm<ManualCompanyFormData>({
+    resolver: zodResolver(manualCompanySchema),
+    defaultValues: {
+      name: "",
+      domain: "",
+      website: "",
+      description: "",
+      industry: "",
+      size: "",
+      location: "",
+      contactEmail: "",
+    },
+  });
+
+  const editForm = useForm<ManualCompanyFormData>({
     resolver: zodResolver(manualCompanySchema),
     defaultValues: {
       name: "",
@@ -88,6 +105,32 @@ export default function Companies() {
       toast({
         title: "Error",
         description: "Failed to add company. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateCompanyMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: ManualCompanyFormData }) => {
+      const { contactEmail, ...companyData } = data;
+      const response = await apiRequest("PUT", `/api/companies/${id}`, companyData);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      setEditDialogOpen(false);
+      setEditingCompany(null);
+      editForm.reset();
+      toast({
+        title: "Company Updated",
+        description: "Company information has been updated successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update company. Please try again.",
         variant: "destructive",
       });
     },
@@ -147,6 +190,27 @@ export default function Companies() {
 
   const onSubmit = (data: ManualCompanyFormData) => {
     createCompanyMutation.mutate(data);
+  };
+
+  const onEditSubmit = (data: ManualCompanyFormData) => {
+    if (editingCompany) {
+      updateCompanyMutation.mutate({ id: editingCompany.id, data });
+    }
+  };
+
+  const handleEditCompany = (company: Company) => {
+    setEditingCompany(company);
+    editForm.reset({
+      name: company.name || "",
+      domain: company.domain || "",
+      website: company.website || "",
+      description: company.description || "",
+      industry: company.industry || "",
+      size: company.size || "",
+      location: company.location || "",
+      contactEmail: "",
+    });
+    setEditDialogOpen(true);
   };
 
   const extractDomainFromWebsite = (website: string) => {
@@ -349,6 +413,140 @@ export default function Companies() {
         </div>
       </header>
 
+      {/* Edit Company Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Company Information</DialogTitle>
+          </DialogHeader>
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
+              <FormField
+                control={editForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Company Name</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Acme Corp" 
+                        {...field} 
+                        data-testid="input-edit-company-name"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={editForm.control}
+                name="website"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Website</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="https://acme.com" 
+                        {...field}
+                        onChange={(e) => {
+                          field.onChange(e);
+                          const domain = extractDomainFromWebsite(e.target.value);
+                          editForm.setValue("domain", domain);
+                        }}
+                        data-testid="input-edit-company-website"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={editForm.control}
+                name="industry"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Industry (Optional)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Technology" 
+                        {...field}
+                        value={field.value || ""}
+                        data-testid="input-edit-company-industry"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={editForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description (Optional)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Brief company description" 
+                        {...field}
+                        value={field.value || ""}
+                        data-testid="input-edit-company-description"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={editForm.control}
+                name="location"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Location (Optional)</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || ""}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-edit-company-location">
+                          <SelectValue placeholder="Select location" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {LOCATION_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="flex justify-end space-x-2">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setEditDialogOpen(false)}
+                  data-testid="button-cancel-edit-company"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={updateCompanyMutation.isPending}
+                  data-testid="button-save-edit-company"
+                >
+                  {updateCompanyMutation.isPending ? "Updating..." : "Update Company"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-6">
         {isLoading ? (
@@ -409,21 +607,40 @@ export default function Companies() {
                               </p>
                             </div>
                           </div>
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => {
-                              if (window.confirm(`Are you sure you want to delete ${company.name}? This action cannot be undone.`)) {
-                                deleteCompanyMutation.mutate(company.id);
-                              }
-                            }}
-                            disabled={deleteCompanyMutation.isPending}
-                            data-testid={`button-delete-company-${company.id}`}
-                            className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
-                            title="Delete company"
-                          >
-                            <Trash2 size={14} />
-                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                className="h-8 w-8 p-0 text-muted-foreground"
+                                data-testid={`button-company-menu-${company.id}`}
+                              >
+                                <MoreHorizontal size={16} />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem 
+                                onClick={() => handleEditCompany(company)}
+                                data-testid={`button-edit-company-${company.id}`}
+                              >
+                                <Edit size={14} className="mr-2" />
+                                Edit Company
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={() => {
+                                  if (window.confirm(`Are you sure you want to delete ${company.name}? This action cannot be undone.`)) {
+                                    deleteCompanyMutation.mutate(company.id);
+                                  }
+                                }}
+                                disabled={deleteCompanyMutation.isPending}
+                                className="text-destructive focus:text-destructive"
+                                data-testid={`button-delete-company-${company.id}`}
+                              >
+                                <Trash2 size={14} className="mr-2" />
+                                Delete Company
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </CardHeader>
                 

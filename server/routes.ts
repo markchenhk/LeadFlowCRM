@@ -272,10 +272,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/companies/:id", async (req, res) => {
     try {
-      const company = await storage.updateCompany(req.params.id, req.body);
+      const parsed = insertCompanySchema.partial().parse(req.body);
+      const company = await storage.updateCompany(req.params.id, parsed);
       res.json(company);
     } catch (error) {
-      res.status(400).json({ message: "Failed to update company" });
+      console.error('Company update error:', error);
+      res.status(400).json({ message: "Failed to update company", error: error instanceof Error ? error.message : String(error) });
     }
   });
 
