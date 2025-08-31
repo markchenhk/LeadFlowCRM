@@ -18,7 +18,6 @@ import { z } from "zod";
 
 // Location options based on the domain mapping logic
 const LOCATION_OPTIONS = [
-  { value: "", label: "Select location (Optional)" },
   { value: "Hong Kong", label: "Hong Kong" },
   { value: "China", label: "China" },
   { value: "Japan", label: "Japan" },
