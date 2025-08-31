@@ -181,7 +181,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold mb-4" data-testid="features-title">
-              Why Top Sales Teams Choose Atomleads AI
+              Why Top Sales Teams Choose EasyLeadFlow AI
             </h2>
             <p className="text-xl text-muted-foreground max-w-3xl mx-auto" data-testid="features-description">
               Our revolutionary AI technology doesn't just find leads - it finds the RIGHT leads. 
@@ -311,7 +311,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
           </h2>
           <p className="text-xl text-muted-foreground mb-8" data-testid="cta-description">
             Every day you wait is another day your competitors are using AI to steal your prospects. 
-            <span className="font-semibold text-foreground">Start your 14-day free trial now</span> and see why industry leaders choose Atomleads.
+            <span className="font-semibold text-foreground">Start your 14-day free trial now</span> and see why industry leaders choose EasyLeadFlow.
           </p>
           <Button 
             onClick={onGetStarted} 
@@ -339,7 +339,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
               </div>
             </div>
             <div className="text-sm text-muted-foreground">
-              © 2024 Atomleads. All rights reserved.
+              © 2024 EasyLeadFlow. All rights reserved.
             </div>
           </div>
         </div>
