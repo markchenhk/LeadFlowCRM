@@ -138,6 +138,15 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
   };
 
   const handleSaveCompanyEdit = () => {
+    if (!editedCompanyInfo?.name?.trim()) {
+      toast({
+        title: "Company name required",
+        description: "Please enter a company name before saving.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     setIsEditingCompany(false);
     toast({
       title: "Company information updated",
@@ -152,7 +161,14 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
   };
 
   const getCurrentCompanyInfo = () => {
-    return isEditingCompany && editedCompanyInfo ? editedCompanyInfo : companyInfo;
+    if (isEditingCompany && editedCompanyInfo) {
+      return editedCompanyInfo;
+    }
+    if (!isEditingCompany && editedCompanyInfo) {
+      // Use edited info even after saving
+      return editedCompanyInfo;
+    }
+    return companyInfo;
   };
 
   // Separate company data from actual email contacts
