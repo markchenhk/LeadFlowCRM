@@ -387,8 +387,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Handle contacts without company - create default company BEFORE parsing
-      const processedContacts = await Promise.all(
-        newContactsData.map(async (contact) => {
+      // Process sequentially to avoid race conditions with company creation
+      const processedContacts = [];
+      for (const contact of newContactsData) {
           if ((!contact.companyId || contact.companyId === null) && contact.companyName) {
             // Try to find existing company by name first
             const companies = await storage.getCompanies();
@@ -471,12 +472,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           // Remove companyName and domain fields from contact data before parsing
           const { companyName, companyDomain, companyUrl, ...contactWithoutCompanyName } = contact;
-          return {
+          processedContacts.push({
             ...contactWithoutCompanyName,
             companyId: contactWithoutCompanyName.companyId
-          };
-        })
-      );
+          });
+        }
       
       const parsed = processedContacts.map(contact => insertContactSchema.parse(contact));
       const contacts = await storage.createContacts(parsed);
