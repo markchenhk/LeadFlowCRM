@@ -234,156 +234,149 @@ export default function Contacts() {
             </CardContent>
           </Card>
         ) : viewMode === "cards" ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredContacts.map((contact: Contact & { company: Company }) => (
-              <Card 
-                key={contact.id} 
-                className="contact-card hover:shadow-md transition-all duration-200"
-                data-testid={`contact-card-${contact.id}`}
-              >
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
-                        <span className="text-primary-foreground font-medium text-sm">
-                          {getInitials(contact)}
-                        </span>
-                      </div>
-                      <div>
-                        <h4 className="font-medium" data-testid={`contact-name-${contact.id}`}>
-                          {contact.name || contact.email.split('@')[0]}
-                        </h4>
-                        {contact.title && (
-                          <p className="text-sm text-muted-foreground" data-testid={`contact-title-${contact.id}`}>
-                            {contact.title}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <Badge 
-                      variant={getStatusBadgeVariant(getContactStatus(contact))}
-                      className={getContactStatus(contact) === "email" ? "bg-green-100 text-green-800 border-green-300 dark:bg-green-900 dark:text-green-100" : ""}
-                    >
-                      {getContactStatus(contact)}
-                    </Badge>
+          <div className="space-y-6">
+            {/* Group contacts by company */}
+            {Object.entries(
+              filteredContacts.reduce((groups: Record<string, (Contact & { company: Company })[]>, contact) => {
+                const key = contact.company.domain || contact.company.name;
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(contact);
+                return groups;
+              }, {})
+            ).map(([companyKey, companyContacts]) => (
+              <div key={companyKey}>
+                {/* Company Header */}
+                <div className="flex items-center space-x-3 mb-3 p-3 bg-muted/30 rounded-lg">
+                  <Building className="text-muted-foreground" size={20} />
+                  <div>
+                    <h3 className="font-semibold text-lg">{companyContacts[0].company.name}</h3>
+                    <p className="text-sm text-muted-foreground">{companyKey} • {companyContacts.length} contact{companyContacts.length > 1 ? 's' : ''}</p>
                   </div>
-                  
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-center space-x-2 text-sm">
-                      <Mail className="text-muted-foreground" size={14} />
-                      <span className="truncate" data-testid={`contact-email-${contact.id}`}>
-                        {contact.email}
-                      </span>
-                    </div>
-                    
-                    <div className="flex items-center space-x-2 text-sm">
-                      <Building className="text-muted-foreground" size={14} />
-                      <span className="truncate" data-testid={`contact-company-${contact.id}`}>
-                        {contact.company.name}
-                      </span>
-                    </div>
-                    
-                    <div className="flex items-center space-x-2 text-sm">
-                      <Globe className="text-muted-foreground" size={14} />
-                      <span className="text-muted-foreground truncate">
-                        Domain: {contact.company.domain}
-                      </span>
-                    </div>
-                    
-                    {contact.phone && (
-                      <div className="flex items-center space-x-2 text-sm">
-                        <Phone className="text-muted-foreground" size={14} />
-                        <span data-testid={`contact-phone-${contact.id}`}>
-                          {contact.phone}
-                        </span>
-                      </div>
-                    )}
-                    
-                    {contact.source && getContactStatus(contact) === "discovered" && (
-                      <div className="flex items-center space-x-2 text-sm">
-                        <Globe className="text-muted-foreground" size={14} />
-                        <span className="text-muted-foreground truncate">
-                          Found on: {contact.source.split('/').pop() || contact.source}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                  
-                  <div className="flex space-x-2">
-                    <Select
-                      value={contact.status || "discovered"}
-                      onValueChange={(value) => 
-                        updateContactMutation.mutate({ 
-                          id: contact.id, 
-                          updates: { status: value } 
-                        })
-                      }
+                </div>
+                
+                {/* Company Contacts Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {companyContacts.map((contact: Contact & { company: Company }) => (
+                    <Card 
+                      key={contact.id} 
+                      className="contact-card hover:shadow-md transition-all duration-200"
+                      data-testid={`contact-card-${contact.id}`}
                     >
-                      <SelectTrigger className="flex-1" data-testid={`select-status-${contact.id}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="discovered">Discovered</SelectItem>
-                        <SelectItem value="contacted">Contacted</SelectItem>
-                        <SelectItem value="responded">Responded</SelectItem>
-                        <SelectItem value="qualified">Qualified</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    
-                    {/* Email Discovery Button */}
-                    {(!contact.email || contact.email === 'N/A' || contact.email.includes('@example.com') || contact.email.startsWith('contact-')) && (
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => {
-                          console.log('Calling findEmailMutation for contact:', contact.id, 'email:', contact.email);
-                          findEmailMutation.mutate(contact.id);
-                        }}
-                        disabled={findEmailMutation.isPending}
-                        title="Find email using Hunter.io"
-                        data-testid={`button-find-email-${contact.id}`}
-                      >
-                        {findEmailMutation.isPending ? (
-                          <Loader2 className="animate-spin" size={14} />
-                        ) : (
-                          <Target size={14} />
-                        )}
-                      </Button>
-                    )}
-                    
-                    {/* Email Verification Button */}
-                    {contact.email && contact.email !== 'N/A' && !contact.email.includes('@example.com') && !contact.email.startsWith('contact-') && contact.status !== 'verified' && contact.status !== 'invalid' && (
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => {
-                          console.log('Calling verifyEmailMutation for contact:', contact.id, 'email:', contact.email);
-                          verifyEmailMutation.mutate(contact.id);
-                        }}
-                        disabled={verifyEmailMutation.isPending}
-                        title="Verify email with Hunter.io"
-                        data-testid={`button-verify-email-${contact.id}`}
-                      >
-                        {verifyEmailMutation.isPending ? (
-                          <Loader2 className="animate-spin" size={14} />
-                        ) : (
-                          <CheckCircle size={14} />
-                        )}
-                      </Button>
-                    )}
-                    
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => deleteContactMutation.mutate(contact.id)}
-                      disabled={deleteContactMutation.isPending}
-                      data-testid={`button-delete-${contact.id}`}
-                    >
-                      <X size={14} />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                      <CardContent className="p-3">
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="flex items-center space-x-2 flex-1">
+                            <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
+                              <span className="text-primary-foreground font-medium text-xs">
+                                {getInitials(contact)}
+                              </span>
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <h4 className="font-medium text-sm truncate" data-testid={`contact-name-${contact.id}`}>
+                                {contact.name || contact.email.split('@')[0]}
+                              </h4>
+                              {contact.title && (
+                                <p className="text-xs text-muted-foreground truncate" data-testid={`contact-title-${contact.id}`}>
+                                  {contact.title}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <Badge 
+                            variant={getStatusBadgeVariant(getContactStatus(contact))}
+                            className={`text-xs px-1 py-0 ${getContactStatus(contact) === "email" ? "bg-green-100 text-green-800 border-green-300 dark:bg-green-900 dark:text-green-100" : ""}`}
+                          >
+                            {getContactStatus(contact)}
+                          </Badge>
+                        </div>
+                        
+                        <div className="space-y-1 mb-3">
+                          <div className="flex items-center space-x-1 text-xs">
+                            <Mail className="text-muted-foreground" size={12} />
+                            <span className="truncate" data-testid={`contact-email-${contact.id}`}>
+                              {contact.email}
+                            </span>
+                          </div>
+                          
+                          {contact.phone && (
+                            <div className="flex items-center space-x-1 text-xs">
+                              <Phone className="text-muted-foreground" size={12} />
+                              <span className="truncate" data-testid={`contact-phone-${contact.id}`}>
+                                {contact.phone}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        
+                        <div className="flex space-x-1">
+                          <Select
+                            value={contact.status || "discovered"}
+                            onValueChange={(value) => 
+                              updateContactMutation.mutate({ 
+                                id: contact.id, 
+                                updates: { status: value } 
+                              })
+                            }
+                          >
+                            <SelectTrigger className="h-6 text-xs flex-1" data-testid={`select-status-${contact.id}`}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="discovered">Discovered</SelectItem>
+                              <SelectItem value="contacted">Contacted</SelectItem>
+                              <SelectItem value="responded">Responded</SelectItem>
+                              <SelectItem value="qualified">Qualified</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          
+                          {/* Email Discovery Button */}
+                          {(!contact.email || contact.email === 'N/A' || contact.email.includes('@example.com') || contact.email.startsWith('contact-')) && (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              className="h-6 px-1"
+                              onClick={() => {
+                                console.log('Calling findEmailMutation for contact:', contact.id, 'email:', contact.email);
+                                findEmailMutation.mutate(contact.id);
+                              }}
+                              disabled={findEmailMutation.isPending}
+                              title="Find email using Hunter.io"
+                              data-testid={`button-find-email-${contact.id}`}
+                            >
+                              {findEmailMutation.isPending ? (
+                                <Loader2 className="animate-spin" size={12} />
+                              ) : (
+                                <Target size={12} />
+                              )}
+                            </Button>
+                          )}
+                          
+                          {/* Email Verification Button */}
+                          {contact.email && contact.email !== 'N/A' && !contact.email.includes('@example.com') && !contact.email.startsWith('contact-') && contact.status !== 'verified' && contact.status !== 'invalid' && (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              className="h-6 px-1"
+                              onClick={() => {
+                                console.log('Calling verifyEmailMutation for contact:', contact.id, 'email:', contact.email);
+                                verifyEmailMutation.mutate(contact.id);
+                              }}
+                              disabled={verifyEmailMutation.isPending}
+                              title="Verify email with Hunter.io"
+                              data-testid={`button-verify-email-${contact.id}`}
+                            >
+                              {verifyEmailMutation.isPending ? (
+                                <Loader2 className="animate-spin" size={12} />
+                              ) : (
+                                <CheckCircle size={12} />
+                              )}
+                            </Button>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         ) : (
