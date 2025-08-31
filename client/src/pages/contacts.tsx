@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink } from "lucide-react";
+import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink, Target, CheckCircle, XCircle, Loader2 } from "lucide-react";
 import type { Contact, Company } from "@shared/schema";
 
 export default function Contacts() {
@@ -72,6 +72,56 @@ export default function Contacts() {
       toast({
         title: "Error",
         description: "Failed to delete contact.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const findEmailMutation = useMutation({
+    mutationFn: async (contactId: string) => {
+      const response = await apiRequest("POST", `/api/contacts/${contactId}/find-email`);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      if (data.hunterData.email) {
+        toast({
+          title: "Email Found!",
+          description: `Found email: ${data.hunterData.email} (Score: ${data.hunterData.score}%)`,
+        });
+      } else {
+        toast({
+          title: "No Email Found",
+          description: data.hunterData.message || "Could not find an email for this contact.",
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Email Discovery Failed",
+        description: error.message || "Failed to find email address.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const verifyEmailMutation = useMutation({
+    mutationFn: async (contactId: string) => {
+      const response = await apiRequest("POST", `/api/contacts/${contactId}/verify-email`);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      toast({
+        title: "Email Verified",
+        description: `Verification status: ${data.verification.status}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Verification Failed",
+        description: error.message || "Failed to verify email address.",
         variant: "destructive",
       });
     },
@@ -260,6 +310,42 @@ export default function Contacts() {
                       </SelectContent>
                     </Select>
                     
+                    {/* Email Discovery Button */}
+                    {(!contact.email || contact.email === 'N/A') && (
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => findEmailMutation.mutate(contact.id)}
+                        disabled={findEmailMutation.isPending}
+                        title="Find email using Hunter.io"
+                        data-testid={`button-find-email-${contact.id}`}
+                      >
+                        {findEmailMutation.isPending ? (
+                          <Loader2 className="animate-spin" size={14} />
+                        ) : (
+                          <Target size={14} />
+                        )}
+                      </Button>
+                    )}
+                    
+                    {/* Email Verification Button */}
+                    {contact.email && contact.email !== 'N/A' && contact.status !== 'verified' && contact.status !== 'invalid' && (
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => verifyEmailMutation.mutate(contact.id)}
+                        disabled={verifyEmailMutation.isPending}
+                        title="Verify email with Hunter.io"
+                        data-testid={`button-verify-email-${contact.id}`}
+                      >
+                        {verifyEmailMutation.isPending ? (
+                          <Loader2 className="animate-spin" size={14} />
+                        ) : (
+                          <CheckCircle size={14} />
+                        )}
+                      </Button>
+                    )}
+                    
                     <Button 
                       variant="outline" 
                       size="sm"
@@ -382,16 +468,56 @@ export default function Contacts() {
                       </Select>
                     </TableCell>
                     <TableCell>
-                      <Button 
-                        variant="ghost" 
-                        size="sm"
-                        onClick={() => deleteContactMutation.mutate(contact.id)}
-                        disabled={deleteContactMutation.isPending}
-                        data-testid={`table-button-delete-${contact.id}`}
-                        className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
-                      >
-                        <X size={16} />
-                      </Button>
+                      <div className="flex space-x-1">
+                        {/* Email Discovery Button */}
+                        {(!contact.email || contact.email === 'N/A') && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => findEmailMutation.mutate(contact.id)}
+                            disabled={findEmailMutation.isPending}
+                            title="Find email using Hunter.io"
+                            data-testid={`table-button-find-email-${contact.id}`}
+                            className="h-8 w-8 p-0 text-muted-foreground hover:text-primary"
+                          >
+                            {findEmailMutation.isPending ? (
+                              <Loader2 className="animate-spin" size={14} />
+                            ) : (
+                              <Target size={14} />
+                            )}
+                          </Button>
+                        )}
+                        
+                        {/* Email Verification Button */}
+                        {contact.email && contact.email !== 'N/A' && contact.status !== 'verified' && contact.status !== 'invalid' && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => verifyEmailMutation.mutate(contact.id)}
+                            disabled={verifyEmailMutation.isPending}
+                            title="Verify email with Hunter.io"
+                            data-testid={`table-button-verify-email-${contact.id}`}
+                            className="h-8 w-8 p-0 text-muted-foreground hover:text-green-600"
+                          >
+                            {verifyEmailMutation.isPending ? (
+                              <Loader2 className="animate-spin" size={14} />
+                            ) : (
+                              <CheckCircle size={14} />
+                            )}
+                          </Button>
+                        )}
+                        
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => deleteContactMutation.mutate(contact.id)}
+                          disabled={deleteContactMutation.isPending}
+                          data-testid={`table-button-delete-${contact.id}`}
+                          className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                        >
+                          <X size={16} />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

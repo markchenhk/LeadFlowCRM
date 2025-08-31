@@ -15,6 +15,7 @@ import { insertCompanySchema, insertContactSchema, insertCrawlSessionSchema, ins
 import { spawn } from "child_process";
 import path from "path";
 import { EmailDiscoveryManager } from "./services/email-discovery";
+import { createHunterService } from "./services/hunter";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Add cookie parser middleware
@@ -414,6 +415,117 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch crawl results" });
+    }
+  });
+
+  // Email finder routes using Hunter.io
+  app.post("/api/contacts/:id/find-email", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const contactId = req.params.id;
+      const contact = await storage.getContact(contactId);
+      
+      if (!contact) {
+        return res.status(404).json({ message: "Contact not found" });
+      }
+
+      // Get company information for domain
+      const company = await storage.getCompany(contact.companyId);
+      if (!company) {
+        return res.status(400).json({ message: "Company not found for contact" });
+      }
+
+      const hunterService = await createHunterService();
+      if (!hunterService) {
+        return res.status(503).json({ message: "Hunter.io service not available. Please configure API key in settings." });
+      }
+
+      // Extract domain from company website
+      const domain = company.domain || company.website?.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+      if (!domain) {
+        return res.status(400).json({ message: "No domain found for company" });
+      }
+
+      // Use Hunter.io to find email
+      const result = await hunterService.findEmail({
+        domain,
+        firstName: contact.name.split(' ')[0],
+        lastName: contact.name.split(' ').slice(1).join(' ') || '',
+        company: company.name
+      });
+
+      // Update contact with found email if available
+      if (result.data.email) {
+        const updatedContact = await storage.updateContact(contactId, {
+          email: result.data.email,
+          status: 'discovered'
+        });
+        
+        res.json({
+          contact: updatedContact,
+          hunterData: {
+            email: result.data.email,
+            score: result.data.score,
+            sources: result.data.sources,
+            verification: result.data.verification
+          }
+        });
+      } else {
+        res.json({
+          contact,
+          hunterData: {
+            email: null,
+            score: 0,
+            message: "No email found for this contact"
+          }
+        });
+      }
+    } catch (error: any) {
+      console.error('Error finding email:', error);
+      res.status(500).json({ 
+        message: "Failed to find email", 
+        error: error.message 
+      });
+    }
+  });
+
+  app.post("/api/contacts/:id/verify-email", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const contactId = req.params.id;
+      const contact = await storage.getContact(contactId);
+      
+      if (!contact || !contact.email) {
+        return res.status(400).json({ message: "Contact not found or has no email" });
+      }
+
+      const hunterService = await createHunterService();
+      if (!hunterService) {
+        return res.status(503).json({ message: "Hunter.io service not available" });
+      }
+
+      const verification = await hunterService.verifyEmail(contact.email);
+      
+      // Update contact status based on verification
+      let newStatus = contact.status;
+      if (verification.data.status === 'valid') {
+        newStatus = 'verified';
+      } else if (verification.data.status === 'invalid') {
+        newStatus = 'invalid';
+      }
+
+      const updatedContact = await storage.updateContact(contactId, {
+        status: newStatus
+      });
+
+      res.json({
+        contact: updatedContact,
+        verification: verification.data
+      });
+    } catch (error: any) {
+      console.error('Error verifying email:', error);
+      res.status(500).json({ 
+        message: "Failed to verify email", 
+        error: error.message 
+      });
     }
   });
 
