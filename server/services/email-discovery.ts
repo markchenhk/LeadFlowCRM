@@ -350,6 +350,101 @@ export class HunterService extends EmailDiscoveryService {
   }
 }
 
+export class AnyMailFinderService extends EmailDiscoveryService {
+  getServiceInfo() {
+    return {
+      name: "AnyMailFinder",
+      description: "Find all emails from company domains with high accuracy",
+      website: "https://anymailfinder.com",
+      features: [
+        "Company domain email discovery",
+        "Individual email finding",
+        "Email verification",
+        "Bulk email search"
+      ]
+    };
+  }
+
+  async validateApiKey(): Promise<boolean> {
+    try {
+      if (!this.settings.apiKey) {
+        return false;
+      }
+      
+      // Test with a simple domain search
+      const response = await fetch(`${this.settings.baseUrl}/search/company?domain=example.com&api_key=${this.settings.apiKey}`);
+      return response.ok;
+    } catch (error) {
+      console.error('AnyMailFinder API key validation failed:', error);
+      return false;
+    }
+  }
+
+  async discoverEmails(domain: string): Promise<EmailDiscoveryResult> {
+    try {
+      const url = new URL(`${this.settings.baseUrl}/search/company`);
+      url.searchParams.set('domain', domain);
+      url.searchParams.set('api_key', this.settings.apiKey!);
+
+      const response = await fetch(url.toString());
+      
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(`AnyMailFinder API Error: ${error.message || response.statusText}`);
+      }
+
+      const data = await response.json();
+      
+      if (!data.success) {
+        throw new Error(data.message || 'AnyMailFinder search failed');
+      }
+
+      const contacts: EmailContact[] = (data.emails || []).map((emailData: any) => ({
+        email: emailData.email,
+        name: emailData.name || emailData.firstName && emailData.lastName ? 
+          `${emailData.firstName} ${emailData.lastName}` : 
+          emailData.email.split('@')[0],
+        title: emailData.position || emailData.title,
+        department: emailData.department,
+        confidence: emailData.confidence || 80,
+        source: `AnyMailFinder - ${domain}`,
+        companyDomain: domain
+      }));
+
+      return {
+        contacts,
+        requestsUsed: 1,
+        source: 'anymailfinder',
+        success: true
+      };
+    } catch (error) {
+      console.error('AnyMailFinder discovery error:', error);
+      return {
+        contacts: [],
+        requestsUsed: 1,
+        source: 'anymailfinder',
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  async discoverEmailsWithFilters(filters: any): Promise<EmailDiscoveryResult> {
+    // AnyMailFinder doesn't support advanced filters, so we'll use domain search
+    if (filters.domain) {
+      return this.discoverEmails(filters.domain);
+    }
+    
+    return {
+      contacts: [],
+      requestsUsed: 0,
+      source: 'anymailfinder',
+      success: false,
+      error: 'Domain is required for AnyMailFinder'
+    };
+  }
+}
+
 export class EmailDiscoveryManager {
   private services: Map<string, EmailDiscoveryService> = new Map();
 
@@ -379,6 +474,9 @@ export class EmailDiscoveryManager {
           break;
         case 'hunter':
           service = new HunterService(setting);
+          break;
+        case 'anymailfinder':
+          service = new AnyMailFinderService(setting);
           break;
         default:
           console.warn(`Unknown service: ${setting.serviceName}`);
@@ -411,7 +509,8 @@ export class EmailDiscoveryManager {
   }> {
     return [
       new PubrioService({} as ApiServiceSettings).getServiceInfo(),
-      new HunterService({} as ApiServiceSettings).getServiceInfo()
+      new HunterService({} as ApiServiceSettings).getServiceInfo(),
+      new AnyMailFinderService({} as ApiServiceSettings).getServiceInfo()
     ];
   }
 }

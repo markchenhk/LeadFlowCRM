@@ -68,6 +68,21 @@ const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo; cate
         "Deliverability checking"
       ]
     }
+  },
+  anymailfinder: {
+    baseUrl: "https://api.anymailfinder.com/v5.0",
+    category: "email",
+    info: {
+      name: "AnyMailFinder",
+      description: "Find all emails from company domains with high accuracy",
+      website: "https://anymailfinder.com",
+      features: [
+        "Company domain email discovery",
+        "Individual email finding", 
+        "Email verification",
+        "Bulk email search"
+      ]
+    }
   }
   // Future services can be easily added here:
   // apollo: {
