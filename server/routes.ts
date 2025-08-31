@@ -242,11 +242,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updatedContacts = [];
       for (const { existing, update } of contactsToUpdate) {
         if (existing.company) {
-          const updatedCompany = await storage.updateCompany(existing.company.id, {
-            domain: update.companyDomain,
-            website: update.companyUrl || `https://${update.companyDomain}`,
-          });
-          updatedContacts.push({ ...existing, company: updatedCompany });
+          // Check if another company already has this domain
+          const companies = await storage.getCompanies();
+          const existingCompanyWithDomain = companies.find(c => 
+            c.domain === update.companyDomain && c.id !== existing.company.id
+          );
+          
+          if (existingCompanyWithDomain) {
+            // If another company already has this domain, merge contacts to that company
+            await storage.updateContact(existing.id, {
+              companyId: existingCompanyWithDomain.id
+            });
+            updatedContacts.push({ ...existing, company: existingCompanyWithDomain });
+          } else {
+            // Safe to update the domain
+            const updatedCompany = await storage.updateCompany(existing.company.id, {
+              domain: update.companyDomain,
+              website: update.companyUrl || `https://${update.companyDomain}`,
+            });
+            updatedContacts.push({ ...existing, company: updatedCompany });
+          }
         }
       }
       
