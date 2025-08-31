@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, ArrowRight, Search, Users, Building, Target, BarChart3, Zap, Shield, Globe } from "lucide-react";
+import { Check, ArrowRight, Search, Users, Building, Target, BarChart3, Zap, Shield, Globe, Brain, Sparkles, TrendingUp } from "lucide-react";
 
 interface LandingPageProps {
   onGetStarted: () => void;
@@ -10,34 +10,34 @@ interface LandingPageProps {
 export default function LandingPage({ onGetStarted }: LandingPageProps) {
   const features = [
     {
-      icon: Search,
-      title: "Smart Lead Discovery",
-      description: "Find and discover new leads using advanced crawling technology powered by Pubrio and Hunter.io"
+      icon: Brain,
+      title: "AI-Powered Lead Discovery",
+      description: "Revolutionary AI algorithms analyze millions of data points to identify your perfect prospects automatically"
     },
     {
       icon: Target,
-      title: "Email Intelligence",
-      description: "Discover verified email addresses with confidence scores and domain fallback capabilities"
+      title: "Precision Email Intelligence",
+      description: "99.7% accurate email discovery with AI verification. Find decision-makers' emails in seconds, not hours"
     },
     {
-      icon: Users,
-      title: "Contact Management",
-      description: "Organize and manage your discovered contacts with company grouping and status tracking"
+      icon: Sparkles,
+      title: "Smart Contact Enrichment",
+      description: "AI automatically enriches profiles with job titles, company data, and buying signals for targeted outreach"
     },
     {
-      icon: Building,
-      title: "Company Insights",
-      description: "Build comprehensive company profiles with website analysis and contact discovery"
-    },
-    {
-      icon: BarChart3,
-      title: "Analytics & Reporting",
-      description: "Track your lead generation performance and contact discovery success rates"
+      icon: TrendingUp,
+      title: "Predictive Lead Scoring",
+      description: "Machine learning identifies high-converting prospects and prioritizes your outreach for maximum ROI"
     },
     {
       icon: Zap,
-      title: "Automated Workflows",
-      description: "Streamline your lead generation process with intelligent automation and bulk operations"
+      title: "Automated AI Workflows",
+      description: "Set-and-forget automation that discovers, verifies, and organizes leads 24/7 while you focus on closing deals"
+    },
+    {
+      icon: BarChart3,
+      title: "Real-Time Intelligence",
+      description: "Live data insights and performance analytics powered by AI to optimize your lead generation strategy"
     }
   ];
 
@@ -131,17 +131,17 @@ export default function LandingPage({ onGetStarted }: LandingPageProps) {
         <div className="max-w-7xl mx-auto text-center">
           <div className="max-w-4xl mx-auto">
             <Badge variant="secondary" className="mb-6" data-testid="hero-badge">
-              <Zap className="w-3 h-3 mr-1" />
-              Now with Hunter.io Integration
+              <Brain className="w-3 h-3 mr-1" />
+              #1 AI-Powered Lead Generation Platform
             </Badge>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight mb-6" data-testid="hero-title">
-              Discover <span className="text-primary">B2B Leads</span> with
+              Generate <span className="text-primary">10x More Leads</span> with
               <br />
-              Intelligent Automation
+              AI That Never Sleeps
             </h1>
             <p className="text-xl text-muted-foreground mb-8 max-w-3xl mx-auto" data-testid="hero-description">
-              Transform your lead generation with our powerful platform that combines website crawling, 
-              email discovery, and contact management to fuel your sales pipeline.
+              Stop wasting time on manual prospecting. Our AI finds, verifies, and delivers your ideal B2B prospects 
+              automatically - giving you 500% more qualified leads in half the time.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12">
               <Button 
@@ -180,10 +180,11 @@ export default function LandingPage({ onGetStarted }: LandingPageProps) {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold mb-4" data-testid="features-title">
-              Everything you need to scale your B2B outreach
+              Why Top Sales Teams Choose Atomleads AI
             </h2>
             <p className="text-xl text-muted-foreground max-w-3xl mx-auto" data-testid="features-description">
-              From lead discovery to email verification, our platform provides all the tools you need to build and manage your sales pipeline effectively.
+              Our revolutionary AI technology doesn't just find leads - it finds the RIGHT leads. 
+              <span className="font-semibold text-foreground"> Stop competing on price and start dominating your market.</span>
             </p>
           </div>
           
@@ -268,31 +269,34 @@ export default function LandingPage({ onGetStarted }: LandingPageProps) {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold mb-4" data-testid="trust-title">
-              Trusted by sales teams worldwide
+              The Numbers Don't Lie
             </h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              While your competitors struggle with outdated methods, <span className="font-semibold text-foreground">our AI is generating results.</span>
+            </p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
             <div className="space-y-2" data-testid="trust-stat-1">
               <div className="flex items-center justify-center">
-                <Shield className="h-8 w-8 text-primary mr-2" />
-                <span className="text-3xl font-bold">99.9%</span>
+                <TrendingUp className="h-8 w-8 text-primary mr-2" />
+                <span className="text-3xl font-bold">500%</span>
               </div>
-              <p className="text-muted-foreground">Data Accuracy</p>
+              <p className="text-muted-foreground">Average Lead Increase</p>
             </div>
             <div className="space-y-2" data-testid="trust-stat-2">
               <div className="flex items-center justify-center">
-                <Globe className="h-8 w-8 text-primary mr-2" />
-                <span className="text-3xl font-bold">50M+</span>
+                <Zap className="h-8 w-8 text-primary mr-2" />
+                <span className="text-3xl font-bold">10x</span>
               </div>
-              <p className="text-muted-foreground">Verified Contacts</p>
+              <p className="text-muted-foreground">Faster Than Manual</p>
             </div>
             <div className="space-y-2" data-testid="trust-stat-3">
               <div className="flex items-center justify-center">
-                <Users className="h-8 w-8 text-primary mr-2" />
-                <span className="text-3xl font-bold">10K+</span>
+                <Brain className="h-8 w-8 text-primary mr-2" />
+                <span className="text-3xl font-bold">97%</span>
               </div>
-              <p className="text-muted-foreground">Happy Customers</p>
+              <p className="text-muted-foreground">AI Accuracy Rate</p>
             </div>
           </div>
         </div>
@@ -302,10 +306,11 @@ export default function LandingPage({ onGetStarted }: LandingPageProps) {
       <section className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-bold mb-6" data-testid="cta-title">
-            Ready to supercharge your lead generation?
+            Don't Let Your Competition Get Ahead
           </h2>
           <p className="text-xl text-muted-foreground mb-8" data-testid="cta-description">
-            Join thousands of sales professionals who trust Atomleads to fuel their pipeline.
+            Every day you wait is another day your competitors are using AI to steal your prospects. 
+            <span className="font-semibold text-foreground">Start your 14-day free trial now</span> and see why industry leaders choose Atomleads.
           </p>
           <Button 
             onClick={onGetStarted} 

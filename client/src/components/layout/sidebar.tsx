@@ -33,15 +33,17 @@ export default function Sidebar({ user, onLogout }: SidebarProps) {
   return (
     <aside className="w-64 bg-card border-r border-border flex flex-col">
       <div className="p-6 border-b border-border bg-card relative z-10">
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-            <Search className="text-primary-foreground" size={16} />
+        <Link href="/">
+          <div className="flex items-center space-x-3 cursor-pointer hover:opacity-80 transition-opacity" data-testid="logo-home-link">
+            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+              <Search className="text-primary-foreground" size={16} />
+            </div>
+            <div>
+              <h1 className="font-bold text-lg text-foreground">Atomleads</h1>
+              <p className="text-xs text-muted-foreground">B2B Lead Discovery Platform</p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-bold text-lg text-foreground">Atomleads</h1>
-            <p className="text-xs text-muted-foreground">B2B Lead Discovery Platform</p>
-          </div>
-        </div>
+        </Link>
       </div>
       
       <nav className="flex-1 p-4 overflow-hidden">
