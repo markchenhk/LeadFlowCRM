@@ -1408,7 +1408,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User Management routes (Admin only)
   app.get("/api/users", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
     try {
-      const users = await storage.getAllUsers();
+      const users = await storage.getUsersWithSubscriptionInfo();
       res.json(users);
     } catch (error) {
       console.error('Error fetching users:', error);
@@ -1467,6 +1467,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error deleting user:', error);
       res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
+  // Enhanced user management endpoints
+  app.post("/api/users/:id/reset-password", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const { newPassword } = req.body;
+      
+      if (!newPassword || newPassword.length < 6) {
+        return res.status(400).json({ message: "Password must be at least 6 characters long" });
+      }
+      
+      await storage.resetUserPassword(id, newPassword);
+      res.json({ message: "Password reset successfully" });
+    } catch (error) {
+      console.error('Error resetting password:', error);
+      res.status(500).json({ message: "Failed to reset password" });
+    }
+  });
+
+  app.patch("/api/users/:id/status", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const { isActive } = req.body;
+      
+      // Prevent admin from deactivating themselves
+      if (req.user?.id === id && !isActive) {
+        return res.status(400).json({ message: "Cannot deactivate your own account" });
+      }
+      
+      const updatedUser = await storage.updateUserStatus(id, isActive);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error('Error updating user status:', error);
+      res.status(500).json({ message: "Failed to update user status" });
+    }
+  });
+
+  app.get("/api/users/:id/activity", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const stats = await storage.getUserActivityStats(id);
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching user activity:', error);
+      res.status(500).json({ message: "Failed to fetch user activity" });
     }
   });
 

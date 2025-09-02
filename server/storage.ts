@@ -91,6 +91,12 @@ export interface IStorage {
   updateSubscriptionPlan(id: string, updates: Partial<SubscriptionPlan>): Promise<SubscriptionPlan>;
   deleteSubscriptionPlan(id: string): Promise<void>;
   getSubscriptionPlanById(id: string): Promise<SubscriptionPlan | undefined>;
+  
+  // Enhanced user management methods
+  getUsersWithSubscriptionInfo(): Promise<(User & { subscriptionPlan?: SubscriptionPlan; creditBalance: number })[]>;
+  resetUserPassword(userId: string, newPassword: string): Promise<void>;
+  updateUserStatus(userId: string, isActive: boolean): Promise<User>;
+  getUserActivityStats(userId: string): Promise<{ lastLogin?: Date; totalLogins: number; creditsUsed: number }>;
 
   // Analytics methods
   getStats(): Promise<{
@@ -750,6 +756,73 @@ export class DatabaseStorage implements IStorage {
   async getSubscriptionPlanById(id: string): Promise<SubscriptionPlan | undefined> {
     const [plan] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.id, id));
     return plan || undefined;
+  }
+
+  // Enhanced user management methods
+  async getUsersWithSubscriptionInfo(): Promise<(User & { subscriptionPlan?: SubscriptionPlan; creditBalance: number })[]> {
+    const usersWithInfo = await db
+      .select({
+        user: users,
+        subscriptionPlan: subscriptionPlans,
+      })
+      .from(users)
+      .leftJoin(subscriptionPlans, eq(users.subscriptionPlan, subscriptionPlans.name))
+      .orderBy(desc(users.createdAt));
+
+    const result = [];
+    for (const row of usersWithInfo) {
+      const creditBalance = await this.getUserCredits(row.user.id);
+      result.push({
+        ...row.user,
+        subscriptionPlan: row.subscriptionPlan || undefined,
+        creditBalance,
+      });
+    }
+    return result;
+  }
+
+  async resetUserPassword(userId: string, newPassword: string): Promise<void> {
+    const bcrypt = await import('bcrypt');
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    
+    await db
+      .update(users)
+      .set({ 
+        password: hashedPassword,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserStatus(userId: string, isActive: boolean): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ 
+        isActive,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return updatedUser;
+  }
+
+  async getUserActivityStats(userId: string): Promise<{ lastLogin?: Date; totalLogins: number; creditsUsed: number }> {
+    // Get user's last login
+    const [user] = await db.select({ lastLogin: users.lastLogin }).from(users).where(eq(users.id, userId));
+    
+    // Get total credits used from credit usage table
+    const creditsUsedResult = await db
+      .select({ total: sql`SUM(${creditUsage.creditsUsed})` })
+      .from(creditUsage)
+      .where(eq(creditUsage.userId, userId));
+    
+    const totalCreditsUsed = Number(creditsUsedResult[0]?.total || 0);
+    
+    return {
+      lastLogin: user?.lastLogin || undefined,
+      totalLogins: 0, // Would need a login tracking table for accurate count
+      creditsUsed: totalCreditsUsed,
+    };
   }
 }
 
