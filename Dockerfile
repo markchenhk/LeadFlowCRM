@@ -34,7 +34,7 @@ FROM base AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
-ENV PORT=5000
+ENV PORT=6000
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
@@ -58,8 +58,8 @@ COPY --from=builder /app/client/dist ./client/dist
 
 USER nextjs
 
-EXPOSE 5000
+EXPOSE 6000
 
-ENV PORT=5000
+ENV PORT=6000
 
 CMD ["node", "dist/index.js"]

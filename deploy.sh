@@ -89,7 +89,7 @@ else
 fi
 
 # Check application
-if curl -f http://localhost:5000/api/health > /dev/null 2>&1; then
+if curl -f http://localhost:6000/api/health > /dev/null 2>&1; then
     echo "✅ Application is healthy"
 else
     echo "❌ Application health check failed"
@@ -105,7 +105,7 @@ docker-compose ps
 
 echo ""
 echo "🌐 Access your application:"
-echo "   - Application: http://localhost:5000"
+echo "   - Application: http://localhost:6000"
 echo "   - Database: localhost:5432"
 
 echo ""
