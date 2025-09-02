@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { User, Settings, Shield, CreditCard, BarChart3, Users, Trash2 } from "lucide-react";
+import { User, Settings, Shield, CreditCard, BarChart3, Trash2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -104,6 +104,26 @@ export default function AccountPage() {
     },
   });
 
+  // Change password mutation
+  const changePassword = useMutation({
+    mutationFn: async (passwordData: { currentPassword: string; newPassword: string; confirmPassword: string }) => {
+      return await apiRequest("PUT", "/api/account/password", passwordData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Password changed",
+        description: "Your password has been changed successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to change password",
+        variant: "destructive",
+      });
+    },
+  });
+
   if (isLoading || !user) {
     return (
       <div className="container mx-auto p-6">
@@ -140,6 +160,46 @@ export default function AccountPage() {
       theme: formData.get("theme") as string,
     };
     updatePreferences.mutate(updates);
+  };
+
+  const handlePasswordSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const currentPassword = formData.get("currentPassword") as string;
+    const newPassword = formData.get("newPassword") as string;
+    const confirmPassword = formData.get("confirmPassword") as string;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      toast({
+        title: "Error",
+        description: "Please fill in all password fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      toast({
+        title: "Error",
+        description: "New passwords do not match",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      toast({
+        title: "Error",
+        description: "Password must be at least 8 characters long",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    changePassword.mutate({ currentPassword, newPassword, confirmPassword });
+    
+    // Reset form
+    e.currentTarget.reset();
   };
 
   return (
@@ -197,17 +257,6 @@ export default function AccountPage() {
                 >
                   <BarChart3 className="mr-2 h-4 w-4" />
                   Credit usage
-                </Button>
-              </Link>
-              
-              <Link href="/account?tab=team">
-                <Button
-                  variant={activeTab === 'team' ? 'secondary' : 'ghost'}
-                  className="w-full justify-start"
-                  data-testid="nav-team"
-                >
-                  <Users className="mr-2 h-4 w-4" />
-                  Team
                 </Button>
               </Link>
               
@@ -351,13 +400,14 @@ export default function AccountPage() {
                 <div className="space-y-6">
                   <div>
                     <h3 className="text-lg font-medium mb-4">Change Password</h3>
-                    <div className="space-y-4">
+                    <form onSubmit={handlePasswordSubmit} className="space-y-4">
                       <div className="space-y-2">
                         <Label htmlFor="currentPassword">Current Password</Label>
                         <Input
                           id="currentPassword"
                           name="currentPassword"
                           type="password"
+                          required
                           data-testid="input-currentPassword"
                         />
                       </div>
@@ -367,8 +417,13 @@ export default function AccountPage() {
                           id="newPassword"
                           name="newPassword"
                           type="password"
+                          required
+                          minLength={8}
                           data-testid="input-newPassword"
                         />
+                        <p className="text-sm text-muted-foreground">
+                          Password must be at least 8 characters long
+                        </p>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="confirmPassword">Confirm New Password</Label>
@@ -376,11 +431,19 @@ export default function AccountPage() {
                           id="confirmPassword"
                           name="confirmPassword"
                           type="password"
+                          required
+                          minLength={8}
                           data-testid="input-confirmPassword"
                         />
                       </div>
-                      <Button data-testid="button-change-password">Change Password</Button>
-                    </div>
+                      <Button 
+                        type="submit" 
+                        disabled={changePassword.isPending}
+                        data-testid="button-change-password"
+                      >
+                        {changePassword.isPending ? "Changing Password..." : "Change Password"}
+                      </Button>
+                    </form>
                   </div>
 
                   <Separator />
@@ -459,25 +522,6 @@ export default function AccountPage() {
             </Card>
           )}
 
-          {activeTab === 'team' && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Team Management</CardTitle>
-                <CardDescription>
-                  Manage team members and their permissions.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8">
-                  <Users className="mx-auto h-12 w-12 text-muted-foreground" />
-                  <h3 className="mt-4 text-lg font-semibold">Team feature coming soon</h3>
-                  <p className="text-muted-foreground">
-                    Invite team members and manage their access to your workspace.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          )}
 
           {activeTab === 'delete' && (
             <Card className="border-destructive">

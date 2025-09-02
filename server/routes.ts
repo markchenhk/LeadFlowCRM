@@ -1207,6 +1207,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/account/password", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { currentPassword, newPassword, confirmPassword } = req.body;
+      
+      if (!currentPassword || !newPassword || !confirmPassword) {
+        return res.status(400).json({ message: "All password fields are required" });
+      }
+      
+      if (newPassword !== confirmPassword) {
+        return res.status(400).json({ message: "New passwords do not match" });
+      }
+      
+      if (newPassword.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters long" });
+      }
+      
+      // Get current user to verify current password
+      const user = await storage.getUser(req.user!.id);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Verify current password
+      const bcrypt = require('bcrypt');
+      const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
+      if (!isCurrentPasswordValid) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+      
+      // Hash new password
+      const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+      
+      // Update password
+      await storage.updateUser(req.user!.id, { password: hashedNewPassword });
+      
+      res.json({ message: "Password changed successfully" });
+    } catch (error) {
+      console.error('Error changing password:', error);
+      res.status(500).json({ message: "Failed to change password" });
+    }
+  });
+
   app.get("/api/account/credits", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const credits = await storage.getUserCredits(req.user!.id);
@@ -1309,6 +1351,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error updating user preferences:', error);
       res.status(500).json({ message: "Failed to update preferences" });
+    }
+  });
+
+  app.put("/api/account/billing-settings", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { autoRefill, creditThreshold } = req.body;
+      const updatedUser = await storage.updateUser(req.user!.id, {
+        autoRefill: autoRefill,
+        creditThreshold: creditThreshold
+      });
+      const { password, ...userProfile } = updatedUser;
+      res.json(userProfile);
+    } catch (error) {
+      console.error('Error updating billing settings:', error);
+      res.status(500).json({ message: "Failed to update billing settings" });
+    }
+  });
+
+  app.post("/api/account/subscription/update", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { planName, billingCycle } = req.body;
+      
+      // In a real implementation, this would integrate with Stripe
+      // For now, just update the user's subscription plan
+      const updatedUser = await storage.updateUser(req.user!.id, {
+        subscriptionPlan: planName,
+        billingCycle: billingCycle,
+        subscriptionStatus: 'active'
+      });
+
+      const { password, ...userProfile } = updatedUser;
+      res.json(userProfile);
+    } catch (error) {
+      console.error('Error updating subscription:', error);
+      res.status(500).json({ message: "Failed to update subscription" });
+    }
+  });
+
+  app.post("/api/account/subscription/cancel", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      // In a real implementation, this would cancel the Stripe subscription
+      // For now, just update the user's subscription status
+      const updatedUser = await storage.updateUser(req.user!.id, {
+        subscriptionStatus: 'cancelled'
+      });
+
+      const { password, ...userProfile } = updatedUser;
+      res.json(userProfile);
+    } catch (error) {
+      console.error('Error cancelling subscription:', error);
+      res.status(500).json({ message: "Failed to cancel subscription" });
     }
   });
 
