@@ -1470,6 +1470,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin routes for subscription plan management
+  app.post("/api/admin/subscription-plans", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const planData = req.body;
+      const plan = await storage.createSubscriptionPlan(planData);
+      res.status(201).json(plan);
+    } catch (error) {
+      console.error('Error creating subscription plan:', error);
+      res.status(400).json({ message: "Failed to create subscription plan" });
+    }
+  });
+
+  app.get("/api/admin/subscription-plans/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const plan = await storage.getSubscriptionPlanById(id);
+      if (!plan) {
+        return res.status(404).json({ message: "Subscription plan not found" });
+      }
+      res.json(plan);
+    } catch (error) {
+      console.error('Error fetching subscription plan:', error);
+      res.status(500).json({ message: "Failed to fetch subscription plan" });
+    }
+  });
+
+  app.put("/api/admin/subscription-plans/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const plan = await storage.updateSubscriptionPlan(id, updates);
+      res.json(plan);
+    } catch (error) {
+      console.error('Error updating subscription plan:', error);
+      res.status(400).json({ message: "Failed to update subscription plan" });
+    }
+  });
+
+  app.delete("/api/admin/subscription-plans/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteSubscriptionPlan(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error('Error deleting subscription plan:', error);
+      res.status(500).json({ message: "Failed to delete subscription plan" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

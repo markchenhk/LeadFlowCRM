@@ -86,6 +86,12 @@ export interface IStorage {
   getUserPreferences(userId: string): Promise<UserPreferences | undefined>;
   createOrUpdateUserPreferences(userId: string, preferences: Partial<InsertUserPreferences>): Promise<UserPreferences>;
 
+  // Admin methods for subscription plan management
+  createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan>;
+  updateSubscriptionPlan(id: string, updates: Partial<SubscriptionPlan>): Promise<SubscriptionPlan>;
+  deleteSubscriptionPlan(id: string): Promise<void>;
+  getSubscriptionPlanById(id: string): Promise<SubscriptionPlan | undefined>;
+
   // Analytics methods
   getStats(): Promise<{
     totalContacts: number;
@@ -641,7 +647,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async recordUsage(userId: string, actionType: string, creditsUsed: number, description: string, companyId?: string, contactId?: string): Promise<void> {
-    await db.insert(usageTracking).values({
+    await db.insert(creditUsage).values({
       userId,
       actionType,
       creditsUsed,
@@ -651,22 +657,22 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  async getCreditUsage(userId: string, limit: number = 50): Promise<UsageTracking[]> {
+  async getCreditUsage(userId: string, limit: number = 50): Promise<CreditUsage[]> {
     const usage = await db
       .select({
-        usageTracking,
+        creditUsage,
         company: companies,
         contact: contacts,
       })
-      .from(usageTracking)
-      .leftJoin(companies, eq(usageTracking.companyId, companies.id))
-      .leftJoin(contacts, eq(usageTracking.contactId, contacts.id))
-      .where(eq(usageTracking.userId, userId))
-      .orderBy(desc(usageTracking.createdAt))
+      .from(creditUsage)
+      .leftJoin(companies, eq(creditUsage.companyId, companies.id))
+      .leftJoin(contacts, eq(creditUsage.contactId, contacts.id))
+      .where(eq(creditUsage.userId, userId))
+      .orderBy(desc(creditUsage.createdAt))
       .limit(limit);
 
     return usage.map(row => ({
-      ...row.usageTracking,
+      ...row.creditUsage,
       company: row.company || undefined,
       contact: row.contact || undefined,
     }));
@@ -678,18 +684,18 @@ export class DatabaseStorage implements IStorage {
 
     const usage = await db
       .select({
-        date: sql`DATE(${usageTracking.createdAt})`.as('date'),
-        credits: sql`SUM(${usageTracking.creditsUsed})`.as('credits'),
+        date: sql`DATE(${creditUsage.createdAt})`.as('date'),
+        credits: sql`SUM(${creditUsage.creditsUsed})`.as('credits'),
       })
-      .from(usageTracking)
+      .from(creditUsage)
       .where(
         and(
-          eq(usageTracking.userId, userId),
-          sql`${usageTracking.createdAt} >= ${startDate.toISOString()}`
+          eq(creditUsage.userId, userId),
+          sql`${creditUsage.createdAt} >= ${startDate.toISOString()}`
         )
       )
-      .groupBy(sql`DATE(${usageTracking.createdAt})`)
-      .orderBy(sql`DATE(${usageTracking.createdAt})`);
+      .groupBy(sql`DATE(${creditUsage.createdAt})`)
+      .orderBy(sql`DATE(${creditUsage.createdAt})`);
 
     return usage.map(row => ({
       date: row.date as string,
@@ -720,6 +726,30 @@ export class DatabaseStorage implements IStorage {
         .returning();
       return created;
     }
+  }
+
+  // Admin methods for subscription plan management
+  async createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan> {
+    const [created] = await db.insert(subscriptionPlans).values(plan).returning();
+    return created;
+  }
+
+  async updateSubscriptionPlan(id: string, updates: Partial<SubscriptionPlan>): Promise<SubscriptionPlan> {
+    const [updated] = await db
+      .update(subscriptionPlans)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(subscriptionPlans.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteSubscriptionPlan(id: string): Promise<void> {
+    await db.delete(subscriptionPlans).where(eq(subscriptionPlans.id, id));
+  }
+
+  async getSubscriptionPlanById(id: string): Promise<SubscriptionPlan | undefined> {
+    const [plan] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.id, id));
+    return plan || undefined;
   }
 }
 
