@@ -15,11 +15,8 @@ import DiscoveredContacts from "@/components/crawler/discovered-contacts";
 import URLInput from "@/components/crawler/url-input";
 import { Link } from "wouter";
 
-// Storage keys for persistence
-const STORAGE_KEYS = {
-  DISCOVERY_RESULTS: 'leadDiscovery_results',
-  SEARCH_STATE: 'leadDiscovery_searchState'
-};
+// Note: localStorage removed to prevent cross-user data leakage
+// Each user's discovery results are now session-specific
 
 export default function LeadDiscovery() {
   const [discoveryResults, setDiscoveryResults] = useState<any>(null);
@@ -34,63 +31,11 @@ export default function LeadDiscovery() {
   const [department, setDepartment] = useState("");
   const [seniority, setSeniority] = useState("");
 
-  // Load saved state on component mount
-  useEffect(() => {
-    try {
-      const savedResults = localStorage.getItem(STORAGE_KEYS.DISCOVERY_RESULTS);
-      const savedState = localStorage.getItem(STORAGE_KEYS.SEARCH_STATE);
-      
-      if (savedResults) {
-        const results = JSON.parse(savedResults);
-        setDiscoveryResults(results);
-      }
-      
-      if (savedState) {
-        const state = JSON.parse(savedState);
-        setCurrentCompanyId(state.currentCompanyId || null);
-        setCurrentDomain(state.currentDomain || null);
-        setSearchMode(state.searchMode || 'domain');
-        setJobTitle(state.jobTitle || "");
-        setLocation(state.location || "");
-        setCompanyName(state.companyName || "");
-        setDepartment(state.department || "");
-        setSeniority(state.seniority || "");
-      }
-    } catch (error) {
-      console.warn('Failed to load saved search state:', error);
-    }
-  }, []);
+  // State is now session-specific per user - no localStorage persistence
 
-  // Save results when they change
-  useEffect(() => {
-    if (discoveryResults) {
-      try {
-        localStorage.setItem(STORAGE_KEYS.DISCOVERY_RESULTS, JSON.stringify(discoveryResults));
-      } catch (error) {
-        console.warn('Failed to save discovery results:', error);
-      }
-    }
-  }, [discoveryResults]);
+  // Results are now session-only for security
 
-  // Save search state when it changes
-  useEffect(() => {
-    const state = {
-      currentCompanyId,
-      currentDomain,
-      searchMode,
-      jobTitle,
-      location,
-      companyName,
-      department,
-      seniority
-    };
-    
-    try {
-      localStorage.setItem(STORAGE_KEYS.SEARCH_STATE, JSON.stringify(state));
-    } catch (error) {
-      console.warn('Failed to save search state:', error);
-    }
-  }, [currentCompanyId, currentDomain, searchMode, jobTitle, location, companyName, department, seniority]);
+  // Search state is now session-only for security
   
   const { toast } = useToast();
 
