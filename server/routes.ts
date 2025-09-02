@@ -1064,8 +1064,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Get enabled API service settings
-      const serviceSettings = await storage.getApiServiceSettings(userId);
+      // Get enabled API service settings from admin configuration
+      const serviceSettings = await storage.getAdminApiServiceSettings();
       const enabledServices = serviceSettings.filter(s => s.isEnabled);
 
       if (enabledServices.length === 0) {

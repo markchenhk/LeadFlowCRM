@@ -86,7 +86,7 @@ export class AnyMailFinderService {
 export async function createAnyMailFinderService(): Promise<AnyMailFinderService | null> {
   try {
     const { storage } = await import('../storage');
-    const apiSettings = await storage.getApiServiceSettings('default-user');
+    const apiSettings = await storage.getAdminApiServiceSettings();
     const anyMailFinderSetting = apiSettings.find(s => s.serviceName === 'anymailfinder' && s.isEnabled);
     
     if (anyMailFinderSetting?.apiKey) {

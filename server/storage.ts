@@ -67,6 +67,7 @@ export interface IStorage {
   createGlobalApiSetting(setting: InsertGlobalApiSettings): Promise<GlobalApiSettings>;
   updateGlobalApiSetting(id: string, updates: Partial<GlobalApiSettings>): Promise<GlobalApiSettings>;
   deleteGlobalApiSetting(id: string): Promise<void>;
+  getAdminApiServiceSettings(): Promise<ApiServiceSettings[]>;
 
   // Credit system methods
   getUserCredits(userId: string): Promise<number>;
@@ -428,6 +429,16 @@ export class DatabaseStorage implements IStorage {
 
   async deleteGlobalApiSetting(id: string): Promise<void> {
     await db.delete(globalApiSettings).where(eq(globalApiSettings.id, id));
+  }
+
+  // Get admin API service settings for use by all users
+  async getAdminApiServiceSettings(): Promise<ApiServiceSettings[]> {
+    // Find an admin user and get their API service settings
+    const [adminUser] = await db.select().from(users).where(eq(users.role, 'admin')).limit(1);
+    if (!adminUser) {
+      return []; // No admin user found, return empty
+    }
+    return await this.getApiServiceSettings(adminUser.id);
   }
 
   // Analytics methods

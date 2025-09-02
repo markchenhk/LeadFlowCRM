@@ -132,10 +132,10 @@ export class HunterService {
 }
 
 export async function createHunterService(): Promise<HunterService | null> {
-  // Try to get Hunter API key from service settings (not global settings)
+  // Try to get Hunter API key from admin service settings
   try {
     const { storage } = await import('../storage');
-    const apiSettings = await storage.getApiServiceSettings('default-user');
+    const apiSettings = await storage.getAdminApiServiceSettings();
     const hunterSetting = apiSettings.find(s => s.serviceName === 'hunter' && s.isEnabled);
     
     if (hunterSetting?.apiKey) {
