@@ -1,5 +1,5 @@
 import Sidebar from "./sidebar";
-import type { User } from "../../../shared/schema";
+import type { User } from "@shared/schema";
 
 interface MainLayoutProps {
   children: React.ReactNode;

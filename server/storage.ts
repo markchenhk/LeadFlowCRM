@@ -1,11 +1,17 @@
 import { 
   users, companies, contacts, crawlSessions, apiServiceSettings, globalApiSettings,
+  creditUsage, creditTransactions, subscriptionPlans, billingHistory, userPreferences,
   type User, type InsertUser,
   type Company, type InsertCompany,
   type Contact, type InsertContact,
   type CrawlSession, type InsertCrawlSession,
   type ApiServiceSettings, type InsertApiServiceSettings,
-  type GlobalApiSettings, type InsertGlobalApiSettings
+  type GlobalApiSettings, type InsertGlobalApiSettings,
+  type CreditUsage, type InsertCreditUsage,
+  type CreditTransaction, type InsertCreditTransaction,
+  type SubscriptionPlan, type InsertSubscriptionPlan,
+  type BillingHistory, type InsertBillingHistory,
+  type UserPreferences, type InsertUserPreferences
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, like, and, sql, inArray } from "drizzle-orm";
@@ -57,6 +63,28 @@ export interface IStorage {
   createGlobalApiSetting(setting: InsertGlobalApiSettings): Promise<GlobalApiSettings>;
   updateGlobalApiSetting(id: string, updates: Partial<GlobalApiSettings>): Promise<GlobalApiSettings>;
   deleteGlobalApiSetting(id: string): Promise<void>;
+
+  // Credit system methods
+  getUserCredits(userId: string): Promise<number>;
+  hasEnoughCredits(userId: string, requiredCredits: number): Promise<boolean>;
+  consumeCredits(userId: string, amount: number, actionType: string, description: string, companyId?: string, contactId?: string): Promise<void>;
+  addCredits(userId: string, amount: number, type: string, description: string, referenceId?: string, referenceType?: string): Promise<void>;
+  getCreditUsage(userId: string, limit?: number): Promise<(CreditUsage & { company?: Company; contact?: Contact })[]>;
+  getCreditTransactions(userId: string, limit?: number): Promise<CreditTransaction[]>;
+  getDailyCreditUsage(userId: string, days?: number): Promise<{ date: string; credits: number }[]>;
+
+  // Subscription methods
+  getSubscriptionPlans(): Promise<SubscriptionPlan[]>;
+  getUserSubscription(userId: string): Promise<{ user: User; plan?: SubscriptionPlan }>;
+  updateUserSubscription(userId: string, updates: Partial<User>): Promise<User>;
+  
+  // Billing methods
+  getBillingHistory(userId: string): Promise<(BillingHistory & { subscriptionPlan?: SubscriptionPlan })[]>;
+  createBillingRecord(billing: InsertBillingHistory): Promise<BillingHistory>;
+  
+  // User preferences
+  getUserPreferences(userId: string): Promise<UserPreferences | undefined>;
+  createOrUpdateUserPreferences(userId: string, preferences: Partial<InsertUserPreferences>): Promise<UserPreferences>;
 
   // Analytics methods
   getStats(): Promise<{
@@ -383,6 +411,314 @@ export class DatabaseStorage implements IStorage {
         activeLeads: 0,
         successRate: 0,
       };
+    }
+  }
+
+  // Credit system methods
+  async getUserCredits(userId: string): Promise<number> {
+    const [user] = await db.select({ credits: users.credits }).from(users).where(eq(users.id, userId));
+    return user?.credits || 0;
+  }
+
+  async hasEnoughCredits(userId: string, requiredCredits: number): Promise<boolean> {
+    const currentCredits = await this.getUserCredits(userId);
+    return currentCredits >= requiredCredits;
+  }
+
+  async consumeCredits(userId: string, amount: number, actionType: string, description: string, companyId?: string, contactId?: string): Promise<void> {
+    const currentCredits = await this.getUserCredits(userId);
+    const newBalance = currentCredits - amount;
+
+    // Update user credits
+    await db.update(users).set({ credits: newBalance }).where(eq(users.id, userId));
+
+    // Log credit usage
+    await db.insert(creditUsage).values({
+      userId,
+      actionType,
+      creditsUsed: amount,
+      companyId,
+      contactId,
+      description,
+    });
+
+    // Log transaction
+    await db.insert(creditTransactions).values({
+      userId,
+      type: 'usage',
+      amount: -amount,
+      balance: newBalance,
+      description,
+      referenceType: 'usage'
+    });
+  }
+
+  async addCredits(userId: string, amount: number, type: string, description: string, referenceId?: string, referenceType?: string): Promise<void> {
+    const currentCredits = await this.getUserCredits(userId);
+    const newBalance = currentCredits + amount;
+
+    // Update user credits
+    await db.update(users).set({ credits: newBalance }).where(eq(users.id, userId));
+
+    // Log transaction
+    await db.insert(creditTransactions).values({
+      userId,
+      type,
+      amount,
+      balance: newBalance,
+      description,
+      referenceId,
+      referenceType
+    });
+  }
+
+  async getCreditUsage(userId: string, limit: number = 100): Promise<(CreditUsage & { company?: Company; contact?: Contact })[]> {
+    const usage = await db
+      .select({
+        creditUsage,
+        company: companies,
+        contact: contacts,
+      })
+      .from(creditUsage)
+      .leftJoin(companies, eq(creditUsage.companyId, companies.id))
+      .leftJoin(contacts, eq(creditUsage.contactId, contacts.id))
+      .where(eq(creditUsage.userId, userId))
+      .orderBy(desc(creditUsage.createdAt))
+      .limit(limit);
+
+    return usage.map(row => ({
+      ...row.creditUsage,
+      company: row.company || undefined,
+      contact: row.contact || undefined,
+    }));
+  }
+
+  async getCreditTransactions(userId: string, limit: number = 100): Promise<CreditTransaction[]> {
+    return await db
+      .select()
+      .from(creditTransactions)
+      .where(eq(creditTransactions.userId, userId))
+      .orderBy(desc(creditTransactions.createdAt))
+      .limit(limit);
+  }
+
+  async getDailyCreditUsage(userId: string, days: number = 30): Promise<{ date: string; credits: number }[]> {
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(endDate.getDate() - days);
+
+    const usage = await db
+      .select({
+        date: sql<string>`DATE(${creditUsage.createdAt})`,
+        credits: sql<number>`SUM(${creditUsage.creditsUsed})`
+      })
+      .from(creditUsage)
+      .where(
+        and(
+          eq(creditUsage.userId, userId),
+          sql`${creditUsage.createdAt} >= ${startDate}`,
+          sql`${creditUsage.createdAt} <= ${endDate}`
+        )
+      )
+      .groupBy(sql`DATE(${creditUsage.createdAt})`)
+      .orderBy(sql`DATE(${creditUsage.createdAt})`);
+
+    return usage;
+  }
+
+  // Subscription methods
+  async getSubscriptionPlans(): Promise<SubscriptionPlan[]> {
+    return await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.isActive, true)).orderBy(subscriptionPlans.sortOrder);
+  }
+
+  async getUserSubscription(userId: string): Promise<{ user: User; plan?: SubscriptionPlan }> {
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    if (!user) throw new Error('User not found');
+
+    let plan: SubscriptionPlan | undefined;
+    if (user.subscriptionPlan && user.subscriptionPlan !== 'free') {
+      const [foundPlan] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.name, user.subscriptionPlan));
+      plan = foundPlan;
+    }
+
+    return { user, plan };
+  }
+
+  async updateUserSubscription(userId: string, updates: Partial<User>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  // Billing methods
+  async getBillingHistory(userId: string): Promise<(BillingHistory & { subscriptionPlan?: SubscriptionPlan })[]> {
+    const billing = await db
+      .select({
+        billingHistory,
+        subscriptionPlan: subscriptionPlans,
+      })
+      .from(billingHistory)
+      .leftJoin(subscriptionPlans, eq(billingHistory.subscriptionPlanId, subscriptionPlans.id))
+      .where(eq(billingHistory.userId, userId))
+      .orderBy(desc(billingHistory.billingDate));
+
+    return billing.map(row => ({
+      ...row.billingHistory,
+      subscriptionPlan: row.subscriptionPlan || undefined,
+    }));
+  }
+
+  async createBillingRecord(billing: InsertBillingHistory): Promise<BillingHistory> {
+    const [record] = await db.insert(billingHistory).values(billing).returning();
+    return record;
+  }
+
+  // Credit system methods
+  async getUserCredits(userId: string): Promise<number> {
+    const [user] = await db.select({ credits: users.credits }).from(users).where(eq(users.id, userId));
+    return user?.credits || 0;
+  }
+
+  async deductCredits(userId: string, amount: number, description: string): Promise<void> {
+    const [user] = await db.select({ credits: users.credits }).from(users).where(eq(users.id, userId));
+    if (!user || user.credits < amount) {
+      throw new Error('Insufficient credits');
+    }
+
+    const newBalance = user.credits - amount;
+    
+    await db.transaction(async (tx) => {
+      // Update user credits
+      await tx
+        .update(users)
+        .set({ credits: newBalance })
+        .where(eq(users.id, userId));
+
+      // Record credit transaction
+      await tx.insert(creditTransactions).values({
+        userId,
+        type: 'usage',
+        amount: -amount,
+        balance: newBalance,
+        description,
+      });
+    });
+  }
+
+  async addCredits(userId: string, amount: number, description: string): Promise<void> {
+    const [user] = await db.select({ credits: users.credits }).from(users).where(eq(users.id, userId));
+    const currentCredits = user?.credits || 0;
+    const newBalance = currentCredits + amount;
+
+    await db.transaction(async (tx) => {
+      // Update user credits
+      await tx
+        .update(users)
+        .set({ credits: newBalance })
+        .where(eq(users.id, userId));
+
+      // Record credit transaction
+      await tx.insert(creditTransactions).values({
+        userId,
+        type: 'purchase',
+        amount: amount,
+        balance: newBalance,
+        description,
+      });
+    });
+  }
+
+  async getCreditTransactions(userId: string, limit: number = 50): Promise<CreditTransaction[]> {
+    return await db
+      .select()
+      .from(creditTransactions)
+      .where(eq(creditTransactions.userId, userId))
+      .orderBy(desc(creditTransactions.createdAt))
+      .limit(limit);
+  }
+
+  async recordUsage(userId: string, actionType: string, creditsUsed: number, description: string, companyId?: string, contactId?: string): Promise<void> {
+    await db.insert(usageTracking).values({
+      userId,
+      actionType,
+      creditsUsed,
+      description,
+      companyId,
+      contactId,
+    });
+  }
+
+  async getCreditUsage(userId: string, limit: number = 50): Promise<UsageTracking[]> {
+    const usage = await db
+      .select({
+        usageTracking,
+        company: companies,
+        contact: contacts,
+      })
+      .from(usageTracking)
+      .leftJoin(companies, eq(usageTracking.companyId, companies.id))
+      .leftJoin(contacts, eq(usageTracking.contactId, contacts.id))
+      .where(eq(usageTracking.userId, userId))
+      .orderBy(desc(usageTracking.createdAt))
+      .limit(limit);
+
+    return usage.map(row => ({
+      ...row.usageTracking,
+      company: row.company || undefined,
+      contact: row.contact || undefined,
+    }));
+  }
+
+  async getDailyCreditUsage(userId: string, days: number = 30): Promise<{ date: string; credits: number }[]> {
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+
+    const usage = await db
+      .select({
+        date: sql`DATE(${usageTracking.createdAt})`.as('date'),
+        credits: sql`SUM(${usageTracking.creditsUsed})`.as('credits'),
+      })
+      .from(usageTracking)
+      .where(
+        and(
+          eq(usageTracking.userId, userId),
+          sql`${usageTracking.createdAt} >= ${startDate.toISOString()}`
+        )
+      )
+      .groupBy(sql`DATE(${usageTracking.createdAt})`)
+      .orderBy(sql`DATE(${usageTracking.createdAt})`);
+
+    return usage.map(row => ({
+      date: row.date as string,
+      credits: Number(row.credits) || 0,
+    }));
+  }
+
+  // User preferences
+  async getUserPreferences(userId: string): Promise<UserPreferences | undefined> {
+    const [prefs] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId));
+    return prefs || undefined;
+  }
+
+  async createOrUpdateUserPreferences(userId: string, preferences: Partial<InsertUserPreferences>): Promise<UserPreferences> {
+    const existing = await this.getUserPreferences(userId);
+    
+    if (existing) {
+      const [updated] = await db
+        .update(userPreferences)
+        .set({ ...preferences, updatedAt: new Date() })
+        .where(eq(userPreferences.userId, userId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(userPreferences)
+        .values({ userId, ...preferences })
+        .returning();
+      return created;
     }
   }
 }

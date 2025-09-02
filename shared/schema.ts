@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, boolean, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, boolean, jsonb, decimal, date } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -11,6 +11,20 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("user"), // "user" or "admin"
   isActive: boolean("is_active").default(true),
   lastLoginAt: timestamp("last_login_at"),
+  email: text("email"),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  // Credit system
+  credits: integer("credits").default(0),
+  creditThreshold: integer("credit_threshold").default(20), // Alert when below this
+  autoRefill: boolean("auto_refill").default(false),
+  // Subscription
+  subscriptionId: varchar("subscription_id"),
+  subscriptionPlan: text("subscription_plan").default("free"), // free, starter, pro, enterprise
+  subscriptionStatus: text("subscription_status").default("active"), // active, cancelled, expired
+  billingCycle: text("billing_cycle").default("monthly"), // monthly, yearly
+  trialEndsAt: timestamp("trial_ends_at"),
+  subscriptionEndsAt: timestamp("subscription_ends_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -99,6 +113,80 @@ export const apiServiceSettings = pgTable("api_service_settings", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Credit Usage Tracking
+export const creditUsage = pgTable("credit_usage", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  actionType: text("action_type").notNull(), // "company_search", "individual_search"
+  creditsUsed: integer("credits_used").notNull(),
+  companyId: varchar("company_id").references(() => companies.id),
+  contactId: varchar("contact_id").references(() => contacts.id),
+  description: text("description"),
+  metadata: jsonb("metadata"), // additional context
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Subscription Plans Definition
+export const subscriptionPlans = pgTable("subscription_plans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull().unique(), // "free", "starter", "pro", "enterprise"
+  displayName: text("display_name").notNull(),
+  creditsPerMonth: integer("credits_per_month").notNull(),
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  billingCycle: text("billing_cycle").notNull(), // "monthly", "yearly"
+  features: jsonb("features"), // JSON array of features
+  isActive: boolean("is_active").default(true),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Billing History
+export const billingHistory = pgTable("billing_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  subscriptionPlanId: varchar("subscription_plan_id").references(() => subscriptionPlans.id),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  currency: text("currency").default("USD"),
+  status: text("status").notNull(), // "pending", "paid", "failed", "refunded"
+  billingDate: date("billing_date").notNull(),
+  periodStart: date("period_start").notNull(),
+  periodEnd: date("period_end").notNull(),
+  paymentMethod: text("payment_method"), // "card", "paypal", etc.
+  stripeInvoiceId: text("stripe_invoice_id"),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Credit Transactions (for tracking credit additions/deductions)
+export const creditTransactions = pgTable("credit_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  type: text("type").notNull(), // "purchase", "usage", "refund", "bonus", "trial"
+  amount: integer("amount").notNull(), // positive for additions, negative for deductions
+  balance: integer("balance").notNull(), // balance after this transaction
+  description: text("description").notNull(),
+  referenceId: varchar("reference_id"), // billing_history.id, credit_usage.id, etc.
+  referenceType: text("reference_type"), // "billing", "usage", "manual", etc.
+  expiresAt: timestamp("expires_at"), // for trial credits
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// User Preferences for account management
+export const userPreferences = pgTable("user_preferences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull().unique(),
+  lowCreditNotification: boolean("low_credit_notification").default(true),
+  lowCreditThreshold: integer("low_credit_threshold").default(20),
+  emailNotifications: boolean("email_notifications").default(true),
+  marketingEmails: boolean("marketing_emails").default(false),
+  timezone: text("timezone").default("UTC"),
+  language: text("language").default("en"),
+  theme: text("theme").default("system"), // "light", "dark", "system"
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Relations
 export const companiesRelations = relations(companies, ({ many }) => ({
   contacts: many(contacts),
@@ -119,9 +207,60 @@ export const crawlSessionsRelations = relations(crawlSessions, ({ one }) => ({
   }),
 }));
 
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ many, one }) => ({
   apiServiceSettings: many(apiServiceSettings),
   sessions: many(userSessions),
+  creditUsage: many(creditUsage),
+  creditTransactions: many(creditTransactions),
+  billingHistory: many(billingHistory),
+  preferences: one(userPreferences, {
+    fields: [users.id],
+    references: [userPreferences.userId],
+  }),
+}));
+
+export const creditUsageRelations = relations(creditUsage, ({ one }) => ({
+  user: one(users, {
+    fields: [creditUsage.userId],
+    references: [users.id],
+  }),
+  company: one(companies, {
+    fields: [creditUsage.companyId],
+    references: [companies.id],
+  }),
+  contact: one(contacts, {
+    fields: [creditUsage.contactId],
+    references: [contacts.id],
+  }),
+}));
+
+export const subscriptionPlansRelations = relations(subscriptionPlans, ({ many }) => ({
+  billingHistory: many(billingHistory),
+}));
+
+export const billingHistoryRelations = relations(billingHistory, ({ one }) => ({
+  user: one(users, {
+    fields: [billingHistory.userId],
+    references: [users.id],
+  }),
+  subscriptionPlan: one(subscriptionPlans, {
+    fields: [billingHistory.subscriptionPlanId],
+    references: [subscriptionPlans.id],
+  }),
+}));
+
+export const creditTransactionsRelations = relations(creditTransactions, ({ one }) => ({
+  user: one(users, {
+    fields: [creditTransactions.userId],
+    references: [users.id],
+  }),
+}));
+
+export const userPreferencesRelations = relations(userPreferences, ({ one }) => ({
+  user: one(users, {
+    fields: [userPreferences.userId],
+    references: [users.id],
+  }),
 }));
 
 export const userSessionsRelations = relations(userSessions, ({ one }) => ({
@@ -185,6 +324,33 @@ export const insertUserSessionSchema = createInsertSchema(userSessions).omit({
   createdAt: true,
 });
 
+export const insertCreditUsageSchema = createInsertSchema(creditUsage).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBillingHistorySchema = createInsertSchema(billingHistory).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCreditTransactionSchema = createInsertSchema(creditTransactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertUserPreferencesSchema = createInsertSchema(userPreferences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Login schemas
 export const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -218,6 +384,21 @@ export type InsertGlobalApiSettings = z.infer<typeof insertGlobalApiSettingsSche
 
 export type UserSession = typeof userSessions.$inferSelect;
 export type InsertUserSession = z.infer<typeof insertUserSessionSchema>;
+
+export type CreditUsage = typeof creditUsage.$inferSelect;
+export type InsertCreditUsage = z.infer<typeof insertCreditUsageSchema>;
+
+export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
+export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
+
+export type BillingHistory = typeof billingHistory.$inferSelect;
+export type InsertBillingHistory = z.infer<typeof insertBillingHistorySchema>;
+
+export type CreditTransaction = typeof creditTransactions.$inferSelect;
+export type InsertCreditTransaction = z.infer<typeof insertCreditTransactionSchema>;
+
+export type UserPreferences = typeof userPreferences.$inferSelect;
+export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
 
 export type LoginData = z.infer<typeof loginSchema>;
 export type RegisterData = z.infer<typeof registerSchema>;

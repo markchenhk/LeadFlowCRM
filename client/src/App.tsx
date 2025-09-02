@@ -12,6 +12,7 @@ import Settings from "@/pages/settings";
 import UserManagement from "@/pages/user-management";
 import AuthPage from "@/pages/auth";
 import LandingPage from "@/pages/landing";
+import AccountPage from "@/pages/account";
 import MainLayout from "@/components/layout/main-layout";
 import { useAuth } from "@/hooks/useAuth";
 import { useState } from "react";
@@ -45,6 +46,7 @@ function Router() {
           <Route path="/settings">
             <Settings userRole={user?.role || 'user'} />
           </Route>
+          <Route path="/account" component={AccountPage} />
           <Route component={NotFound} />
         </Switch>
       </MainLayout>

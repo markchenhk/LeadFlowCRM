@@ -1035,7 +1035,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email Discovery API route (new approach)
-  app.post("/api/discover-emails", async (req, res) => {
+  app.post("/api/discover-emails", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { domain, companyId, filters } = req.body;
       
@@ -1044,8 +1044,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Either domain or search filters are required" });
       }
 
+      // Determine search type and required credits
+      const isCompanySearch = !!domain;
+      const requiredCredits = isCompanySearch ? 2 : 1; // Company searches cost 2 credits, individual searches cost 1
+      
+      // Check user credits
+      const userId = req.user!.id;
+      const userCredits = await storage.getUserCredits(userId);
+      
+      if (userCredits < requiredCredits) {
+        return res.status(402).json({ 
+          message: "Insufficient credits", 
+          requiredCredits, 
+          availableCredits: userCredits,
+          searchType: isCompanySearch ? 'company_search' : 'individual_search'
+        });
+      }
+
       // Get enabled API service settings
-      const userId = "default-user";
       const serviceSettings = await storage.getApiServiceSettings(userId);
       const enabledServices = serviceSettings.filter(s => s.isEnabled);
 
@@ -1103,6 +1119,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       //   // ... crawler code disabled ...
       // }
 
+      // Deduct credits and record usage
+      const searchDescription = domain ? 
+        `Company search for ${domain}` : 
+        `Individual search with filters`;
+      
+      await storage.deductCredits(userId, requiredCredits, searchDescription);
+      
+      // Record usage tracking
+      await storage.recordUsage(
+        userId,
+        isCompanySearch ? 'company_search' : 'individual_search',
+        requiredCredits,
+        searchDescription,
+        companyId
+      );
+
       // Update API usage tracking
       for (const service of enabledServices) {
         const serviceResult = results.find(r => r.source === service.serviceName);
@@ -1121,6 +1153,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         emailsFound: uniqueContacts.length,
         servicesUsed: results.map(r => r.source),
         requestsUsed: totalRequestsUsed,
+        creditsUsed: requiredCredits,
+        remainingCredits: userCredits - requiredCredits,
         errors: errors.length > 0 ? errors : undefined
       });
 
@@ -1137,6 +1171,144 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(stats);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch stats" });
+    }
+  });
+
+  // Account Management routes
+  app.get("/api/account/profile", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const user = await storage.getUser(req.user!.id);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Remove sensitive information
+      const { password, ...userProfile } = user;
+      res.json(userProfile);
+    } catch (error) {
+      console.error('Error fetching user profile:', error);
+      res.status(500).json({ message: "Failed to fetch profile" });
+    }
+  });
+
+  app.put("/api/account/profile", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const updates = req.body;
+      delete updates.password; // Don't allow password changes through this endpoint
+      delete updates.role; // Don't allow role changes
+      delete updates.id; // Don't allow ID changes
+      
+      const updatedUser = await storage.updateUser(req.user!.id, updates);
+      const { password, ...userProfile } = updatedUser;
+      res.json(userProfile);
+    } catch (error) {
+      console.error('Error updating user profile:', error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
+  app.get("/api/account/credits", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const credits = await storage.getUserCredits(req.user!.id);
+      const user = await storage.getUser(req.user!.id);
+      res.json({
+        credits,
+        creditThreshold: user?.creditThreshold || 20,
+        subscriptionPlan: user?.subscriptionPlan || 'free'
+      });
+    } catch (error) {
+      console.error('Error fetching user credits:', error);
+      res.status(500).json({ message: "Failed to fetch credits" });
+    }
+  });
+
+  app.get("/api/account/subscription", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const subscription = await storage.getUserSubscription(req.user!.id);
+      res.json(subscription);
+    } catch (error) {
+      console.error('Error fetching subscription:', error);
+      res.status(500).json({ message: "Failed to fetch subscription" });
+    }
+  });
+
+  app.get("/api/account/credit-usage/daily/:period?", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const period = req.params.period as '7d' | '30d' | '90d' || '30d';
+      const days = period === '7d' ? 7 : period === '90d' ? 90 : 30;
+      const usage = await storage.getDailyCreditUsage(req.user!.id, days);
+      res.json(usage);
+    } catch (error) {
+      console.error('Error fetching daily credit usage:', error);
+      res.status(500).json({ message: "Failed to fetch usage data" });
+    }
+  });
+
+  app.get("/api/account/credit-usage/recent", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const usage = await storage.getCreditUsage(req.user!.id, 50);
+      res.json(usage);
+    } catch (error) {
+      console.error('Error fetching recent credit usage:', error);
+      res.status(500).json({ message: "Failed to fetch usage data" });
+    }
+  });
+
+  app.get("/api/account/credit-transactions", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const transactions = await storage.getCreditTransactions(req.user!.id, 50);
+      res.json(transactions);
+    } catch (error) {
+      console.error('Error fetching credit transactions:', error);
+      res.status(500).json({ message: "Failed to fetch transactions" });
+    }
+  });
+
+  app.get("/api/subscription-plans", async (req, res) => {
+    try {
+      const plans = await storage.getSubscriptionPlans();
+      res.json(plans);
+    } catch (error) {
+      console.error('Error fetching subscription plans:', error);
+      res.status(500).json({ message: "Failed to fetch subscription plans" });
+    }
+  });
+
+  app.get("/api/account/billing-history", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const billingHistory = await storage.getBillingHistory(req.user!.id);
+      res.json(billingHistory);
+    } catch (error) {
+      console.error('Error fetching billing history:', error);
+      res.status(500).json({ message: "Failed to fetch billing history" });
+    }
+  });
+
+  app.get("/api/account/preferences", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const preferences = await storage.getUserPreferences(req.user!.id);
+      res.json(preferences || {
+        lowCreditNotification: true,
+        lowCreditThreshold: 20,
+        emailNotifications: true,
+        marketingEmails: false,
+        timezone: 'UTC',
+        language: 'en',
+        theme: 'system'
+      });
+    } catch (error) {
+      console.error('Error fetching user preferences:', error);
+      res.status(500).json({ message: "Failed to fetch preferences" });
+    }
+  });
+
+  app.put("/api/account/preferences", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const preferences = await storage.createOrUpdateUserPreferences(req.user!.id, req.body);
+      res.json(preferences);
+    } catch (error) {
+      console.error('Error updating user preferences:', error);
+      res.status(500).json({ message: "Failed to update preferences" });
     }
   });
 

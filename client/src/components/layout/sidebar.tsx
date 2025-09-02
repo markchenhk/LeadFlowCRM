@@ -9,7 +9,8 @@ import {
   User,
   Activity,
   LogOut,
-  UserCog
+  UserCog,
+  CreditCard
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { User as UserType } from "@shared/schema";
@@ -20,6 +21,7 @@ const navigation = [
   { name: "Contacts", href: "/contacts", icon: Users },
   { name: "Companies", href: "/companies", icon: Building },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
+  { name: "Account", href: "/account", icon: CreditCard },
 ];
 
 const adminNavigation = [

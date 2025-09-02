@@ -1,0 +1,456 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { CreditCard, Calendar, Check, X, AlertTriangle } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { format, parseISO, addMonths, addYears, isBefore } from 'date-fns';
+
+interface SubscriptionPlan {
+  id: string;
+  name: string;
+  displayName: string;
+  creditsPerMonth: number;
+  price: string;
+  billingCycle: 'monthly' | 'yearly';
+  features: string[];
+  isActive: boolean;
+}
+
+interface UserSubscription {
+  user: {
+    id: string;
+    subscriptionPlan: string;
+    subscriptionStatus: string;
+    billingCycle: string;
+    credits: number;
+    creditThreshold: number;
+    autoRefill: boolean;
+    trialEndsAt?: string;
+    subscriptionEndsAt?: string;
+  };
+  plan?: SubscriptionPlan;
+}
+
+interface BillingRecord {
+  id: string;
+  amount: string;
+  currency: string;
+  status: string;
+  billingDate: string;
+  periodStart: string;
+  periodEnd: string;
+  paymentMethod?: string;
+  subscriptionPlan?: {
+    displayName: string;
+  };
+}
+
+export function BillingManagement() {
+  const [selectedPlan, setSelectedPlan] = useState<string>("");
+  const [selectedCycle, setSelectedCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch current subscription
+  const { data: subscription } = useQuery<UserSubscription>({
+    queryKey: ["/api/account/subscription"],
+  });
+
+  // Fetch available plans
+  const { data: plans = [] } = useQuery<SubscriptionPlan[]>({
+    queryKey: ["/api/subscription-plans"],
+  });
+
+  // Fetch billing history
+  const { data: billingHistory = [] } = useQuery<BillingRecord[]>({
+    queryKey: ["/api/account/billing-history"],
+  });
+
+  // Update subscription mutation
+  const updateSubscription = useMutation({
+    mutationFn: async (planData: { planName: string; billingCycle: string }) => {
+      return await apiRequest("POST", "/api/account/subscription/update", planData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Subscription updated",
+        description: "Your subscription has been updated successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/account/subscription"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update subscription",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Cancel subscription mutation
+  const cancelSubscription = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", "/api/account/subscription/cancel");
+    },
+    onSuccess: () => {
+      toast({
+        title: "Subscription cancelled",
+        description: "Your subscription has been cancelled. You can continue using your current plan until the end of the billing period.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/account/subscription"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to cancel subscription",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update billing settings mutation
+  const updateBillingSettings = useMutation({
+    mutationFn: async (settings: { autoRefill: boolean; creditThreshold: number }) => {
+      return await apiRequest("PUT", "/api/account/billing-settings", settings);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Settings updated",
+        description: "Your billing settings have been updated.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/account/subscription"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update settings",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const user = subscription?.user;
+  const currentPlan = subscription?.plan;
+  const isFreePlan = user?.subscriptionPlan === 'free';
+  const isTrialActive = user?.trialEndsAt && isBefore(new Date(), parseISO(user.trialEndsAt));
+
+  // Filter plans by billing cycle
+  const filteredPlans = plans.filter(plan => plan.billingCycle === selectedCycle);
+
+  const handlePlanUpgrade = (planName: string) => {
+    updateSubscription.mutate({ planName, billingCycle: selectedCycle });
+  };
+
+  const getStatusBadgeVariant = (status: string) => {
+    switch (status) {
+      case 'active': return 'default';
+      case 'cancelled': return 'secondary';
+      case 'expired': return 'destructive';
+      default: return 'outline';
+    }
+  };
+
+  const getPaymentStatusBadgeVariant = (status: string) => {
+    switch (status) {
+      case 'paid': return 'default';
+      case 'pending': return 'secondary';
+      case 'failed': return 'destructive';
+      case 'refunded': return 'outline';
+      default: return 'secondary';
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Current Plan Overview */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Your current plan</CardTitle>
+              <CardDescription>
+                {currentPlan?.displayName || 'Free Plan'}
+              </CardDescription>
+            </div>
+            <Badge variant={getStatusBadgeVariant(user?.subscriptionStatus || 'active')}>
+              {user?.subscriptionStatus || 'Active'}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+              <div className="text-2xl font-bold">
+                {currentPlan?.creditsPerMonth || 0} credits / mo
+              </div>
+              <div className="text-sm text-muted-foreground">
+                ${currentPlan?.price || '0'} / {user?.billingCycle || 'month'}
+              </div>
+            </div>
+            
+            <div>
+              <div className="text-lg font-semibold" data-testid="text-trial-status">
+                {isTrialActive ? 'Your trial is active' : 'Trial ended'}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {isTrialActive && user?.trialEndsAt ? (
+                  <>You have {currentPlan?.creditsPerMonth || 66} trial credits left to explore the platform.</>
+                ) : (
+                  'Trial period has ended'
+                )}
+              </div>
+              {isTrialActive && user?.trialEndsAt && (
+                <div className="text-xs text-muted-foreground mt-1">
+                  Trial ends: {format(parseISO(user.trialEndsAt), 'MMM dd, yyyy')}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              {isTrialActive && (
+                <Alert className="border-blue-200 bg-blue-50">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription className="text-sm">
+                    <strong>Your trial is active</strong><br />
+                    Your selected plan ({currentPlan?.creditsPerMonth || 400} credits / mo - ${currentPlan?.price || '29'} / mo) will start in 17 hours.<br />
+                    To avoid being charged, cancel anytime before Sep 3, 2025, 4:45 PM GMT+8.
+                  </AlertDescription>
+                </Alert>
+              )}
+              
+              <div className="flex gap-2">
+                {!isFreePlan && (
+                  <Button variant="outline" data-testid="button-convert-trial">
+                    Convert Trial Now
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  onClick={() => cancelSubscription.mutate()}
+                  disabled={cancelSubscription.isPending}
+                  data-testid="button-cancel-plan"
+                >
+                  Cancel Plan
+                </Button>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Billing Cycle Toggle */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Available Plans</CardTitle>
+          <CardDescription>
+            Choose the plan that best fits your needs
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center mb-6">
+            <div className="flex items-center space-x-4">
+              <Label htmlFor="monthly" className={selectedCycle === 'monthly' ? 'font-semibold' : ''}>
+                Monthly
+              </Label>
+              <Switch
+                id="billing-cycle"
+                checked={selectedCycle === 'yearly'}
+                onCheckedChange={(checked) => setSelectedCycle(checked ? 'yearly' : 'monthly')}
+                data-testid="switch-billing-cycle"
+              />
+              <Label htmlFor="yearly" className={selectedCycle === 'yearly' ? 'font-semibold' : ''}>
+                Yearly <Badge variant="secondary" className="ml-1">Save 20%</Badge>
+              </Label>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {filteredPlans.map((plan) => {
+              const isCurrentPlan = plan.name === user?.subscriptionPlan;
+              
+              return (
+                <Card key={plan.id} className={`relative ${isCurrentPlan ? 'border-primary' : ''}`}>
+                  {isCurrentPlan && (
+                    <Badge className="absolute -top-2 left-1/2 transform -translate-x-1/2">
+                      Current Plan
+                    </Badge>
+                  )}
+                  
+                  <CardHeader className="text-center">
+                    <CardTitle>{plan.displayName}</CardTitle>
+                    <div className="text-3xl font-bold">
+                      ${plan.price}
+                      <span className="text-sm font-normal text-muted-foreground">
+                        /{selectedCycle === 'monthly' ? 'mo' : 'yr'}
+                      </span>
+                    </div>
+                    <CardDescription>
+                      {plan.creditsPerMonth} credits per month
+                    </CardDescription>
+                  </CardHeader>
+                  
+                  <CardContent>
+                    <ul className="space-y-2 mb-6">
+                      {plan.features.map((feature, index) => (
+                        <li key={index} className="flex items-center text-sm">
+                          <Check className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                    
+                    <Button
+                      className="w-full"
+                      variant={isCurrentPlan ? "outline" : "default"}
+                      disabled={isCurrentPlan || updateSubscription.isPending}
+                      onClick={() => handlePlanUpgrade(plan.name)}
+                      data-testid={`button-select-plan-${plan.name}`}
+                    >
+                      {isCurrentPlan ? 'Current Plan' : 'Select Plan'}
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Billing Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Settings</CardTitle>
+          <CardDescription>
+            Manage your billing preferences and notifications
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-6">
+            <div>
+              <h3 className="font-medium mb-4">Low Credit Notification</h3>
+              <Select
+                defaultValue={`${user?.creditThreshold || 20}`}
+                onValueChange={(value) => 
+                  updateBillingSettings.mutate({ 
+                    autoRefill: user?.autoRefill || false, 
+                    creditThreshold: parseInt(value) 
+                  })
+                }
+              >
+                <SelectTrigger className="w-48" data-testid="select-credit-threshold">
+                  <SelectValue placeholder="Select threshold" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">Alert me when below 20% (10 credits)</SelectItem>
+                  <SelectItem value="20">Alert me when below 20% (20 credits)</SelectItem>
+                  <SelectItem value="50">Alert me when below 25% (50 credits)</SelectItem>
+                  <SelectItem value="100">Alert me when below 50% (100 credits)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <h3 className="font-medium mb-4">Auto-Refill Credits</h3>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="auto-refill"
+                  checked={user?.autoRefill || false}
+                  onCheckedChange={(checked) => 
+                    updateBillingSettings.mutate({ 
+                      autoRefill: checked, 
+                      creditThreshold: user?.creditThreshold || 20 
+                    })
+                  }
+                  disabled={updateBillingSettings.isPending}
+                  data-testid="switch-auto-refill"
+                />
+                <Label htmlFor="auto-refill">Disabled</Label>
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">
+                Whenever your credit balance drops below the set limit, your plan ({currentPlan?.creditsPerMonth || 400} credits / mo - ${currentPlan?.price || '29'} / mo) will automatically restart.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Payment Details */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Payment Details</CardTitle>
+              <CardDescription>
+                Manage your payment method and billing information
+              </CardDescription>
+            </div>
+            <Button variant="outline" data-testid="button-edit-payment">
+              Edit Payment method
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-3">
+            <CreditCard className="h-8 w-8 text-muted-foreground" />
+            <div>
+              <div className="font-medium">card (visa ending in 4446)</div>
+              <div className="text-sm text-muted-foreground">Default payment method</div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Billing History */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Billing History</CardTitle>
+          <CardDescription>
+            View your past invoices and payments
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {billingHistory.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                No billing history found
+              </div>
+            ) : (
+              billingHistory.map((record) => (
+                <div key={record.id} className="flex items-center justify-between py-3 border-b last:border-0">
+                  <div>
+                    <div className="font-medium">
+                      {record.subscriptionPlan?.displayName || 'Subscription'}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {format(parseISO(record.billingDate), 'MMM dd, yyyy')} • 
+                      {record.paymentMethod && ` ${record.paymentMethod}`}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Period: {format(parseISO(record.periodStart), 'MMM dd')} - {format(parseISO(record.periodEnd), 'MMM dd, yyyy')}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-medium">
+                      ${record.amount} {record.currency}
+                    </div>
+                    <Badge variant={getPaymentStatusBadgeVariant(record.status)} className="capitalize">
+                      {record.status}
+                    </Badge>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
