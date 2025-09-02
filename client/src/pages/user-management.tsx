@@ -567,7 +567,7 @@ function EditUserDialog({ user, onSubmit, isLoading }: { user: EnhancedUser; onS
       username, 
       email: email || undefined, 
       role,
-      subscriptionPlan: subscriptionPlan || undefined
+      subscriptionPlan: subscriptionPlan === "none" ? undefined : subscriptionPlan || undefined
     });
   };
 
@@ -623,7 +623,7 @@ function EditUserDialog({ user, onSubmit, isLoading }: { user: EnhancedUser; onS
                 <SelectValue placeholder="Select plan" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">No Plan</SelectItem>
+                <SelectItem value="none">No Plan</SelectItem>
                 {plans.map((plan) => (
                   <SelectItem key={plan.id} value={plan.name}>
                     {plan.displayName} - ${plan.price}/mo
