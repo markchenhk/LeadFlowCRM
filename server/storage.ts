@@ -104,7 +104,7 @@ export interface IStorage {
   getUserActivityStats(userId: string): Promise<{ lastLogin?: Date; totalLogins: number; creditsUsed: number }>;
 
   // Analytics methods
-  getStats(): Promise<{
+  getStats(userId?: string): Promise<{
     totalContacts: number;
     totalCompanies: number;
     activeLeads: number;
@@ -442,16 +442,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Analytics methods
-  async getStats(): Promise<{
+  async getStats(userId?: string): Promise<{
     totalContacts: number;
     totalCompanies: number;
     activeLeads: number;
     successRate: number;
   }> {
     try {
-      // Get basic counts
-      const allContacts = await db.select().from(contacts);
-      const allCompanies = await db.select().from(companies);
+      // Get basic counts filtered by user
+      const allContacts = userId 
+        ? await db.select().from(contacts).where(eq(contacts.userId, userId))
+        : await db.select().from(contacts);
+      const allCompanies = userId 
+        ? await db.select().from(companies).where(eq(companies.userId, userId))
+        : await db.select().from(companies);
       
       const totalContacts = allContacts.length;
       const totalCompanies = allCompanies.length;
