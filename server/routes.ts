@@ -518,8 +518,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const processedContacts = [];
       for (const contact of newContactsData) {
           if ((!contact.companyId || contact.companyId === null) && contact.companyName) {
-            // Try to find existing company by name first
-            const companies = await storage.getCompanies();
+            // Try to find existing company by name first (only user's companies)
+            const companies = await storage.getCompaniesByUser(req.user!.id);
             let existingCompany = companies.find(c => 
               c.name.toLowerCase() === contact.companyName.toLowerCase()
             );
@@ -535,8 +535,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 actualWebsite = contact.companyUrl || `https://${actualDomain}`;
               }
               
-              // Check if a company with this domain already exists
-              const allCompanies = await storage.getCompanies();
+              // Check if a company with this domain already exists (only user's companies)
+              const allCompanies = await storage.getCompaniesByUser(req.user!.id);
               const existingDomainCompany = allCompanies.find(c => c.domain === actualDomain);
               
               if (existingDomainCompany) {
@@ -557,8 +557,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 existingCompany = newCompany;
               }
             } else if (contact.companyDomain && existingCompany && contact.companyDomain !== existingCompany.domain) {
-              // Check if another company already has this domain before updating
-              const allCompanies = await storage.getCompanies();
+              // Check if another company already has this domain before updating (only user's companies)
+              const allCompanies = await storage.getCompaniesByUser(req.user!.id);
               const existingDomainCompany = allCompanies.find(c => 
                 c.domain === contact.companyDomain && c.id !== existingCompany!.id
               );
@@ -582,8 +582,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
             contact.companyId = existingCompany.id;
           } else if (!contact.companyId || contact.companyId === null) {
-            // Create generic "Discovered Contacts" company
-            const companies = await storage.getCompanies();
+            // Create generic "Discovered Contacts" company (only check user's companies)
+            const companies = await storage.getCompaniesByUser(req.user!.id);
             let defaultCompany = companies.find(c => c.name === "Discovered Contacts");
             
             if (!defaultCompany) {

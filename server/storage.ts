@@ -450,9 +450,19 @@ export class DatabaseStorage implements IStorage {
   }> {
     try {
       // Get basic counts filtered by user
-      const allContacts = userId 
-        ? await db.select().from(contacts).where(eq(contacts.userId, userId))
-        : await db.select().from(contacts);
+      let allContacts;
+      if (userId) {
+        // For user-specific stats, join contacts with companies to filter by userId
+        const userContacts = await db
+          .select({ contact: contacts })
+          .from(contacts)
+          .innerJoin(companies, eq(contacts.companyId, companies.id))
+          .where(eq(companies.userId, userId));
+        allContacts = userContacts.map(row => row.contact);
+      } else {
+        allContacts = await db.select().from(contacts);
+      }
+      
       const allCompanies = userId 
         ? await db.select().from(companies).where(eq(companies.userId, userId))
         : await db.select().from(companies);
