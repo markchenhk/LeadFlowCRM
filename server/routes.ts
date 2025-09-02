@@ -229,20 +229,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Company routes
-  app.get("/api/companies", async (req, res) => {
+  app.get("/api/companies", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      const companies = await storage.getCompanies();
+      const companies = await storage.getCompaniesByUser(req.user!.id);
       res.json(companies);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch companies" });
     }
   });
 
-  app.post("/api/companies", async (req, res) => {
+  app.post("/api/companies", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { contactEmail, ...companyData } = req.body;
       console.log('Received company data:', companyData);
-      const parsed = insertCompanySchema.parse(companyData);
+      const parsed = insertCompanySchema.parse({ ...companyData, userId: req.user!.id });
       const company = await storage.createCompany(parsed);
       
       // If contact email provided, create a contact for this company
@@ -268,7 +268,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/companies/:id", async (req, res) => {
+  app.get("/api/companies/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const company = await storage.getCompany(req.params.id);
       if (!company) {
@@ -280,7 +280,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/companies/:id", async (req, res) => {
+  app.put("/api/companies/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const parsed = insertCompanySchema.partial().parse(req.body);
       const company = await storage.updateCompany(req.params.id, parsed);
@@ -291,7 +291,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/companies/:id", async (req, res) => {
+  app.delete("/api/companies/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const companyId = req.params.id;
       
@@ -359,15 +359,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Contact routes
-  app.get("/api/contacts", async (req, res) => {
+  app.get("/api/contacts", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { search } = req.query;
       let contacts;
       
       if (search && typeof search === 'string') {
-        contacts = await storage.searchContacts(search);
+        contacts = await storage.searchContactsByUser(req.user!.id, search);
       } else {
-        contacts = await storage.getContacts();
+        contacts = await storage.getContactsByUser(req.user!.id);
       }
       
       res.json(contacts);
@@ -376,9 +376,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/contacts/company/:companyId", async (req, res) => {
+  app.get("/api/contacts/company/:companyId", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      const contacts = await storage.getContactsByCompany(req.params.companyId);
+      const contacts = await storage.getContactsByCompanyAndUser(req.params.companyId, req.user!.id);
       res.json(contacts);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch company contacts" });
@@ -386,7 +386,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Manual contact creation
-  app.post("/api/contacts/manual", async (req, res) => {
+  app.post("/api/contacts/manual", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { name, email, title, department, linkedinUrl, companyName, companyDomain } = req.body;
       
@@ -397,8 +397,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Check if contact with this email already exists
-      const existingContacts = await storage.getContacts();
+      // Check if contact with this email already exists for this user
+      const existingContacts = await storage.getContactsByUser(req.user!.id);
       const existingContact = existingContacts.find(c => c.email === email);
       if (existingContact) {
         return res.status(409).json({ 
@@ -406,8 +406,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Find or create company
-      const companies = await storage.getCompanies();
+      // Find or create company for this user
+      const companies = await storage.getCompaniesByUser(req.user!.id);
       let company = companies.find(c => 
         c.domain === companyDomain || c.name.toLowerCase() === companyName.toLowerCase()
       );
@@ -417,7 +417,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           name: companyName,
           domain: companyDomain,
           website: `https://${companyDomain}`,
-          description: "Company added through manual contact entry"
+          description: "Company added through manual contact entry",
+          userId: req.user!.id
         });
       }
 
@@ -444,7 +445,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/contacts", async (req, res) => {
+  app.post("/api/contacts", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const parsed = insertContactSchema.parse(req.body);
       const contact = await storage.createContact(parsed);
@@ -454,7 +455,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/contacts/batch", async (req, res) => {
+  app.post("/api/contacts/batch", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { contacts: contactsData } = req.body;
       if (!Array.isArray(contactsData)) {
@@ -627,7 +628,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/contacts/:id", async (req, res) => {
+  app.put("/api/contacts/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const contact = await storage.updateContact(req.params.id, req.body);
       res.json(contact);
@@ -636,7 +637,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/contacts/:id", async (req, res) => {
+  app.delete("/api/contacts/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       await storage.deleteContact(req.params.id);
       res.status(204).send();
@@ -646,7 +647,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Crawl session routes
-  app.get("/api/crawl-sessions", async (req, res) => {
+  app.get("/api/crawl-sessions", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const sessions = await storage.getCrawlSessions();
       res.json(sessions);
@@ -655,7 +656,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/crawl", async (req, res) => {
+  app.post("/api/crawl", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { url, companyId } = req.body;
       
@@ -730,7 +731,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/crawl/:sessionId/results", async (req, res) => {
+  app.get("/api/crawl/:sessionId/results", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const session = await storage.getCrawlSession(req.params.sessionId);
       if (!session) {

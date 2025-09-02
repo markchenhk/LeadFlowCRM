@@ -27,6 +27,7 @@ export interface IStorage {
 
   // Company methods
   getCompanies(): Promise<Company[]>;
+  getCompaniesByUser(userId: string): Promise<Company[]>;
   getCompany(id: string): Promise<Company | undefined>;
   getCompanyByDomain(domain: string): Promise<Company | undefined>;
   createCompany(company: InsertCompany): Promise<Company>;
@@ -35,13 +36,16 @@ export interface IStorage {
 
   // Contact methods
   getContacts(): Promise<(Contact & { company: Company })[]>;
+  getContactsByUser(userId: string): Promise<(Contact & { company: Company })[]>;
   getContactsByCompany(companyId: string): Promise<Contact[]>;
+  getContactsByCompanyAndUser(companyId: string, userId: string): Promise<Contact[]>;
   getContact(id: string): Promise<Contact | undefined>;
   createContact(contact: InsertContact): Promise<Contact>;
   createContacts(contacts: InsertContact[]): Promise<Contact[]>;
   updateContact(id: string, updates: Partial<Contact>): Promise<Contact>;
   deleteContact(id: string): Promise<void>;
   searchContacts(query: string): Promise<(Contact & { company: Company })[]>;
+  searchContactsByUser(userId: string, query: string): Promise<(Contact & { company: Company })[]>;
 
   // Crawl session methods
   getCrawlSessions(): Promise<(CrawlSession & { company: Company })[]>;
@@ -146,6 +150,10 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(companies).orderBy(desc(companies.updatedAt));
   }
 
+  async getCompaniesByUser(userId: string): Promise<Company[]> {
+    return await db.select().from(companies).where(eq(companies.userId, userId)).orderBy(desc(companies.updatedAt));
+  }
+
   async getCompany(id: string): Promise<Company | undefined> {
     const [company] = await db.select().from(companies).where(eq(companies.id, id));
     return company || undefined;
@@ -187,8 +195,30 @@ export class DatabaseStorage implements IStorage {
       })));
   }
 
+  async getContactsByUser(userId: string): Promise<(Contact & { company: Company })[]> {
+    return await db
+      .select()
+      .from(contacts)
+      .leftJoin(companies, eq(contacts.companyId, companies.id))
+      .where(eq(companies.userId, userId))
+      .orderBy(desc(contacts.updatedAt))
+      .then(rows => rows.map(row => ({
+        ...row.contacts,
+        company: row.companies!
+      })));
+  }
+
   async getContactsByCompany(companyId: string): Promise<Contact[]> {
     return await db.select().from(contacts).where(eq(contacts.companyId, companyId));
+  }
+
+  async getContactsByCompanyAndUser(companyId: string, userId: string): Promise<Contact[]> {
+    return await db
+      .select()
+      .from(contacts)
+      .leftJoin(companies, eq(contacts.companyId, companies.id))
+      .where(and(eq(contacts.companyId, companyId), eq(companies.userId, userId)))
+      .then(rows => rows.map(row => row.contacts));
   }
 
   async getContact(id: string): Promise<Contact | undefined> {
@@ -267,6 +297,29 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(companies, eq(contacts.companyId, companies.id))
       .where(
         and(
+          sql`(
+            ${contacts.name} ILIKE ${`%${query}%`} OR 
+            ${contacts.email} ILIKE ${`%${query}%`} OR
+            ${contacts.title} ILIKE ${`%${query}%`} OR
+            ${companies.name} ILIKE ${`%${query}%`}
+          )`
+        )
+      )
+      .orderBy(desc(contacts.updatedAt))
+      .then(rows => rows.map(row => ({
+        ...row.contacts,
+        company: row.companies!
+      })));
+  }
+
+  async searchContactsByUser(userId: string, query: string): Promise<(Contact & { company: Company })[]> {
+    return await db
+      .select()
+      .from(contacts)
+      .leftJoin(companies, eq(contacts.companyId, companies.id))
+      .where(
+        and(
+          eq(companies.userId, userId),
           sql`(
             ${contacts.name} ILIKE ${`%${query}%`} OR 
             ${contacts.email} ILIKE ${`%${query}%`} OR

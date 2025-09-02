@@ -31,8 +31,9 @@ export const users = pgTable("users", {
 
 export const companies = pgTable("companies", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
   name: text("name").notNull(),
-  domain: text("domain").notNull().unique(),
+  domain: text("domain").notNull(),
   website: text("website").notNull(),
   description: text("description"),
   industry: text("industry"),
