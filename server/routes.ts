@@ -546,6 +546,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 // Create new company for this contact with location data
                 const newCompany = await storage.createCompany({
                   name: contact.companyName,
+                  userId: req.user!.id,
                   domain: actualDomain,
                   website: actualWebsite,
                   description: `Company discovered through API search`,
@@ -588,6 +589,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (!defaultCompany) {
               defaultCompany = await storage.createCompany({
                 name: "Discovered Contacts",
+                userId: req.user!.id,
                 domain: "discovered-contacts.com",
                 website: "https://discovered-contacts.com",
                 description: "Default company for contacts discovered through API searches"

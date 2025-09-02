@@ -671,126 +671,6 @@ export class DatabaseStorage implements IStorage {
     return record;
   }
 
-  // Credit system methods
-  async getUserCredits(userId: string): Promise<number> {
-    const [user] = await db.select({ credits: users.credits }).from(users).where(eq(users.id, userId));
-    return user?.credits || 0;
-  }
-
-  async deductCredits(userId: string, amount: number, description: string): Promise<void> {
-    const [user] = await db.select({ credits: users.credits }).from(users).where(eq(users.id, userId));
-    if (!user || user.credits < amount) {
-      throw new Error('Insufficient credits');
-    }
-
-    const newBalance = user.credits - amount;
-    
-    await db.transaction(async (tx) => {
-      // Update user credits
-      await tx
-        .update(users)
-        .set({ credits: newBalance })
-        .where(eq(users.id, userId));
-
-      // Record credit transaction
-      await tx.insert(creditTransactions).values({
-        userId,
-        type: 'usage',
-        amount: -amount,
-        balance: newBalance,
-        description,
-      });
-    });
-  }
-
-  async addCredits(userId: string, amount: number, description: string): Promise<void> {
-    const [user] = await db.select({ credits: users.credits }).from(users).where(eq(users.id, userId));
-    const currentCredits = user?.credits || 0;
-    const newBalance = currentCredits + amount;
-
-    await db.transaction(async (tx) => {
-      // Update user credits
-      await tx
-        .update(users)
-        .set({ credits: newBalance })
-        .where(eq(users.id, userId));
-
-      // Record credit transaction
-      await tx.insert(creditTransactions).values({
-        userId,
-        type: 'purchase',
-        amount: amount,
-        balance: newBalance,
-        description,
-      });
-    });
-  }
-
-  async getCreditTransactions(userId: string, limit: number = 50): Promise<CreditTransaction[]> {
-    return await db
-      .select()
-      .from(creditTransactions)
-      .where(eq(creditTransactions.userId, userId))
-      .orderBy(desc(creditTransactions.createdAt))
-      .limit(limit);
-  }
-
-  async recordUsage(userId: string, actionType: string, creditsUsed: number, description: string, companyId?: string, contactId?: string): Promise<void> {
-    await db.insert(creditUsage).values({
-      userId,
-      actionType,
-      creditsUsed,
-      description,
-      companyId,
-      contactId,
-    });
-  }
-
-  async getCreditUsage(userId: string, limit: number = 50): Promise<CreditUsage[]> {
-    const usage = await db
-      .select({
-        creditUsage,
-        company: companies,
-        contact: contacts,
-      })
-      .from(creditUsage)
-      .leftJoin(companies, eq(creditUsage.companyId, companies.id))
-      .leftJoin(contacts, eq(creditUsage.contactId, contacts.id))
-      .where(eq(creditUsage.userId, userId))
-      .orderBy(desc(creditUsage.createdAt))
-      .limit(limit);
-
-    return usage.map(row => ({
-      ...row.creditUsage,
-      company: row.company || undefined,
-      contact: row.contact || undefined,
-    }));
-  }
-
-  async getDailyCreditUsage(userId: string, days: number = 30): Promise<{ date: string; credits: number }[]> {
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - days);
-
-    const usage = await db
-      .select({
-        date: sql`DATE(${creditUsage.createdAt})`.as('date'),
-        credits: sql`SUM(${creditUsage.creditsUsed})`.as('credits'),
-      })
-      .from(creditUsage)
-      .where(
-        and(
-          eq(creditUsage.userId, userId),
-          sql`${creditUsage.createdAt} >= ${startDate.toISOString()}`
-        )
-      )
-      .groupBy(sql`DATE(${creditUsage.createdAt})`)
-      .orderBy(sql`DATE(${creditUsage.createdAt})`);
-
-    return usage.map(row => ({
-      date: row.date as string,
-      credits: Number(row.credits) || 0,
-    }));
-  }
 
   // User preferences
   async getUserPreferences(userId: string): Promise<UserPreferences | undefined> {
@@ -891,7 +771,7 @@ export class DatabaseStorage implements IStorage {
 
   async getUserActivityStats(userId: string): Promise<{ lastLogin?: Date; totalLogins: number; creditsUsed: number }> {
     // Get user's last login
-    const [user] = await db.select({ lastLogin: users.lastLogin }).from(users).where(eq(users.id, userId));
+    const [user] = await db.select({ lastLogin: users.lastLoginAt }).from(users).where(eq(users.id, userId));
     
     // Get total credits used from credit usage table
     const creditsUsedResult = await db
