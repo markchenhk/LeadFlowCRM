@@ -1,0 +1,65 @@
+# Multi-stage build for Node.js application
+FROM node:18-alpine AS base
+
+# Install dependencies only when needed
+FROM base AS deps
+RUN apk add --no-cache libc6-compat python3 make g++
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+COPY pyproject.toml ./
+COPY uv.lock ./
+
+# Install Node.js dependencies
+RUN npm ci --only=production --ignore-scripts
+
+# Install Python dependencies
+RUN apk add --no-cache python3 py3-pip py3-venv
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+RUN pip install --no-cache-dir beautifulsoup4 lxml requests
+
+# Rebuild the source code only when needed
+FROM base AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+# Build application
+RUN npm run build
+
+# Production image, copy all the files and run the app
+FROM base AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=5000
+
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nextjs
+
+# Copy Python virtual environment
+COPY --from=deps /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Copy the built application
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/package*.json ./
+COPY --from=deps /app/node_modules ./node_modules
+
+# Copy Python scripts and other necessary files
+COPY --from=builder /app/server/services ./server/services
+COPY --from=builder /app/shared ./shared
+
+# Create directory for client assets in production
+RUN mkdir -p client/dist
+COPY --from=builder /app/client/dist ./client/dist
+
+USER nextjs
+
+EXPOSE 5000
+
+ENV PORT=5000
+
+CMD ["node", "dist/index.js"]
