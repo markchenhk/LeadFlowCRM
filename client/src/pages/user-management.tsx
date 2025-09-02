@@ -288,7 +288,7 @@ export default function UserManagement() {
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Total Credits</p>
                 <p className="text-3xl font-bold text-foreground mt-1" data-testid="stat-total-credits">
-                  {users.reduce((sum, user) => sum + (user.creditBalance || 0), 0)}
+                  {users.reduce((sum, user) => sum + (user.role === 'admin' ? 0 : (user.creditBalance || 0)), 0)} + Unlimited (Admin)
                 </p>
               </div>
               <CreditCard className="text-blue-500" size={24} />
@@ -378,7 +378,7 @@ export default function UserManagement() {
                         <span>ID: {user.id.slice(0, 8)}...</span>
                         <span className="flex items-center">
                           <CreditCard size={12} className="mr-1" />
-                          {user.creditBalance || 0} credits
+                          {user.role === 'admin' ? 'Unlimited' : (user.creditBalance || 0)} credits
                         </span>
                         {user.subscriptionPlan && (
                           <span className="flex items-center">
@@ -720,7 +720,7 @@ function UserDetailsDialog({ user, activity }: { user: EnhancedUser; activity?: 
                     </p>
                     {user.subscriptionPlan && (
                       <p className="text-sm text-muted-foreground">
-                        ${user.subscriptionPlan.price}/mo - {user.subscriptionPlan.creditsPerMonth} credits
+                        ${user.subscriptionPlan.price}/mo - {user.role === 'admin' ? 'Unlimited' : user.subscriptionPlan.creditsPerMonth} credits
                       </p>
                     )}
                   </div>

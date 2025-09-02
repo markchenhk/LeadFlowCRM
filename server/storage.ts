@@ -428,41 +428,71 @@ export class DatabaseStorage implements IStorage {
 
   // Credit system methods
   async getUserCredits(userId: string): Promise<number> {
-    const [user] = await db.select({ credits: users.credits }).from(users).where(eq(users.id, userId));
+    const [user] = await db.select({ credits: users.credits, role: users.role }).from(users).where(eq(users.id, userId));
+    // Admin users effectively have unlimited credits
+    if (user?.role === 'admin') {
+      return 999999; // Display a high number for UI purposes
+    }
     return user?.credits || 0;
   }
 
   async hasEnoughCredits(userId: string, requiredCredits: number): Promise<boolean> {
+    // Admin users have unlimited credits
+    const user = await this.getUser(userId);
+    if (user?.role === 'admin') {
+      return true;
+    }
+    
     const currentCredits = await this.getUserCredits(userId);
     return currentCredits >= requiredCredits;
   }
 
   async consumeCredits(userId: string, amount: number, actionType: string, description: string, companyId?: string, contactId?: string): Promise<void> {
-    const currentCredits = await this.getUserCredits(userId);
-    const newBalance = currentCredits - amount;
+    // Admin users don't consume credits but we still track their usage for analytics
+    const user = await this.getUser(userId);
+    const isAdmin = user?.role === 'admin';
+    
+    if (!isAdmin) {
+      const currentCredits = await this.getUserCredits(userId);
+      const newBalance = currentCredits - amount;
 
-    // Update user credits
-    await db.update(users).set({ credits: newBalance }).where(eq(users.id, userId));
+      if (newBalance < 0) {
+        throw new Error('Insufficient credits');
+      }
 
-    // Log credit usage
-    await db.insert(creditUsage).values({
-      userId,
-      actionType,
-      creditsUsed: amount,
-      companyId,
-      contactId,
-      description,
-    });
+      // Update user credits (only for non-admin users)
+      await db.update(users).set({ credits: newBalance }).where(eq(users.id, userId));
 
-    // Log transaction
-    await db.insert(creditTransactions).values({
-      userId,
-      type: 'usage',
-      amount: -amount,
-      balance: newBalance,
-      description,
-      referenceType: 'usage'
-    });
+      // Log credit usage
+      await db.insert(creditUsage).values({
+        userId,
+        actionType,
+        creditsUsed: amount,
+        companyId,
+        contactId,
+        description,
+      });
+
+      // Log transaction
+      await db.insert(creditTransactions).values({
+        userId,
+        type: 'usage',
+        amount: -amount,
+        balance: newBalance,
+        description,
+        referenceType: 'usage'
+      });
+    } else {
+      // For admin users, only record usage for analytics (no credit deduction)
+      await db.insert(creditUsage).values({
+        userId,
+        actionType,
+        creditsUsed: amount,
+        companyId,
+        contactId,
+        description,
+      });
+    }
   }
 
   async addCredits(userId: string, amount: number, type: string, description: string, referenceId?: string, referenceType?: string): Promise<void> {
