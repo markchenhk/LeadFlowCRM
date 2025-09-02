@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
-import { User, Settings, Shield, CreditCard, BarChart3, Trash2 } from "lucide-react";
+import { User, Shield, CreditCard, BarChart3, Trash2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -45,10 +44,7 @@ export default function AccountPage() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [location] = useLocation();
-  
-  // Get the active tab from URL params or default to 'account'
-  const activeTab = location.includes('?tab=') ? location.split('?tab=')[1] : 'account';
+  const [activeTab, setActiveTab] = useState('account');
 
   // Fetch user details with credits
   const { data: userDetails } = useQuery<UserWithCredits>({
@@ -216,62 +212,57 @@ export default function AccountPage() {
         <Card className="md:col-span-1">
           <CardContent className="p-0">
             <nav className="space-y-2">
-              <Link href="/account?tab=account">
-                <Button
-                  variant={activeTab === 'account' ? 'secondary' : 'ghost'}
-                  className="w-full justify-start"
-                  data-testid="nav-account"
-                >
-                  <User className="mr-2 h-4 w-4" />
-                  Account
-                </Button>
-              </Link>
+              <Button
+                variant={activeTab === 'account' ? 'secondary' : 'ghost'}
+                className="w-full justify-start"
+                onClick={() => setActiveTab('account')}
+                data-testid="nav-account"
+              >
+                <User className="mr-2 h-4 w-4" />
+                Account
+              </Button>
               
-              <Link href="/account?tab=security">
-                <Button
-                  variant={activeTab === 'security' ? 'secondary' : 'ghost'}
-                  className="w-full justify-start"
-                  data-testid="nav-security"
-                >
-                  <Shield className="mr-2 h-4 w-4" />
-                  Security
-                </Button>
-              </Link>
+              <Button
+                variant={activeTab === 'security' ? 'secondary' : 'ghost'}
+                className="w-full justify-start"
+                onClick={() => setActiveTab('security')}
+                data-testid="nav-security"
+              >
+                <Shield className="mr-2 h-4 w-4" />
+                Security
+              </Button>
               
-              <Link href="/account?tab=billing">
-                <Button
-                  variant={activeTab === 'billing' ? 'secondary' : 'ghost'}
-                  className="w-full justify-start"
-                  data-testid="nav-billing"
-                >
-                  <CreditCard className="mr-2 h-4 w-4" />
-                  Billing
-                </Button>
-              </Link>
+              <Button
+                variant={activeTab === 'billing' ? 'secondary' : 'ghost'}
+                className="w-full justify-start"
+                onClick={() => setActiveTab('billing')}
+                data-testid="nav-billing"
+              >
+                <CreditCard className="mr-2 h-4 w-4" />
+                Billing
+              </Button>
               
-              <Link href="/account?tab=credit-usage">
-                <Button
-                  variant={activeTab === 'credit-usage' ? 'secondary' : 'ghost'}
-                  className="w-full justify-start"
-                  data-testid="nav-credit-usage"
-                >
-                  <BarChart3 className="mr-2 h-4 w-4" />
-                  Credit usage
-                </Button>
-              </Link>
+              <Button
+                variant={activeTab === 'credit-usage' ? 'secondary' : 'ghost'}
+                className="w-full justify-start"
+                onClick={() => setActiveTab('credit-usage')}
+                data-testid="nav-credit-usage"
+              >
+                <BarChart3 className="mr-2 h-4 w-4" />
+                Credit usage
+              </Button>
               
               <Separator className="my-4" />
               
-              <Link href="/account?tab=delete">
-                <Button
-                  variant={activeTab === 'delete' ? 'secondary' : 'ghost'}
-                  className="w-full justify-start text-destructive"
-                  data-testid="nav-delete"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Delete account
-                </Button>
-              </Link>
+              <Button
+                variant={activeTab === 'delete' ? 'secondary' : 'ghost'}
+                className="w-full justify-start text-destructive"
+                onClick={() => setActiveTab('delete')}
+                data-testid="nav-delete"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete account
+              </Button>
             </nav>
           </CardContent>
         </Card>
