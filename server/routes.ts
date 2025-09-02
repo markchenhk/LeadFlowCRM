@@ -1127,16 +1127,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         `Company search for ${domain}` : 
         `Individual search with filters`;
       
-      await storage.deductCredits(userId, requiredCredits, searchDescription);
-      
-      // Record usage tracking
-      await storage.recordUsage(
-        userId,
-        isCompanySearch ? 'company_search' : 'individual_search',
-        requiredCredits,
-        searchDescription,
-        companyId
-      );
+      await storage.consumeCredits(userId, requiredCredits, isCompanySearch ? 'company_search' : 'individual_search', searchDescription, companyId);
 
       // Update API usage tracking
       for (const service of enabledServices) {
