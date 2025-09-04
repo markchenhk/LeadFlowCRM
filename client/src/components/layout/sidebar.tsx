@@ -21,7 +21,6 @@ const navigation = [
   { name: "Lead Discovery", href: "/lead-discovery", icon: Search },
   { name: "Contacts", href: "/contacts", icon: Users },
   { name: "Companies", href: "/companies", icon: Building },
-  { name: "Analytics", href: "/analytics", icon: BarChart3 },
   { name: "Account", href: "/account", icon: CreditCard },
 ];
 

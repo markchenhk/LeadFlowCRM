@@ -31,9 +31,9 @@ export default function Dashboard() {
 
   // Mock user data for demo - in production this would come from useAuth
   const currentUser = {
-    id: "default-user",
-    username: "admin",
-    role: "admin",
+    id: "22167dfd-2225-470a-b02a-ff1033699c7a",
+    username: "Mark",
+    role: "user",
     createdAt: new Date().toISOString(),
   };
 
@@ -51,9 +51,8 @@ export default function Dashboard() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-              EasyLeadFlow Dashboard
+              Dashboard
             </h2>
-            <p className="text-muted-foreground mt-1 text-lg">B2B Lead Discovery Platform</p>
           </div>
           <div className="flex items-center gap-4">
             {/* User Info */}
@@ -66,10 +65,6 @@ export default function Dashboard() {
                 <p className="text-muted-foreground capitalize">{currentUser.role}</p>
               </div>
             </div>
-            <Button className="btn-primary" data-testid="button-add-company">
-              <Plus size={18} className="mr-2" />
-              Add Company
-            </Button>
           </div>
         </div>
       </header>
