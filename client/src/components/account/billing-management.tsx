@@ -100,9 +100,15 @@ export function BillingManagement() {
     },
     onSuccess: (data) => {
       // Redirect to Stripe checkout
+      console.log('Checkout success callback called with data:', data);
       if (data.sessionUrl) {
-        window.location.href = data.sessionUrl;
+        console.log('About to redirect to:', data.sessionUrl);
+        // Use a slight delay to ensure state updates are processed
+        setTimeout(() => {
+          window.location.href = data.sessionUrl;
+        }, 100);
       } else {
+        console.error('No sessionUrl in response:', data);
         toast({
           title: "Error",
           description: "Failed to get checkout URL from server",
@@ -204,6 +210,7 @@ export function BillingManagement() {
   const filteredPlans = plans.filter(plan => plan.billingCycle === selectedCycle);
 
   const handlePlanUpgrade = (planName: string) => {
+    console.log('Starting checkout for plan:', planName, 'cycle:', selectedCycle);
     createCheckout.mutate({ planName, billingCycle: selectedCycle });
   };
 
@@ -228,6 +235,7 @@ export function BillingManagement() {
 
   // Show loading state while plans are loading (subscription can be null if not authenticated)
   // But don't show loading if checkout is in progress
+  console.log('Render state:', { isLoadingPlans, isCheckoutPending: createCheckout.isPending });
   if (isLoadingPlans && !createCheckout.isPending) {
     return (
       <div className="space-y-6">
