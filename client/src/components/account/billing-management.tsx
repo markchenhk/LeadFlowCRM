@@ -21,7 +21,7 @@ interface SubscriptionPlan {
   creditsPerMonth: number;
   price: string;
   billingCycle: 'monthly' | 'yearly';
-  features: string[];
+  features: string[] | { features: string[] };
   isActive: boolean;
 }
 
@@ -398,7 +398,7 @@ export function BillingManagement() {
                   
                   <CardContent>
                     <ul className="space-y-2 mb-6">
-                      {(Array.isArray(plan.features) ? plan.features : []).map((feature: string, index: number) => (
+                      {(Array.isArray(plan.features) ? plan.features : plan.features?.features || []).map((feature: string, index: number) => (
                         <li key={index} className="flex items-center text-sm">
                           <Check className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
                           {feature}

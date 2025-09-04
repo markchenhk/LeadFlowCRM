@@ -60,8 +60,13 @@ export function useAuth(): AuthState {
       console.error('Logout error:', error);
     }
 
-    // Clear all cached data and invalidate auth query to trigger re-fetch
+    // Clear all cached data
     queryClient.clear();
+    
+    // Set auth data to null immediately for instant UI update
+    queryClient.setQueryData(['/api/auth/me'], null);
+    
+    // Also invalidate to ensure fresh data on next auth check
     queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
   };
 
