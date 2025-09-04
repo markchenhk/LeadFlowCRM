@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { Link } from "wouter";
 import { 
@@ -37,7 +38,19 @@ interface SidebarProps {
 
 export default function Sidebar({ user, onLogout }: SidebarProps) {
   const [location] = useLocation();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const isAdmin = user?.role === 'admin';
+  
+  const handleLogout = async () => {
+    if (isLoggingOut || !onLogout) return;
+    
+    setIsLoggingOut(true);
+    try {
+      await onLogout();
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
 
   return (
     <aside className="w-64 bg-card border-r border-border flex flex-col">
@@ -132,7 +145,8 @@ export default function Sidebar({ user, onLogout }: SidebarProps) {
             <Button 
               variant="ghost" 
               size="sm" 
-              onClick={onLogout}
+              onClick={handleLogout}
+              disabled={isLoggingOut}
               className="ml-2"
               data-testid="button-logout"
             >

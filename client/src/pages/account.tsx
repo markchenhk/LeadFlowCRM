@@ -41,22 +41,58 @@ interface UserPreferences {
 }
 
 export default function AccountPage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('account');
 
   // Fetch user details with credits
-  const { data: userDetails } = useQuery<UserWithCredits>({
+  const { data: userDetails, isLoading: isLoadingProfile } = useQuery<UserWithCredits>({
     queryKey: ["/api/account/profile"],
     enabled: !!user,
   });
 
   // Fetch user preferences
-  const { data: preferences } = useQuery<UserPreferences>({
+  const { data: preferences, isLoading: isLoadingPreferences } = useQuery<UserPreferences>({
     queryKey: ["/api/account/preferences"],
     enabled: !!user,
   });
+
+  // Show loading state while authenticating or loading essential data
+  if (isLoading || !isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="text-muted-foreground">
+            {isLoading ? "Loading..." : "Please log in to access your account"}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show loading state while data is being fetched
+  if (isLoadingProfile || isLoadingPreferences) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto px-4 py-8">
+          <div className="max-w-4xl mx-auto space-y-6">
+            <div className="h-8 w-64 bg-gray-200 animate-pulse rounded mb-6"></div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2 space-y-6">
+                <div className="h-96 bg-gray-200 animate-pulse rounded"></div>
+              </div>
+              <div className="space-y-6">
+                <div className="h-48 bg-gray-200 animate-pulse rounded"></div>
+                <div className="h-48 bg-gray-200 animate-pulse rounded"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Update profile mutation
   const updateProfile = useMutation({
