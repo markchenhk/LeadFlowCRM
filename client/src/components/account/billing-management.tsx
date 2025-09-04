@@ -102,6 +102,12 @@ export function BillingManagement() {
       // Redirect to Stripe checkout
       if (data.sessionUrl) {
         window.location.href = data.sessionUrl;
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to get checkout URL from server",
+          variant: "destructive",
+        });
       }
     },
     onError: (error: any) => {

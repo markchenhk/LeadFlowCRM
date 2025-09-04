@@ -1430,8 +1430,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           quantity: 1,
         }],
         mode: 'subscription',
-        success_url: `${req.headers.origin}/account?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${req.headers.origin}/account`,
+        success_url: `${req.protocol}://${req.get('host')}/account?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${req.protocol}://${req.get('host')}/account`,
         metadata: {
           userId: req.user!.id,
           planName: selectedPlan.name,
