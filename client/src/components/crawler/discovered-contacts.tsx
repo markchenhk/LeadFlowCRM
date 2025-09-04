@@ -437,23 +437,11 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
             </div>
           ) : (
             <>
-              {/* Sources Summary */}
-              <div className="mb-4 p-3 bg-muted/30 rounded-lg">
-                <h4 className="font-semibold text-sm mb-2">Email Sources Found:</h4>
-                <div className="flex gap-4 text-xs">
-                  {Object.entries(emailsBySource).map(([source, sourceEmails]) => (
-                    <div key={source} className="flex items-center gap-1">
-                      <div className="w-2 h-2 rounded-full bg-primary"></div>
-                      <span className="font-medium">{source.replace('anymailfinder', 'AnyMailFinder')}: {sourceEmails.length} contacts</span>
-                    </div>
-                  ))}
+              {companyDataEntries.length > 0 && (
+                <div className="mb-4 text-xs text-muted-foreground p-2 bg-blue-50 dark:bg-blue-950 rounded border">
+                  <strong>Company data enriched by Pubrio</strong> - Industry, size, and location information added
                 </div>
-                {companyDataEntries.length > 0 && (
-                  <div className="text-xs text-muted-foreground mt-2 p-2 bg-blue-50 dark:bg-blue-950 rounded border">
-                    <strong>Company data enriched by Pubrio</strong> - Industry, size, and location information added
-                  </div>
-                )}
-              </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {actualEmailContacts.map((emailData, index) => (

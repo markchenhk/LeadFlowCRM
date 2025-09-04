@@ -295,9 +295,6 @@ export default function LeadDiscovery() {
                       <span className="text-sm font-medium">
                         Discovering emails from {currentDomain}...
                       </span>
-                      <span className="text-sm text-muted-foreground">
-                        Using {enabledServices.length} API service{enabledServices.length > 1 ? 's' : ''}
-                      </span>
                     </div>
                     <div className="w-full bg-muted rounded-full h-2">
                       <div 
