@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { 
   Search, 
   Users, 
@@ -15,7 +16,7 @@ import {
   Shield
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { User as UserType } from "@shared/schema";
+import type { User as UserType, SubscriptionPlan } from "@shared/schema";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: Activity },
@@ -40,6 +41,12 @@ export default function Sidebar({ user, onLogout }: SidebarProps) {
   const [location] = useLocation();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const isAdmin = user?.role === 'admin';
+
+  // Get user subscription info for displaying plan
+  const { data: subscription } = useQuery<{ user: UserType; plan?: SubscriptionPlan }>({
+    queryKey: ["/api/account/subscription"],
+    enabled: !!user, // Only fetch if user exists
+  });
   
   const handleLogout = async () => {
     if (isLoggingOut || !onLogout) return;
@@ -139,8 +146,8 @@ export default function Sidebar({ user, onLogout }: SidebarProps) {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium">{user?.username || 'User'}</p>
-              <p className="text-xs text-muted-foreground truncate capitalize">
-                {user?.role || 'user'}
+              <p className="text-xs text-muted-foreground truncate">
+                {subscription?.plan ? subscription.plan.displayName : 'Free Plan'}
               </p>
             </div>
           </div>

@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Users, Building, TrendingUp, Target, User, MapPin } from "lucide-react";
 import { WorldMap } from "@/components/world-map";
-import type { Company, Contact } from "@shared/schema";
+import type { Company, Contact, User as UserType, SubscriptionPlan } from "@shared/schema";
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useQuery<{
@@ -29,13 +29,16 @@ export default function Dashboard() {
     queryKey: ["/api/companies"],
   });
 
-  // Mock user data for demo - in production this would come from useAuth
-  const currentUser = {
-    id: "22167dfd-2225-470a-b02a-ff1033699c7a",
-    username: "Mark",
-    role: "user",
-    createdAt: new Date().toISOString(),
-  };
+  // Get real user data from auth hook  
+  const { data: authData } = useQuery<{ user: UserType }>({
+    queryKey: ["/api/auth/me"],
+  });
+  const currentUser = authData?.user;
+
+  // Get user subscription info
+  const { data: subscription } = useQuery<{ user: UserType; plan?: SubscriptionPlan }>({
+    queryKey: ["/api/account/subscription"],
+  });
 
   const getStatusColor = (lastContact: string) => {
     const days = Math.floor((Date.now() - new Date(lastContact).getTime()) / (1000 * 60 * 60 * 24));
@@ -61,8 +64,10 @@ export default function Dashboard() {
                 <User className="text-primary-foreground" size={16} />
               </div>
               <div className="text-sm">
-                <p className="font-medium">{currentUser.username}</p>
-                <p className="text-muted-foreground capitalize">{currentUser.role}</p>
+                <p className="font-medium">{currentUser?.username || 'User'}</p>
+                <p className="text-muted-foreground capitalize">
+                  {subscription?.plan ? subscription.plan.displayName : 'Free'}
+                </p>
               </div>
             </div>
           </div>
