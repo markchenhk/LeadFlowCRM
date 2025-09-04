@@ -61,17 +61,17 @@ export function BillingManagement() {
   const queryClient = useQueryClient();
 
   // Fetch current subscription
-  const { data: subscription } = useQuery<UserSubscription>({
+  const { data: subscription, isLoading: isLoadingSubscription } = useQuery<UserSubscription>({
     queryKey: ["/api/account/subscription"],
   });
 
   // Fetch available plans
-  const { data: plans = [] } = useQuery<SubscriptionPlan[]>({
+  const { data: plans = [], isLoading: isLoadingPlans } = useQuery<SubscriptionPlan[]>({
     queryKey: ["/api/subscription-plans"],
   });
 
   // Fetch billing history
-  const { data: billingHistory = [] } = useQuery<BillingRecord[]>({
+  const { data: billingHistory = [], isLoading: isLoadingBillingHistory } = useQuery<BillingRecord[]>({
     queryKey: ["/api/account/billing-history"],
   });
 
@@ -202,6 +202,47 @@ export function BillingManagement() {
       default: return 'secondary';
     }
   };
+
+  // Show loading state while essential data is loading
+  if (isLoadingSubscription || isLoadingPlans) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <div className="h-6 w-48 bg-gray-200 animate-pulse rounded"></div>
+            <div className="h-4 w-32 bg-gray-200 animate-pulse rounded mt-2"></div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="h-4 w-full bg-gray-200 animate-pulse rounded"></div>
+              <div className="h-4 w-3/4 bg-gray-200 animate-pulse rounded"></div>
+              <div className="h-4 w-1/2 bg-gray-200 animate-pulse rounded"></div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <div className="h-6 w-48 bg-gray-200 animate-pulse rounded"></div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="border rounded-lg p-6">
+                  <div className="h-6 w-24 bg-gray-200 animate-pulse rounded mb-4"></div>
+                  <div className="h-8 w-16 bg-gray-200 animate-pulse rounded mb-2"></div>
+                  <div className="space-y-2">
+                    <div className="h-4 w-full bg-gray-200 animate-pulse rounded"></div>
+                    <div className="h-4 w-3/4 bg-gray-200 animate-pulse rounded"></div>
+                  </div>
+                  <div className="h-10 w-full bg-gray-200 animate-pulse rounded mt-6"></div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -334,7 +375,7 @@ export function BillingManagement() {
                   
                   <CardContent>
                     <ul className="space-y-2 mb-6">
-                      {(Array.isArray(plan.features) ? plan.features : plan.features?.features || []).map((feature, index) => (
+                      {(Array.isArray(plan.features) ? plan.features : []).map((feature: string, index: number) => (
                         <li key={index} className="flex items-center text-sm">
                           <Check className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
                           {feature}
