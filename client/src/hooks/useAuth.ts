@@ -60,8 +60,9 @@ export function useAuth(): AuthState {
       console.error('Logout error:', error);
     }
 
-    // Clear all cached data
+    // Clear all cached data and invalidate auth query to trigger re-fetch
     queryClient.clear();
+    queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
   };
 
   return {
