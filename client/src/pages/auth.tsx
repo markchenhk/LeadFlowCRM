@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -18,6 +18,7 @@ interface AuthPageProps {
 export default function AuthPage({ onLogin }: AuthPageProps) {
   const [isLogin, setIsLogin] = useState(true);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const loginForm = useForm<LoginData>({
     resolver: zodResolver(loginSchema),
@@ -59,7 +60,9 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
         title: "Welcome back!",
         description: "You have been logged in successfully.",
       });
-      onLogin(); // Just call onLogin without parameters
+      // Invalidate auth query to refresh authentication state
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+      onLogin(); // Call onLogin to hide auth form
     },
     onError: (error: any) => {
       toast({
