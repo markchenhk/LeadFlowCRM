@@ -12,7 +12,7 @@ import { loginSchema, registerSchema, type LoginData, type RegisterData } from "
 import { Search, UserPlus, LogIn } from "lucide-react";
 
 interface AuthPageProps {
-  onLogin: (user: any, token: string) => void;
+  onLogin: () => void;
 }
 
 export default function AuthPage({ onLogin }: AuthPageProps) {
@@ -44,6 +44,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(data),
+        credentials: "include", // Include cookies for session auth
       });
 
       if (!response.ok) {
@@ -58,7 +59,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
         title: "Welcome back!",
         description: "You have been logged in successfully.",
       });
-      onLogin(data.user, data.token);
+      onLogin(); // Just call onLogin without parameters
     },
     onError: (error: any) => {
       toast({

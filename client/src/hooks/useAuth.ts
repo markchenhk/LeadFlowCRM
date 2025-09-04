@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { User } from '../../../shared/schema';
 
@@ -6,49 +5,48 @@ interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (user: User, token: string) => void;
-  logout: () => void;
+  login: (username: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 export function useAuth(): AuthState {
-  const [authToken, setAuthToken] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
-  // Check if user is authenticated
-  const { data: authData, isLoading } = useQuery({
+  // Check if user is authenticated using session cookies
+  const { data: authData, isLoading, error } = useQuery({
     queryKey: ['/api/auth/me'],
     queryFn: async () => {
       const response = await fetch('/api/auth/me', {
-        headers: {
-          'Authorization': `Bearer ${authToken}`,
-        },
+        credentials: 'include', // Include cookies for session auth
       });
       
       if (!response.ok) {
-        throw new Error('Not authenticated');
+        return null; // Return null instead of throwing to handle unauthenticated state
       }
       
       return response.json();
     },
-    enabled: !!authToken,
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
-  // Initialize auth token from localStorage on mount
-  useEffect(() => {
-    const token = localStorage.getItem('authToken');
-    if (token) {
-      setAuthToken(token);
-    }
-  }, []);
+  const login = async (username: string, password: string) => {
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ username, password }),
+      credentials: 'include', // Include cookies
+    });
 
-  const login = (user: User, token: string) => {
-    localStorage.setItem('authToken', token);
-    setAuthToken(token);
-    
-    // Set the user data in cache
-    queryClient.setQueryData(['/api/auth/me'], { user });
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'Login failed');
+    }
+
+    // Refresh auth data after successful login
+    queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
   };
 
   const logout = async () => {
@@ -56,18 +54,12 @@ export function useAuth(): AuthState {
       // Call logout endpoint to invalidate session
       await fetch('/api/auth/logout', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${authToken}`,
-        },
+        credentials: 'include', // Include cookies
       });
     } catch (error) {
       console.error('Logout error:', error);
     }
 
-    // Clear local state
-    localStorage.removeItem('authToken');
-    setAuthToken(null);
-    
     // Clear all cached data
     queryClient.clear();
   };
@@ -75,7 +67,7 @@ export function useAuth(): AuthState {
   return {
     user: authData?.user || null,
     isAuthenticated: !!authData?.user,
-    isLoading: isLoading && !!authToken,
+    isLoading: isLoading,
     login,
     logout,
   };

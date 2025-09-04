@@ -19,7 +19,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useState } from "react";
 
 function Router() {
-  const { user, isAuthenticated, isLoading, login, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
   const [showAuth, setShowAuth] = useState(false);
 
   // Show loading state while checking authentication
@@ -57,7 +57,7 @@ function Router() {
 
   // Show auth page if user clicked get started
   if (showAuth) {
-    return <AuthPage onLogin={login} />;
+    return <AuthPage onLogin={() => setShowAuth(false)} />;
   }
 
   // Show landing page for non-authenticated users
