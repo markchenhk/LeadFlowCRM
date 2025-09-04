@@ -221,7 +221,8 @@ export function BillingManagement() {
   };
 
   // Show loading state while plans are loading (subscription can be null if not authenticated)
-  if (isLoadingPlans) {
+  // But don't show loading if checkout is in progress
+  if (isLoadingPlans && !createCheckout.isPending) {
     return (
       <div className="space-y-6">
         <Card>
@@ -407,7 +408,12 @@ export function BillingManagement() {
                       onClick={() => handlePlanUpgrade(plan.name)}
                       data-testid={`button-select-plan-${plan.name}`}
                     >
-                      {isCurrentPlan ? 'Current Plan' : 'Select Plan'}
+                      {createCheckout.isPending ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"></div>
+                          Redirecting to checkout...
+                        </>
+                      ) : isCurrentPlan ? 'Current Plan' : 'Select Plan'}
                     </Button>
                   </CardContent>
                 </Card>
