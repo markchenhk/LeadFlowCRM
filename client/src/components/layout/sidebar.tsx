@@ -47,8 +47,11 @@ export default function Sidebar({ user, onLogout }: SidebarProps) {
     setIsLoggingOut(true);
     try {
       await onLogout();
+    } catch (error) {
+      console.error('Logout failed:', error);
     } finally {
-      setIsLoggingOut(false);
+      // Don't reset isLoggingOut immediately since logout should redirect to landing page
+      // The component will unmount anyway
     }
   };
 

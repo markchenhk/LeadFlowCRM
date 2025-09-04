@@ -45,7 +45,12 @@ export function useAuth(): AuthState {
       throw new Error(errorData.message || 'Login failed');
     }
 
-    // Refresh auth data after successful login
+    const loginData = await response.json();
+
+    // Set the user data immediately in cache
+    queryClient.setQueryData(['/api/auth/me'], loginData);
+    
+    // Also invalidate to ensure fresh data
     queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
   };
 
@@ -60,14 +65,9 @@ export function useAuth(): AuthState {
       console.error('Logout error:', error);
     }
 
-    // Clear all cached data
-    queryClient.clear();
-    
-    // Set auth data to null immediately for instant UI update
+    // Clear all cached data and set auth to null
     queryClient.setQueryData(['/api/auth/me'], null);
-    
-    // Also invalidate to ensure fresh data on next auth check
-    queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+    queryClient.clear();
   };
 
   return {
