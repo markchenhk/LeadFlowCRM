@@ -117,7 +117,6 @@ export default function LeadDiscovery() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold">Lead Discovery</h2>
-            <p className="text-muted-foreground">Discover email contacts using external API services</p>
           </div>
           <div className="flex items-center gap-4">
             <div className="text-right">
@@ -125,19 +124,6 @@ export default function LeadDiscovery() {
                 {discoveryResults?.emailsFound || 0}
               </div>
               <div className="text-xs text-muted-foreground">Emails discovered</div>
-            </div>
-            <div className="flex items-center gap-2">
-              {enabledServices.length > 0 ? (
-                <Badge variant="default" className="text-xs">
-                  <CheckCircle className="h-3 w-3 mr-1" />
-                  {enabledServices.length} Service{enabledServices.length > 1 ? 's' : ''} Active
-                </Badge>
-              ) : (
-                <Badge variant="destructive" className="text-xs">
-                  <AlertCircle className="h-3 w-3 mr-1" />
-                  No Services
-                </Badge>
-              )}
             </div>
           </div>
         </div>
