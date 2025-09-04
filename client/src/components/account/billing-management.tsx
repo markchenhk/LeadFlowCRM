@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { CreditCard, Calendar, Check, X, AlertTriangle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format, parseISO, addMonths, addYears, isBefore } from 'date-fns';
+import { PaymentMethodManagement } from "./payment-method-management";
 
 interface SubscriptionPlan {
   id: string;
@@ -74,22 +75,22 @@ export function BillingManagement() {
     queryKey: ["/api/account/billing-history"],
   });
 
-  // Update subscription mutation
-  const updateSubscription = useMutation({
+  // Create Stripe checkout session
+  const createCheckout = useMutation({
     mutationFn: async (planData: { planName: string; billingCycle: string }) => {
-      return await apiRequest("POST", "/api/account/subscription/update", planData);
+      const response = await apiRequest("POST", "/api/account/subscription/create-checkout", planData);
+      return await response.json();
     },
-    onSuccess: () => {
-      toast({
-        title: "Subscription updated",
-        description: "Your subscription has been updated successfully.",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/account/subscription"] });
+    onSuccess: (data) => {
+      // Redirect to Stripe checkout
+      if (data.sessionUrl) {
+        window.location.href = data.sessionUrl;
+      }
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to update subscription",
+        description: error.message || "Failed to create checkout session",
         variant: "destructive",
       });
     },
@@ -116,6 +117,30 @@ export function BillingManagement() {
     },
   });
 
+  // Confirm subscription after successful payment
+  const confirmSubscription = useMutation({
+    mutationFn: async (sessionId: string) => {
+      const response = await apiRequest("POST", "/api/account/subscription/confirm", { sessionId });
+      return await response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Payment successful!",
+        description: "Your subscription has been activated successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/account/subscription"] });
+      // Clean up URL
+      window.history.replaceState({}, document.title, "/account");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Payment confirmation failed",
+        description: error.message || "Failed to confirm payment",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Update billing settings mutation
   const updateBillingSettings = useMutation({
     mutationFn: async (settings: { autoRefill: boolean; creditThreshold: number }) => {
@@ -137,6 +162,16 @@ export function BillingManagement() {
     },
   });
 
+  // Handle successful payment return from Stripe
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionId = urlParams.get('session_id');
+    
+    if (sessionId && !confirmSubscription.isPending) {
+      confirmSubscription.mutate(sessionId);
+    }
+  }, [confirmSubscription]);
+
   const user = subscription?.user;
   const currentPlan = subscription?.plan;
   const isFreePlan = user?.subscriptionPlan === 'free';
@@ -146,7 +181,7 @@ export function BillingManagement() {
   const filteredPlans = plans.filter(plan => plan.billingCycle === selectedCycle);
 
   const handlePlanUpgrade = (planName: string) => {
-    updateSubscription.mutate({ planName, billingCycle: selectedCycle });
+    createCheckout.mutate({ planName, billingCycle: selectedCycle });
   };
 
   const getStatusBadgeVariant = (status: string) => {
@@ -310,7 +345,7 @@ export function BillingManagement() {
                     <Button
                       className="w-full"
                       variant={isCurrentPlan ? "outline" : "default"}
-                      disabled={isCurrentPlan || updateSubscription.isPending}
+                      disabled={isCurrentPlan || createCheckout.isPending}
                       onClick={() => handlePlanUpgrade(plan.name)}
                       data-testid={`button-select-plan-${plan.name}`}
                     >
@@ -382,31 +417,8 @@ export function BillingManagement() {
         </CardContent>
       </Card>
 
-      {/* Payment Details */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Payment Details</CardTitle>
-              <CardDescription>
-                Manage your payment method and billing information
-              </CardDescription>
-            </div>
-            <Button variant="outline" data-testid="button-edit-payment">
-              Edit Payment method
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-3">
-            <CreditCard className="h-8 w-8 text-muted-foreground" />
-            <div>
-              <div className="font-medium">card (visa ending in 4446)</div>
-              <div className="text-sm text-muted-foreground">Default payment method</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Payment Methods */}
+      <PaymentMethodManagement />
 
       {/* Billing History */}
       <Card>

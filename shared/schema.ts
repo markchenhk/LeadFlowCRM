@@ -20,6 +20,7 @@ export const users = pgTable("users", {
   autoRefill: boolean("auto_refill").default(false),
   // Subscription
   subscriptionId: varchar("subscription_id"),
+  stripeCustomerId: varchar("stripe_customer_id"),
   subscriptionPlan: text("subscription_plan").default("free"), // free, starter, pro, enterprise
   subscriptionStatus: text("subscription_status").default("active"), // active, cancelled, expired
   billingCycle: text("billing_cycle").default("monthly"), // monthly, yearly

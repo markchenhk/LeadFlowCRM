@@ -16,6 +16,15 @@ import { spawn } from "child_process";
 import path from "path";
 import { EmailDiscoveryManager } from "./services/email-discovery";
 import { createHunterService } from "./services/hunter";
+import Stripe from "stripe";
+
+// Initialize Stripe
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2024-06-20",
+});
 
 // Background email finding function
 async function processEmailFindingForContacts(contacts: any[]) {
@@ -1364,39 +1373,309 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/account/subscription/update", authenticateUser, async (req: AuthenticatedRequest, res) => {
+  // Stripe: Create checkout session for subscription
+  app.post("/api/account/subscription/create-checkout", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { planName, billingCycle } = req.body;
       
-      // In a real implementation, this would integrate with Stripe
-      // For now, just update the user's subscription plan
-      const updatedUser = await storage.updateUser(req.user!.id, {
-        subscriptionPlan: planName,
-        billingCycle: billingCycle,
-        subscriptionStatus: 'active'
+      // Get plan details
+      const plans = await storage.getSubscriptionPlans();
+      const selectedPlan = plans.find(p => p.name === planName && p.billingCycle === billingCycle);
+      
+      if (!selectedPlan) {
+        return res.status(400).json({ message: "Invalid subscription plan" });
+      }
+
+      // Get or create Stripe customer
+      const user = await storage.getUser(req.user!.id);
+      let stripeCustomerId = user?.stripeCustomerId;
+      
+      if (!stripeCustomerId) {
+        const customer = await stripe.customers.create({
+          email: user?.email,
+          metadata: {
+            userId: req.user!.id,
+            username: user?.username || ''
+          }
+        });
+        stripeCustomerId = customer.id;
+        
+        // Save Stripe customer ID
+        await storage.updateUser(req.user!.id, {
+          stripeCustomerId: stripeCustomerId
+        });
+      }
+
+      // Create Stripe Price if not exists (in production, create these via Stripe Dashboard)
+      const priceAmount = Math.round(selectedPlan.price * 100); // Convert to cents
+      const interval = billingCycle === 'yearly' ? 'year' : 'month';
+
+      // Create checkout session
+      const session = await stripe.checkout.sessions.create({
+        customer: stripeCustomerId,
+        payment_method_types: ['card'],
+        billing_address_collection: 'required',
+        line_items: [{
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: selectedPlan.displayName,
+              description: `${selectedPlan.creditsPerMonth} credits per ${billingCycle === 'yearly' ? 'year' : 'month'}`,
+            },
+            unit_amount: priceAmount,
+            recurring: {
+              interval: interval,
+            },
+          },
+          quantity: 1,
+        }],
+        mode: 'subscription',
+        success_url: `${req.headers.origin}/account?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${req.headers.origin}/account`,
+        metadata: {
+          userId: req.user!.id,
+          planName: selectedPlan.name,
+          billingCycle: billingCycle
+        }
       });
 
-      const { password, ...userProfile } = updatedUser;
-      res.json(userProfile);
+      res.json({ 
+        sessionUrl: session.url,
+        sessionId: session.id 
+      });
     } catch (error) {
-      console.error('Error updating subscription:', error);
-      res.status(500).json({ message: "Failed to update subscription" });
+      console.error('Error creating checkout session:', error);
+      res.status(500).json({ message: "Failed to create checkout session" });
     }
   });
 
+  // Stripe: Handle successful subscription
+  app.post("/api/account/subscription/confirm", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { sessionId } = req.body;
+      
+      // Retrieve the checkout session
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      
+      if (session.payment_status === 'paid') {
+        const subscription = await stripe.subscriptions.retrieve(session.subscription as string);
+        
+        // Update user subscription in database
+        await storage.updateUser(req.user!.id, {
+          subscriptionId: subscription.id,
+          subscriptionPlan: session.metadata?.planName || 'basic',
+          billingCycle: session.metadata?.billingCycle || 'monthly',
+          subscriptionStatus: 'active',
+          subscriptionEndsAt: new Date(subscription.current_period_end * 1000)
+        });
+
+        res.json({ success: true, subscription });
+      } else {
+        res.status(400).json({ message: "Payment not completed" });
+      }
+    } catch (error) {
+      console.error('Error confirming subscription:', error);
+      res.status(500).json({ message: "Failed to confirm subscription" });
+    }
+  });
+
+  // Stripe: Cancel subscription
   app.post("/api/account/subscription/cancel", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      // In a real implementation, this would cancel the Stripe subscription
-      // For now, just update the user's subscription status
-      const updatedUser = await storage.updateUser(req.user!.id, {
+      const user = await storage.getUser(req.user!.id);
+      
+      if (!user?.subscriptionId) {
+        return res.status(400).json({ message: "No active subscription found" });
+      }
+
+      // Cancel at period end to honor billing cycle
+      const subscription = await stripe.subscriptions.update(user.subscriptionId, {
+        cancel_at_period_end: true
+      });
+
+      // Update user subscription status
+      await storage.updateUser(req.user!.id, {
         subscriptionStatus: 'cancelled'
       });
 
-      const { password, ...userProfile } = updatedUser;
-      res.json(userProfile);
+      res.json({ 
+        success: true,
+        message: "Subscription will cancel at the end of the current billing period",
+        endsAt: new Date(subscription.current_period_end * 1000)
+      });
     } catch (error) {
       console.error('Error cancelling subscription:', error);
       res.status(500).json({ message: "Failed to cancel subscription" });
+    }
+  });
+
+  // Stripe webhook handler
+  app.post("/api/webhooks/stripe", async (req, res) => {
+    const sig = req.headers['stripe-signature'] as string;
+    
+    let event;
+    try {
+      // In production, set STRIPE_WEBHOOK_SECRET in environment
+      const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+      if (webhookSecret) {
+        event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
+      } else {
+        // For development - just parse the event directly
+        event = req.body;
+      }
+    } catch (err: any) {
+      console.log(`Webhook signature verification failed.`, err.message);
+      return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    try {
+      // Handle the event
+      switch (event.type) {
+        case 'customer.subscription.created':
+        case 'customer.subscription.updated':
+          const subscription = event.data.object;
+          const userId = subscription.metadata?.userId;
+          
+          if (userId) {
+            await storage.updateUser(userId, {
+              subscriptionId: subscription.id,
+              subscriptionStatus: subscription.status,
+              subscriptionEndsAt: new Date(subscription.current_period_end * 1000)
+            });
+            
+            // Add credits based on plan
+            const planName = subscription.metadata?.planName || 'basic';
+            const plans = await storage.getSubscriptionPlans();
+            const plan = plans.find(p => p.name === planName);
+            
+            if (plan && subscription.status === 'active') {
+              await storage.updateUser(userId, {
+                credits: plan.creditsPerMonth
+              });
+            }
+            
+            console.log(`Subscription ${subscription.status} for user ${userId}`);
+          }
+          break;
+
+        case 'customer.subscription.deleted':
+          const deletedSubscription = event.data.object;
+          const deletedUserId = deletedSubscription.metadata?.userId;
+          
+          if (deletedUserId) {
+            await storage.updateUser(deletedUserId, {
+              subscriptionStatus: 'cancelled',
+              subscriptionPlan: 'free'
+            });
+            console.log(`Subscription cancelled for user ${deletedUserId}`);
+          }
+          break;
+
+        case 'invoice.payment_succeeded':
+          const invoice = event.data.object;
+          if (invoice.subscription) {
+            const subscription = await stripe.subscriptions.retrieve(invoice.subscription);
+            const userId = subscription.metadata?.userId;
+            
+            if (userId) {
+              // Renew credits on successful payment
+              const planName = subscription.metadata?.planName || 'basic';
+              const plans = await storage.getSubscriptionPlans();
+              const plan = plans.find(p => p.name === planName);
+              
+              if (plan) {
+                await storage.updateUser(userId, {
+                  credits: plan.creditsPerMonth,
+                  subscriptionStatus: 'active'
+                });
+                console.log(`Credits renewed for user ${userId}`);
+              }
+            }
+          }
+          break;
+
+        case 'invoice.payment_failed':
+          const failedInvoice = event.data.object;
+          if (failedInvoice.subscription) {
+            const subscription = await stripe.subscriptions.retrieve(failedInvoice.subscription);
+            const userId = subscription.metadata?.userId;
+            
+            if (userId) {
+              await storage.updateUser(userId, {
+                subscriptionStatus: 'past_due'
+              });
+              console.log(`Payment failed for user ${userId}`);
+            }
+          }
+          break;
+
+        default:
+          console.log(`Unhandled event type ${event.type}`);
+      }
+
+      res.json({ received: true });
+    } catch (error) {
+      console.error('Webhook processing error:', error);
+      res.status(500).json({ error: 'Webhook processing failed' });
+    }
+  });
+
+  // Payment method management
+  app.post("/api/account/payment-method/setup", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const user = await storage.getUser(req.user!.id);
+      
+      if (!user?.stripeCustomerId) {
+        return res.status(400).json({ message: "No Stripe customer found" });
+      }
+
+      // Create setup intent for adding payment method
+      const setupIntent = await stripe.setupIntents.create({
+        customer: user.stripeCustomerId,
+        payment_method_types: ['card'],
+      });
+
+      res.json({ 
+        clientSecret: setupIntent.client_secret,
+        setupIntentId: setupIntent.id 
+      });
+    } catch (error) {
+      console.error('Error creating setup intent:', error);
+      res.status(500).json({ message: "Failed to create payment method setup" });
+    }
+  });
+
+  app.get("/api/account/payment-methods", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const user = await storage.getUser(req.user!.id);
+      
+      if (!user?.stripeCustomerId) {
+        return res.json([]);
+      }
+
+      // Get customer's payment methods
+      const paymentMethods = await stripe.paymentMethods.list({
+        customer: user.stripeCustomerId,
+        type: 'card',
+      });
+
+      res.json(paymentMethods.data);
+    } catch (error) {
+      console.error('Error fetching payment methods:', error);
+      res.status(500).json({ message: "Failed to fetch payment methods" });
+    }
+  });
+
+  app.delete("/api/account/payment-method/:paymentMethodId", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { paymentMethodId } = req.params;
+      
+      await stripe.paymentMethods.detach(paymentMethodId);
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error removing payment method:', error);
+      res.status(500).json({ message: "Failed to remove payment method" });
     }
   });
 
