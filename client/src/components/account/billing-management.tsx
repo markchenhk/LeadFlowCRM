@@ -64,6 +64,22 @@ export function BillingManagement() {
   const { data: subscription, isLoading: isLoadingSubscription, error: subscriptionError } = useQuery<UserSubscription>({
     queryKey: ["/api/account/subscription"],
     retry: false,
+    queryFn: async () => {
+      const response = await fetch('/api/account/subscription', {
+        credentials: 'include'
+      });
+      
+      if (response.status === 401) {
+        // Return null for unauthenticated instead of throwing
+        return null;
+      }
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      return response.json();
+    }
   });
 
   // Fetch available plans
@@ -204,30 +220,8 @@ export function BillingManagement() {
     }
   };
 
-  // Handle authentication errors
-  if (subscriptionError && subscriptionError.message?.includes('401')) {
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-center space-y-4">
-              <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto" />
-              <div>
-                <h3 className="text-lg font-semibold">Authentication Required</h3>
-                <p className="text-muted-foreground">Please log in again to access your billing information.</p>
-              </div>
-              <Button onClick={() => window.location.reload()}>
-                Refresh Page
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  // Show loading state while essential data is loading
-  if (isLoadingSubscription || isLoadingPlans) {
+  // Show loading state while plans are loading (subscription can be null if not authenticated)
+  if (isLoadingPlans) {
     return (
       <div className="space-y-6">
         <Card>
