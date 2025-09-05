@@ -4,7 +4,7 @@ import * as schema from "@shared/schema";
 
 // Determine which database to use
 const useRemotePostgres = process.env.USE_REMOTE_POSTGRES === 'true';
-const remoteDbUrl = `postgresql://easyleadflow:${process.env.POSTGRES_PASSWORD}@47.254.120.218:5432/easyleadflow`;
+const remoteDbUrl = `postgresql://easyleadflow:${process.env.POSTGRES_PASSWORD}@47.254.120.218:8765/easyleadflow`;
 
 let DATABASE_URL: string;
 
