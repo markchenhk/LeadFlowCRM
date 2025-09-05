@@ -7,7 +7,7 @@ services:
       PORT: 6000
       DATABASE_URL: postgresql://easyleadflow:${POSTGRES_PASSWORD}@47.254.120.218:5432/easyleadflow
       PGHOST: 47.254.120.218
-      PGPORT: 5432
+      PGPORT: 8765
       PGUSER: easyleadflow
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: easyleadflow
