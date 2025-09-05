@@ -15,7 +15,7 @@ COPY uv.lock ./
 RUN npm ci --only=production --ignore-scripts
 
 # Install Python dependencies
-RUN apk add --no-cache python3 py3-pip py3-venv
+RUN apk add --no-cache python3 py3-pip
 RUN python3 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --no-cache-dir beautifulsoup4 lxml requests
@@ -25,6 +25,9 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+
+# Install all dependencies including devDependencies for build
+RUN npm ci
 
 # Build application
 RUN npm run build
@@ -46,15 +49,13 @@ ENV PATH="/opt/venv/bin:$PATH"
 # Copy the built application
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/package*.json ./
-COPY --from=deps /app/node_modules ./node_modules
+
+# Install only production dependencies for runtime
+RUN npm ci --only=production --ignore-scripts
 
 # Copy Python scripts and other necessary files
 COPY --from=builder /app/server/services ./server/services
 COPY --from=builder /app/shared ./shared
-
-# Create directory for client assets in production
-RUN mkdir -p client/dist
-COPY --from=builder /app/client/dist ./client/dist
 
 USER nextjs
 
