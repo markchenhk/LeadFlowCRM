@@ -36,6 +36,7 @@ if [ ! -f ".env" ]; then
         echo "  - PUBRIO_API_KEY"
         echo "  - GOOGLE_CLIENT_ID"
         echo "  - GOOGLE_CLIENT_SECRET"
+        echo "  - REPLIT_DOMAINS"
         read -p "Press Enter after you've updated the .env file..."
     else
         echo "❌ .env.example file not found. Please create .env file manually."
@@ -47,7 +48,7 @@ fi
 source .env
 
 # Check required environment variables
-REQUIRED_VARS=("POSTGRES_PASSWORD" "SESSION_SECRET" "STRIPE_SECRET_KEY" "VITE_STRIPE_PUBLIC_KEY" "GOOGLE_CLIENT_ID" "GOOGLE_CLIENT_SECRET")
+REQUIRED_VARS=("POSTGRES_PASSWORD" "SESSION_SECRET" "STRIPE_SECRET_KEY" "VITE_STRIPE_PUBLIC_KEY" "GOOGLE_CLIENT_ID" "GOOGLE_CLIENT_SECRET" "REPLIT_DOMAINS")
 MISSING_VARS=()
 
 for var in "${REQUIRED_VARS[@]}"; do
