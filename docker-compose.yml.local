@@ -48,26 +48,9 @@ services:
       timeout: 10s
       retries: 3
 
-  # Nginx Reverse Proxy (optional, for production SSL/load balancing)
-  nginx:
-    image: nginx:alpine
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./ssl:/etc/nginx/ssl:ro
-      - nginx_logs:/var/log/nginx
-    depends_on:
-      - app
-    restart: unless-stopped
-    profiles:
-      - production
-
 volumes:
   postgres_data:
   app_logs:
-  nginx_logs:
 
 networks:
   default:
