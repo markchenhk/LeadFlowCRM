@@ -10,12 +10,13 @@ if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
 }
 
 // Configure Google OAuth strategy
+const callbackURL = `https://${process.env.REPLIT_DOMAINS || '6341cd5c-0d66-4b18-84ce-b74044d06030-00-l6cl1cnq2169.kirk.replit.dev'}/api/auth/google/callback`;
+console.log('Google OAuth callback URL:', callbackURL);
+
 passport.use(new GoogleStrategy({
   clientID: process.env.GOOGLE_CLIENT_ID,
   clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-  callbackURL: process.env.REPLIT_DOMAINS 
-    ? `https://${process.env.REPLIT_DOMAINS}/api/auth/google/callback`
-    : `http://localhost:5000/api/auth/google/callback`
+  callbackURL: callbackURL
 }, async (accessToken, refreshToken, profile, done) => {
   try {
     // Extract user info from Google profile
