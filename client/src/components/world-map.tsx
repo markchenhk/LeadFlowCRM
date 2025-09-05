@@ -26,6 +26,21 @@ const getCoordinatesForCountry = (country: string): [number, number] | null => {
     "Germany": [10.4515, 51.1657],
     "France": [2.2137, 46.2276],
     "Canada": [-106.3468, 56.1304],
+    "South Korea": [128.0, 36.0],
+    "Taiwan": [121.0, 24.0],
+    "New Zealand": [174.0, -41.0],
+    "Italy": [12.5, 41.9],
+    "Spain": [-3.7, 40.4],
+    "Switzerland": [8.2, 47.0],
+    "Sweden": [18.1, 59.3],
+    "India": [78.9, 20.6],
+    "Thailand": [100.9, 15.9],
+    "Malaysia": [101.9, 4.2],
+    "Philippines": [121.8, 12.9],
+    "Indonesia": [113.9, -0.8],
+    "Vietnam": [108.3, 14.1],
+    "Brazil": [-51.9, -14.2],
+    "Mexico": [-102.6, 23.6],
   };
   
   return countryCoordinates[country] || null;
