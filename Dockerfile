@@ -40,6 +40,9 @@ RUN npm run build
 FROM base AS runner
 WORKDIR /app
 
+# Install PostgreSQL client for pg_isready
+RUN apk add --no-cache postgresql-client
+
 ENV NODE_ENV=production
 ENV PORT=6000
 
@@ -53,6 +56,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 # Copy the built application
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/drizzle.config.ts ./drizzle.config.ts
 
 # Install only production dependencies for runtime
 RUN npm ci --only=production --ignore-scripts
