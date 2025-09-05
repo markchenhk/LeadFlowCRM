@@ -98,7 +98,7 @@ export interface IStorage {
   getSubscriptionPlanById(id: string): Promise<SubscriptionPlan | undefined>;
   
   // Enhanced user management methods
-  getUsersWithSubscriptionInfo(): Promise<(User & { subscriptionPlanDetails?: SubscriptionPlan; creditBalance: number })[]>;
+  getUsersWithSubscriptionInfo(): Promise<(User & { subscriptionPlan?: SubscriptionPlan; creditBalance: number })[]>;
   resetUserPassword(userId: string, newPassword: string): Promise<void>;
   updateUserStatus(userId: string, isActive: boolean): Promise<User>;
   getUserActivityStats(userId: string): Promise<{ lastLogin?: Date; totalLogins: number; creditsUsed: number }>;
@@ -747,7 +747,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Enhanced user management methods
-  async getUsersWithSubscriptionInfo(): Promise<(User & { subscriptionPlanDetails?: SubscriptionPlan; creditBalance: number })[]> {
+  async getUsersWithSubscriptionInfo(): Promise<(User & { subscriptionPlan?: SubscriptionPlan; creditBalance: number })[]> {
     const usersWithInfo = await db
       .select({
         user: users,
@@ -762,7 +762,7 @@ export class DatabaseStorage implements IStorage {
       const creditBalance = await this.getUserCredits(row.user.id);
       result.push({
         ...row.user,
-        subscriptionPlanDetails: row.subscriptionPlan || undefined,
+        subscriptionPlan: row.subscriptionPlan || undefined,
         creditBalance,
       });
     }

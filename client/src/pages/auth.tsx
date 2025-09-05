@@ -8,7 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { loginSchema, registerSchema, type LoginData, type RegisterData } from "@shared/schema";
+import { loginSchema, registerSchema, type LoginData, type RegisterData } from "../../../shared/schema";
 import { Search, UserPlus, LogIn } from "lucide-react";
 
 interface AuthPageProps {

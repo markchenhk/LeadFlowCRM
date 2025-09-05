@@ -30,8 +30,6 @@ if [ ! -f ".env" ]; then
         echo "Required variables:"
         echo "  - POSTGRES_PASSWORD"
         echo "  - SESSION_SECRET"
-        echo "  - STRIPE_SECRET_KEY"
-        echo "  - VITE_STRIPE_PUBLIC_KEY"
         echo "  - ANYMAILFINDER_API_KEY"
         echo "  - PUBRIO_API_KEY"
         read -p "Press Enter after you've updated the .env file..."
@@ -45,7 +43,7 @@ fi
 source .env
 
 # Check required environment variables
-REQUIRED_VARS=("POSTGRES_PASSWORD" "SESSION_SECRET" "STRIPE_SECRET_KEY" "VITE_STRIPE_PUBLIC_KEY")
+REQUIRED_VARS=("POSTGRES_PASSWORD" "SESSION_SECRET")
 MISSING_VARS=()
 
 for var in "${REQUIRED_VARS[@]}"; do

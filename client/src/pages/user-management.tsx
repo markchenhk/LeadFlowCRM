@@ -34,13 +34,13 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import type { User } from "@shared/schema";
 
-interface EnhancedUser extends Omit<User, 'subscriptionPlan'> {
+interface EnhancedUser extends User {
   subscriptionPlan?: {
     name: string;
     displayName: string;
     price: number;
     creditsPerMonth: number;
-  } | string | null;
+  };
   creditBalance: number;
 }
 
@@ -380,7 +380,7 @@ export default function UserManagement() {
                           <CreditCard size={12} className="mr-1" />
                           {user.role === 'admin' ? 'Unlimited' : (user.creditBalance || 0)} credits
                         </span>
-                        {user.subscriptionPlan && typeof user.subscriptionPlan === 'object' && (
+                        {user.subscriptionPlan && (
                           <span className="flex items-center">
                             <DollarSign size={12} className="mr-1" />
                             {user.subscriptionPlan.displayName}
@@ -554,7 +554,7 @@ function EditUserDialog({ user, onSubmit, isLoading }: { user: EnhancedUser; onS
   const [username, setUsername] = useState(user.username || "");
   const [email, setEmail] = useState(user.email || "");
   const [role, setRole] = useState(user.role || "user");
-  const [subscriptionPlan, setSubscriptionPlan] = useState(typeof user.subscriptionPlan === 'object' ? user.subscriptionPlan?.name || "" : user.subscriptionPlan || "");
+  const [subscriptionPlan, setSubscriptionPlan] = useState(user.subscriptionPlan?.name || "");
 
   // Fetch subscription plans for selection
   const { data: plans = [] } = useQuery<any[]>({
@@ -716,9 +716,9 @@ function UserDetailsDialog({ user, activity }: { user: EnhancedUser; activity?: 
                   <div>
                     <p className="text-sm text-muted-foreground">Subscription Plan</p>
                     <p className="font-medium">
-                      {user.subscriptionPlan && typeof user.subscriptionPlan === 'object' ? user.subscriptionPlan.displayName : typeof user.subscriptionPlan === 'string' ? user.subscriptionPlan : 'No Plan'}
+                      {user.subscriptionPlan ? user.subscriptionPlan.displayName : 'No Plan'}
                     </p>
-                    {user.subscriptionPlan && typeof user.subscriptionPlan === 'object' && (
+                    {user.subscriptionPlan && (
                       <p className="text-sm text-muted-foreground">
                         ${user.subscriptionPlan.price}/mo - {user.role === 'admin' ? 'Unlimited' : user.subscriptionPlan.creditsPerMonth} credits
                       </p>
