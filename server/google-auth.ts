@@ -18,6 +18,13 @@ passport.use(new GoogleStrategy({
     : `http://localhost:5000/api/auth/google/callback`
 }, async (accessToken, refreshToken, profile, done) => {
   try {
+    console.log('Google OAuth profile received:', {
+      id: profile.id,
+      emails: profile.emails,
+      name: profile.name,
+      photos: profile.photos
+    });
+    
     // Extract user info from Google profile
     const googleId = profile.id;
     const email = profile.emails?.[0]?.value;
@@ -25,7 +32,10 @@ passport.use(new GoogleStrategy({
     const lastName = profile.name?.familyName || '';
     const profileImage = profile.photos?.[0]?.value;
     
+    console.log('Extracted user info:', { googleId, email, firstName, lastName });
+    
     if (!email) {
+      console.error('No email provided by Google');
       return done(new Error('No email provided by Google'), false);
     }
 

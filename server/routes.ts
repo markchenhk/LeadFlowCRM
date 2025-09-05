@@ -206,19 +206,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.get('/api/auth/google/callback', async (req, res, next) => {
+    console.log('Google OAuth callback received:', {
+      query: req.query,
+      method: req.method,
+      url: req.url
+    });
+    
     const { passport } = await import('./google-auth.js');
     passport.authenticate('google', {
       failureRedirect: '/?error=google_auth_failed'
     })(req, res, (err: any) => {
       if (err) {
         console.error('Google OAuth error:', err);
+        console.error('Error details:', {
+          message: err.message,
+          stack: err.stack,
+          code: err.code
+        });
         return res.redirect('/?error=google_auth_failed');
       }
       
       // Success - create session token and redirect
       const user = req.user as any;
+      console.log('Google OAuth user received:', user ? 'User found' : 'No user');
+      
       if (user) {
         createSession(user.id).then(token => {
+          console.log('Session created successfully for user:', user.id);
           res.cookie('authToken', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
@@ -230,6 +244,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           res.redirect('/?error=session_failed');
         });
       } else {
+        console.log('No user found in Google OAuth callback');
         res.redirect('/?error=google_auth_failed');
       }
     });
