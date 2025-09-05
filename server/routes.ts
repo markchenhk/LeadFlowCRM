@@ -23,7 +23,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2024-06-20",
+  apiVersion: "2025-08-27.basil",
 });
 
 // Background email finding function
@@ -1392,7 +1392,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!stripeCustomerId) {
         const customer = await stripe.customers.create({
-          email: user?.email,
+          email: user?.email || undefined,
           metadata: {
             userId: req.user!.id,
             username: user?.username || ''
@@ -1407,7 +1407,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Create Stripe Price if not exists (in production, create these via Stripe Dashboard)
-      const priceAmount = Math.round(selectedPlan.price * 100); // Convert to cents
+      const priceAmount = Math.round((selectedPlan.price as unknown as number) * 100); // Convert to cents
       const interval = billingCycle === 'yearly' ? 'year' : 'month';
 
       // Create checkout session
@@ -1466,7 +1466,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           subscriptionPlan: session.metadata?.planName || 'basic',
           billingCycle: session.metadata?.billingCycle || 'monthly',
           subscriptionStatus: 'active',
-          subscriptionEndsAt: new Date(subscription.current_period_end * 1000)
+          subscriptionEndsAt: new Date((subscription as any).current_period_end * 1000)
         });
 
         res.json({ success: true, subscription });
@@ -1501,7 +1501,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ 
         success: true,
         message: "Subscription will cancel at the end of the current billing period",
-        endsAt: new Date(subscription.current_period_end * 1000)
+        endsAt: new Date((subscription as any).current_period_end * 1000)
       });
     } catch (error) {
       console.error('Error cancelling subscription:', error);
@@ -1540,7 +1540,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.updateUser(userId, {
               subscriptionId: subscription.id,
               subscriptionStatus: subscription.status,
-              subscriptionEndsAt: new Date(subscription.current_period_end * 1000)
+              subscriptionEndsAt: new Date((subscription as any).current_period_end * 1000)
             });
             
             // Add credits based on plan

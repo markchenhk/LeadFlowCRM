@@ -98,7 +98,7 @@ export default function Contacts() {
 
   const findEmailMutation = useMutation({
     mutationFn: async (contactId: string) => {
-      setProcessingEmailContacts(prev => new Set([...prev, contactId]));
+      setProcessingEmailContacts(prev => new Set(Array.from(prev).concat(contactId)));
       const response = await apiRequest("POST", `/api/contacts/${contactId}/find-email`);
       return response.json();
     },
@@ -200,7 +200,7 @@ export default function Contacts() {
 
   const verifyEmailMutation = useMutation({
     mutationFn: async (contactId: string) => {
-      setProcessingVerifyContacts(prev => new Set([...prev, contactId]));
+      setProcessingVerifyContacts(prev => new Set(Array.from(prev).concat(contactId)));
       const response = await apiRequest("POST", `/api/contacts/${contactId}/verify-email`);
       return response.json();
     },
