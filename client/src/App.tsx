@@ -1,21 +1,21 @@
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
-import Dashboard from "@/pages/dashboard";
-import LeadDiscovery from "@/pages/lead-discovery";
-import Contacts from "@/pages/contacts";
-import Companies from "@/pages/companies";
-import Settings from "@/pages/settings";
-import UserManagement from "@/pages/user-management";
-import AdminPage from "@/pages/admin";
-import AuthPage from "@/pages/auth";
-import LandingPage from "@/pages/landing";
-import AccountPage from "@/pages/account";
-import MainLayout from "@/components/layout/main-layout";
-import { useAuth } from "@/hooks/useAuth";
+import { Toaster } from "./components/ui/toaster";
+import { TooltipProvider } from "./components/ui/tooltip";
+import NotFound from "./pages/not-found";
+import Dashboard from "./pages/dashboard";
+import LeadDiscovery from "./pages/lead-discovery";
+import Contacts from "./pages/contacts";
+import Companies from "./pages/companies";
+import Settings from "./pages/settings";
+import UserManagement from "./pages/user-management";
+import AdminPage from "./pages/admin";
+import AuthPage from "./pages/auth";
+import LandingPage from "./pages/landing";
+import AccountPage from "./pages/account";
+import MainLayout from "./components/layout/main-layout";
+import { useAuth } from "./hooks/useAuth";
 import { useState } from "react";
 
 function Router() {
