@@ -8,7 +8,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      DATABASE_URL: postgresql://easyleadflow:${POSTGRES_PASSWORD}@postgres:8765/easyleadflow
+      DATABASE_URL: postgresql://easyleadflow:${POSTGRES_PASSWORD}@47.254.120.218:8765/easyleadflow
       PGHOST: postgres
       PGPORT: 8765
       PGUSER: easyleadflow
