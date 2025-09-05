@@ -19,6 +19,16 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
     }
   };
 
+  const scrollToFeatures = () => {
+    const featuresSection = document.getElementById('features');
+    if (featuresSection) {
+      featuresSection.scrollIntoView({ 
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
+  };
+
   const features = [
     {
       icon: Brain,
@@ -120,7 +130,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
               </div>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-4">
-              <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-features">
+              <Button variant="ghost" size="sm" className="hidden md:inline-flex" onClick={scrollToFeatures} data-testid="nav-features">
                 Features
               </Button>
               <Button variant="ghost" size="sm" className="hidden md:inline-flex" onClick={scrollToPricing} data-testid="nav-pricing">
