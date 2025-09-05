@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { useState } from "react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 
 interface VisitorAnalytics {
   totalVisitors: number;
@@ -272,14 +273,97 @@ export default function VisitorAnalytics() {
           </CardContent>
         </Card>
 
-        {/* Daily Traffic Trend */}
+      </div>
+
+      {/* Daily Trend Chart - Full Width */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <TrendingUp size={20} />
+            Daily Traffic Trends
+          </CardTitle>
+          <CardDescription>Visitor and page view trends over time</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {analytics?.dailyStats?.length ? (
+            <div className="h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={analytics.dailyStats.slice().reverse().map(day => ({
+                    ...day,
+                    date: new Date(day.date).toLocaleDateString('en-US', { 
+                      month: 'short', 
+                      day: 'numeric' 
+                    })
+                  }))}
+                  margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="visitorsGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
+                    </linearGradient>
+                    <linearGradient id="pageViewsGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0.1}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                  <XAxis 
+                    dataKey="date" 
+                    className="text-muted-foreground"
+                    tick={{ fontSize: 12 }}
+                  />
+                  <YAxis 
+                    className="text-muted-foreground"
+                    tick={{ fontSize: 12 }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--card))',
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '6px',
+                    }}
+                    labelStyle={{ color: 'hsl(var(--foreground))' }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="visitors"
+                    stroke="hsl(var(--primary))"
+                    fillOpacity={1}
+                    fill="url(#visitorsGradient)"
+                    strokeWidth={2}
+                    name="Unique Visitors"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="pageViews"
+                    stroke="hsl(220, 70%, 50%)"
+                    fillOpacity={1}
+                    fill="url(#pageViewsGradient)"
+                    strokeWidth={2}
+                    name="Page Views"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-80 flex items-center justify-center">
+              <p className="text-muted-foreground">No trend data available for the selected period</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Recent Activity Summary */}
+      <div className="grid grid-cols-1 lg:grid-cols-1 gap-6">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp size={20} />
-              Recent Activity
+              <Activity size={20} />
+              Recent Daily Activity
             </CardTitle>
-            <CardDescription>Daily visitor trends</CardDescription>
+            <CardDescription>Latest visitor activity summary</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
