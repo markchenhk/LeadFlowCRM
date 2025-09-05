@@ -237,6 +237,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Visitor Analytics API (Admin only)
+  app.get("/api/admin/visitor-analytics", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const days = parseInt(req.query.days as string) || 30;
+      const analytics = await storage.getVisitorAnalytics(days);
+      res.json(analytics);
+    } catch (error) {
+      console.error('Error fetching visitor analytics:', error);
+      res.status(500).json({ message: "Failed to fetch visitor analytics" });
+    }
+  });
+
   // Company routes
   app.get("/api/companies", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {

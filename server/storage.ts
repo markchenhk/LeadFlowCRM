@@ -1,6 +1,7 @@
 import { 
   users, companies, contacts, crawlSessions, apiServiceSettings, globalApiSettings,
   creditUsage, creditTransactions, subscriptionPlans, billingHistory, userPreferences,
+  visitorAnalytics,
   type User, type InsertUser,
   type Company, type InsertCompany,
   type Contact, type InsertContact,
@@ -11,7 +12,8 @@ import {
   type CreditTransaction, type InsertCreditTransaction,
   type SubscriptionPlan, type InsertSubscriptionPlan,
   type BillingHistory, type InsertBillingHistory,
-  type UserPreferences, type InsertUserPreferences
+  type UserPreferences, type InsertUserPreferences,
+  type VisitorAnalytics, type InsertVisitorAnalytics
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, like, and, sql, inArray } from "drizzle-orm";
@@ -109,6 +111,18 @@ export interface IStorage {
     totalCompanies: number;
     activeLeads: number;
     successRate: number;
+  }>;
+
+  // Visitor analytics methods
+  trackVisitorAnalytics(data: InsertVisitorAnalytics): Promise<void>;
+  getVisitorAnalytics(days?: number): Promise<{
+    totalVisitors: number;
+    uniqueVisitors: number;
+    pageViews: number;
+    topPages: Array<{ path: string; views: number }>;
+    deviceStats: Array<{ device: string; count: number }>;
+    browserStats: Array<{ browser: string; count: number }>;
+    dailyStats: Array<{ date: string; visitors: number; pageViews: number }>;
   }>;
 }
 
@@ -810,6 +824,118 @@ export class DatabaseStorage implements IStorage {
       lastLogin: user?.lastLogin || undefined,
       totalLogins: 0, // Would need a login tracking table for accurate count
       creditsUsed: totalCreditsUsed,
+    };
+  }
+
+  // Visitor analytics methods
+  async trackVisitorAnalytics(data: InsertVisitorAnalytics): Promise<void> {
+    await db.insert(visitorAnalytics).values(data);
+  }
+
+  async getVisitorAnalytics(days = 30): Promise<{
+    totalVisitors: number;
+    uniqueVisitors: number;
+    pageViews: number;
+    topPages: Array<{ path: string; views: number }>;
+    deviceStats: Array<{ device: string; count: number }>;
+    browserStats: Array<{ browser: string; count: number }>;
+    dailyStats: Array<{ date: string; visitors: number; pageViews: number }>;
+  }> {
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+
+    // Total page views
+    const pageViewsResult = await db
+      .select({ count: sql`COUNT(*)` })
+      .from(visitorAnalytics)
+      .where(sql`${visitorAnalytics.createdAt} >= ${startDate}`)
+      .then(rows => Number(rows[0]?.count || 0));
+
+    // Unique visitors (based on IP + User Agent combination)
+    const uniqueVisitorsResult = await db
+      .select({ count: sql`COUNT(DISTINCT CONCAT(${visitorAnalytics.ipAddress}, ${visitorAnalytics.userAgent}))` })
+      .from(visitorAnalytics)
+      .where(sql`${visitorAnalytics.createdAt} >= ${startDate}`)
+      .then(rows => Number(rows[0]?.count || 0));
+
+    // Total visitors (all visits)
+    const totalVisitorsResult = await db
+      .select({ count: sql`COUNT(*)` })
+      .from(visitorAnalytics)
+      .where(sql`${visitorAnalytics.createdAt} >= ${startDate} AND ${visitorAnalytics.isBot} = false`)
+      .then(rows => Number(rows[0]?.count || 0));
+
+    // Top pages
+    const topPages = await db
+      .select({
+        path: visitorAnalytics.pagePath,
+        views: sql`COUNT(*)`
+      })
+      .from(visitorAnalytics)
+      .where(sql`${visitorAnalytics.createdAt} >= ${startDate} AND ${visitorAnalytics.isBot} = false`)
+      .groupBy(visitorAnalytics.pagePath)
+      .orderBy(desc(sql`COUNT(*)`))
+      .limit(10)
+      .then(rows => rows.map(row => ({
+        path: row.path,
+        views: Number(row.views)
+      })));
+
+    // Device stats
+    const deviceStats = await db
+      .select({
+        device: visitorAnalytics.device,
+        count: sql`COUNT(*)`
+      })
+      .from(visitorAnalytics)
+      .where(sql`${visitorAnalytics.createdAt} >= ${startDate} AND ${visitorAnalytics.isBot} = false`)
+      .groupBy(visitorAnalytics.device)
+      .orderBy(desc(sql`COUNT(*)`))
+      .then(rows => rows.map(row => ({
+        device: row.device || 'Unknown',
+        count: Number(row.count)
+      })));
+
+    // Browser stats
+    const browserStats = await db
+      .select({
+        browser: visitorAnalytics.browser,
+        count: sql`COUNT(*)`
+      })
+      .from(visitorAnalytics)
+      .where(sql`${visitorAnalytics.createdAt} >= ${startDate} AND ${visitorAnalytics.isBot} = false`)
+      .groupBy(visitorAnalytics.browser)
+      .orderBy(desc(sql`COUNT(*)`))
+      .then(rows => rows.map(row => ({
+        browser: row.browser || 'Unknown',
+        count: Number(row.count)
+      })));
+
+    // Daily stats
+    const dailyStats = await db
+      .select({
+        date: sql`DATE(${visitorAnalytics.createdAt})`,
+        visitors: sql`COUNT(DISTINCT CONCAT(${visitorAnalytics.ipAddress}, ${visitorAnalytics.userAgent}))`,
+        pageViews: sql`COUNT(*)`
+      })
+      .from(visitorAnalytics)
+      .where(sql`${visitorAnalytics.createdAt} >= ${startDate} AND ${visitorAnalytics.isBot} = false`)
+      .groupBy(sql`DATE(${visitorAnalytics.createdAt})`)
+      .orderBy(desc(sql`DATE(${visitorAnalytics.createdAt})`))
+      .then(rows => rows.map(row => ({
+        date: row.date as string,
+        visitors: Number(row.visitors),
+        pageViews: Number(row.pageViews)
+      })));
+
+    return {
+      totalVisitors: totalVisitorsResult,
+      uniqueVisitors: uniqueVisitorsResult,
+      pageViews: pageViewsResult,
+      topPages,
+      deviceStats,
+      browserStats,
+      dailyStats
     };
   }
 }

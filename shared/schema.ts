@@ -128,6 +128,24 @@ export const creditUsage = pgTable("credit_usage", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Website Visitor Analytics
+export const visitorAnalytics = pgTable("visitor_analytics", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  ipAddress: varchar("ip_address", { length: 45 }), // supports IPv4 and IPv6
+  userAgent: text("user_agent"),
+  referer: text("referer"),
+  pagePath: text("page_path").notNull(),
+  sessionId: varchar("session_id", { length: 36 }), // UUID for session tracking
+  country: varchar("country", { length: 2 }), // ISO country code
+  city: text("city"),
+  browser: text("browser"),
+  os: text("os"),
+  device: text("device"), // desktop, mobile, tablet
+  isBot: boolean("is_bot").default(false),
+  duration: integer("duration"), // time spent on page in seconds
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Subscription Plans Definition
 export const subscriptionPlans = pgTable("subscription_plans", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -400,6 +418,8 @@ export type CreditTransaction = typeof creditTransactions.$inferSelect;
 export type InsertCreditTransaction = z.infer<typeof insertCreditTransactionSchema>;
 
 export type UserPreferences = typeof userPreferences.$inferSelect;
+export type VisitorAnalytics = typeof visitorAnalytics.$inferSelect;
+export type InsertVisitorAnalytics = typeof visitorAnalytics.$inferInsert;
 export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
 
 export type LoginData = z.infer<typeof loginSchema>;

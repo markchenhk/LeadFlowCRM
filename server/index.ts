@@ -1,10 +1,88 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { storage } from "./storage";
+import { v4 as uuidv4 } from "uuid";
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Visitor tracking middleware
+app.use(async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    // Only track non-API routes (website pages)
+    if (req.path.startsWith('/api') || req.path.startsWith('/_vite') || req.path.includes('.')) {
+      return next();
+    }
+
+    const userAgent = req.headers['user-agent'] || '';
+    const referer = req.headers.referer;
+    const ipAddress = req.ip || req.connection.remoteAddress || '127.0.0.1';
+    
+    // Simple bot detection
+    const botIndicators = ['bot', 'crawler', 'spider', 'scraper', 'facebook', 'twitter'];
+    const isBot = botIndicators.some(indicator => 
+      userAgent.toLowerCase().includes(indicator)
+    );
+    
+    // Parse browser and OS from user agent
+    let browser = 'Unknown';
+    let os = 'Unknown';
+    let device = 'desktop';
+    
+    if (userAgent.includes('Chrome')) browser = 'Chrome';
+    else if (userAgent.includes('Firefox')) browser = 'Firefox';
+    else if (userAgent.includes('Safari')) browser = 'Safari';
+    else if (userAgent.includes('Edge')) browser = 'Edge';
+    
+    if (userAgent.includes('Windows')) os = 'Windows';
+    else if (userAgent.includes('Macintosh')) os = 'macOS';
+    else if (userAgent.includes('Linux')) os = 'Linux';
+    else if (userAgent.includes('Android')) os = 'Android';
+    else if (userAgent.includes('iOS')) os = 'iOS';
+    
+    if (userAgent.includes('Mobile') || userAgent.includes('Android')) device = 'mobile';
+    else if (userAgent.includes('Tablet') || userAgent.includes('iPad')) device = 'tablet';
+    
+    // Generate or get session ID from cookie
+    let sessionId = req.cookies?.visitor_session;
+    if (!sessionId) {
+      sessionId = uuidv4();
+      res.cookie('visitor_session', sessionId, {
+        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax'
+      });
+    }
+    
+    // Record the visit asynchronously (don't block the request)
+    setImmediate(async () => {
+      try {
+        await storage.trackVisitorAnalytics({
+          ipAddress,
+          userAgent,
+          referer,
+          pagePath: req.path,
+          sessionId,
+          browser,
+          os,
+          device,
+          isBot,
+        });
+      } catch (error) {
+        // Silently log tracking errors to avoid disrupting user experience
+        console.error('Visitor tracking error:', error);
+      }
+    });
+    
+  } catch (error) {
+    console.error('Visitor tracking middleware error:', error);
+  }
+  
+  next();
+});
 
 app.use((req, res, next) => {
   const start = Date.now();

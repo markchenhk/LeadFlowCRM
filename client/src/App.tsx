@@ -11,6 +11,7 @@ import Companies from "@/pages/companies";
 import Settings from "@/pages/settings";
 import UserManagement from "@/pages/user-management";
 import AdminPage from "@/pages/admin";
+import VisitorAnalytics from "@/pages/visitor-analytics";
 import AuthPage from "@/pages/auth";
 import LandingPage from "@/pages/landing";
 import AccountPage from "@/pages/account";
@@ -45,6 +46,7 @@ function Router() {
           <Route path="/companies" component={Companies} />
           <Route path="/user-management" component={UserManagement} />
           <Route path="/admin" component={AdminPage} />
+          <Route path="/visitor-analytics" component={VisitorAnalytics} />
           <Route path="/settings">
             <Settings userRole={user?.role || 'user'} />
           </Route>
