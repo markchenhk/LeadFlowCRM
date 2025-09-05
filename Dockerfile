@@ -15,7 +15,7 @@ COPY uv.lock ./
 RUN npm ci --only=production --ignore-scripts
 
 # Install Python dependencies
-RUN apk add --no-cache python3 py3-pip py3-venv
+RUN apk add --no-cache python3 py3-pip
 RUN python3 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --no-cache-dir beautifulsoup4 lxml requests
