@@ -12,7 +12,7 @@ if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
 }
 
 // Configure Google OAuth strategy
-const callbackURL = `https://${process.env.REPLIT_DOMAINS || "6341cd5c-0d66-4b18-84ce-b74044d06030-00-l6cl1cnq2169.kirk.replit.dev"}/api/auth/google/callback`;
+const callbackURL = `https://${process.env.REPLIT_DOMAINS || "6341cd5c-0d66-4b18-84ce-b74044d06030-00-l6cl1cnq2169.kirk.replit.dev"}/rest/oauth2-credential/callback`;
 console.log("Google OAuth callback URL:", callbackURL);
 
 passport.use(
