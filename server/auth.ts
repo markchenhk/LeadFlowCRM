@@ -102,7 +102,7 @@ export async function loginUser(loginData: LoginData): Promise<{ user: User; tok
       eq(users.isActive, true)
     ));
 
-  if (!user || !(await verifyPassword(loginData.password, user.password))) {
+  if (!user || !user.password || !(await verifyPassword(loginData.password, user.password))) {
     return null;
   }
 
