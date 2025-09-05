@@ -1,0 +1,376 @@
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+_app-4520d5417b0eec3c.js:38 
+      /////////////////////
+   ///////////////////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////        Curious and driven?
+  ///////////////@@@@@@@///////        Work with us!
+  ///////////////@@@@@@@///////
+  ///////////////@@@@@@@///////        https://join.replit.com/hack.with.us
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@#//////////////
+   ///////////////////////////
+      /////////////////////
+      
+/t/neuron-digital:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+/t/neuron-digital:1 The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?
+/t/neuron-digital:1 The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.
+_app-4520d5417b0eec3c.js:38 [LaunchDarkly] LaunchDarkly client initialized
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.
+Unrecognized feature: 'ambient-light-sensor'.
+Unrecognized feature: 'ambient-light-sensor'.
+Unrecognized feature: 'ambient-light-sensor'.
+Unrecognized feature: 'ambient-light-sensor'.
+Unrecognized feature: 'ambient-light-sensor'.
+Unrecognized feature: 'battery'.
+Unrecognized feature: 'battery'.
+Unrecognized feature: 'battery'.
+Unrecognized feature: 'battery'.
+Unrecognized feature: 'battery'.
+Unrecognized feature: 'execution-while-not-rendered'.
+Unrecognized feature: 'execution-while-not-rendered'.
+Unrecognized feature: 'execution-while-not-rendered'.
+Unrecognized feature: 'execution-while-not-rendered'.
+Unrecognized feature: 'execution-while-not-rendered'.
+Unrecognized feature: 'execution-while-out-of-viewport'.
+Unrecognized feature: 'execution-while-out-of-viewport'.
+Unrecognized feature: 'execution-while-out-of-viewport'.
+Unrecognized feature: 'execution-while-out-of-viewport'.
+Unrecognized feature: 'execution-while-out-of-viewport'.
+Unrecognized feature: 'layout-animations'.
+Unrecognized feature: 'layout-animations'.
+Unrecognized feature: 'layout-animations'.
+Unrecognized feature: 'layout-animations'.
+Unrecognized feature: 'layout-animations'.
+Unrecognized feature: 'legacy-image-formats'.
+Unrecognized feature: 'legacy-image-formats'.
+Unrecognized feature: 'legacy-image-formats'.
+Unrecognized feature: 'legacy-image-formats'.
+Unrecognized feature: 'legacy-image-formats'.
+Unrecognized feature: 'navigation-override'.
+Unrecognized feature: 'navigation-override'.
+Unrecognized feature: 'navigation-override'.
+Unrecognized feature: 'navigation-override'.
+Unrecognized feature: 'navigation-override'.
+Unrecognized feature: 'oversized-images'.
+Unrecognized feature: 'oversized-images'.
+Unrecognized feature: 'oversized-images'.
+Unrecognized feature: 'oversized-images'.
+Unrecognized feature: 'oversized-images'.
+Unrecognized feature: 'publickey-credentials'.
+Unrecognized feature: 'publickey-credentials'.
+Unrecognized feature: 'publickey-credentials'.
+Unrecognized feature: 'publickey-credentials'.
+Unrecognized feature: 'publickey-credentials'.
+Unrecognized feature: 'speaker-selection'.
+Unrecognized feature: 'speaker-selection'.
+Unrecognized feature: 'speaker-selection'.
+Unrecognized feature: 'speaker-selection'.
+Unrecognized feature: 'speaker-selection'.
+Unrecognized feature: 'unoptimized-images'.
+Unrecognized feature: 'unoptimized-images'.
+Unrecognized feature: 'unoptimized-images'.
+Unrecognized feature: 'unoptimized-images'.
+Unrecognized feature: 'unoptimized-images'.
+Unrecognized feature: 'unsized-media'.
+Unrecognized feature: 'unsized-media'.
+Unrecognized feature: 'unsized-media'.
+Unrecognized feature: 'unsized-media'.
+Unrecognized feature: 'unsized-media'.
+framework-43c1fcfbfa64cbf6.js:1 Unrecognized feature: 'pointer-lock'.
+_ @ framework-43c1fcfbfa64cbf6.js:1
+Allow attribute will take precedence over 'allowfullscreen'.
+Allow attribute will take precedence over 'allowfullscreen'.
+Allow attribute will take precedence over 'allowfullscreen'.
+Allow attribute will take precedence over 'allowfullscreen'.
+Allow attribute will take precedence over 'allowfullscreen'.
+Allow attribute will take precedence over 'allowpaymentrequest'.
+Allow attribute will take precedence over 'allowpaymentrequest'.
+Allow attribute will take precedence over 'allowpaymentrequest'.
+Allow attribute will take precedence over 'allowpaymentrequest'.
+Allow attribute will take precedence over 'allowpaymentrequest'.
+_app-4520d5417b0eec3c.js:38 Please supply your own unrecoverable error handling function
+(anonymous) @ _app-4520d5417b0eec3c.js:38
+6504-dff0f1d90f98792e.js:1 Uncaught (in promise) CrosisError: Client has been destroyed and is unusable
+    at p.openChannel (6504-dff0f1d90f98792e.js:1:43501)
+    at Object.openChannel (4863-838815783d8656b5.js:1:11533)
+    at 236-8ef6869e30b4b86a.js:1:917988
+    at new Promise (<anonymous>)
+    at 236-8ef6869e30b4b86a.js:1:917956
+    at Object.next (main-cd90663bd99ff7eb.js:1:192963)
+    at n (main-cd90663bd99ff7eb.js:1:59305)
+    at u (main-cd90663bd99ff7eb.js:1:59502)
+    at main-cd90663bd99ff7eb.js:1:59561
+    at new Promise (<anonymous>)
+    at main-cd90663bd99ff7eb.js:1:59443
+    at p (236-8ef6869e30b4b86a.js:1:918059)
+    at 236-8ef6869e30b4b86a.js:1:939442
+    at Object.next (main-cd90663bd99ff7eb.js:1:192963)
+    at n (main-cd90663bd99ff7eb.js:1:59305)
+    at u (main-cd90663bd99ff7eb.js:1:59502)
+    at main-cd90663bd99ff7eb.js:1:59561
+    at new Promise (<anonymous>)
+    at main-cd90663bd99ff7eb.js:1:59443
+    at u (236-8ef6869e30b4b86a.js:1:939770)
+    at 236-8ef6869e30b4b86a.js:1:943636
+    at Object.next (main-cd90663bd99ff7eb.js:1:192963)
+    at n (main-cd90663bd99ff7eb.js:1:59305)
+    at u (main-cd90663bd99ff7eb.js:1:59502)
+    at main-cd90663bd99ff7eb.js:1:59561
+    at new Promise (<anonymous>)
+    at main-cd90663bd99ff7eb.js:1:59443
+    at Object.listSpecfile (236-8ef6869e30b4b86a.js:1:944301)
+    at replEnvironmentDesktop-1644adda261deb46.js:1:514268
+    at Object.next (main-cd90663bd99ff7eb.js:1:192963)
+    at n (main-cd90663bd99ff7eb.js:1:59305)
+    at u (main-cd90663bd99ff7eb.js:1:59502)
+_app-4520d5417b0eec3c.js:38 WARN: A component changed from uncontrolled to controlled.
+(anonymous) @ _app-4520d5417b0eec3c.js:38
+_app-4520d5417b0eec3c.js:38 WARN: A component changed from controlled to uncontrolled.
+(anonymous) @ _app-4520d5417b0eec3c.js:38
+_app-4520d5417b0eec3c.js:38 WARN: A component changed from uncontrolled to controlled.
+(anonymous) @ _app-4520d5417b0eec3c.js:38
+6341cd5c-0d66-4b18-84ce-b74044d06030-00-l6cl1cnq2169.kirk.replit.dev/api/auth/me:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+(index):1 Refused to display 'https://accounts.google.com/' in a frame because it set 'X-Frame-Options' to 'deny'.
+LeadFlowCRM:1  Failed to load resource: the server responded with a status of 404 ()
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+Refused to load the font '<URL>' because it violates the following Content Security Policy directive: "font-src 'self' <URL>".
+
+@stripe_stripe-js.js?v=c6de157c:35 Refused to load the script 'https://js.stripe.com/basil/stripe.js' because it violates the following Content Security Policy directive: "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://apis.google.com https://replit.com". Note that 'script-src-elem' was not explicitly set, so 'script-src' is used as a fallback.
+
+injectScript2 @ @stripe_stripe-js.js?v=c6de157c:35
+(anonymous) @ @stripe_stripe-js.js?v=c6de157c:88
+loadScript2 @ @stripe_stripe-js.js?v=c6de157c:71
+getStripePromise2 @ @stripe_stripe-js.js?v=c6de157c:131
+loadStripe2 @ @stripe_stripe-js.js?v=c6de157c:150
+(anonymous) @ payment-method-management.tsx:19
+@stripe_stripe-js.js?v=c6de157c:53 Uncaught (in promise) Error: Failed to load Stripe.js
+    at HTMLScriptElement.<anonymous> (@stripe_stripe-js.js?v=c6de157c:53:12)
+(anonymous) @ @stripe_stripe-js.js?v=c6de157c:53
+script
+injectScript2 @ @stripe_stripe-js.js?v=c6de157c:29
+(anonymous) @ @stripe_stripe-js.js?v=c6de157c:88
+loadScript2 @ @stripe_stripe-js.js?v=c6de157c:71
+getStripePromise2 @ @stripe_stripe-js.js?v=c6de157c:131
+loadStripe2 @ @stripe_stripe-js.js?v=c6de157c:150
+(anonymous) @ payment-method-management.tsx:19
+eruda.js:2  GET https://6341cd5c-0d66-4b18-84ce-b74044d06030-00-l6cl1cnq2169.kirk.replit.dev/api/auth/me 401 (Unauthorized)
+window.fetch @ Network.js:219
+apply @ injected.js:253
+queryFn @ useAuth.ts:19
+fetchFn @ @tanstack_react-query.js?v=c6de157c:840
+run @ @tanstack_react-query.js?v=c6de157c:494
+start @ @tanstack_react-query.js?v=c6de157c:536
+fetch @ @tanstack_react-query.js?v=c6de157c:926
+executeFetch_fn @ @tanstack_react-query.js?v=c6de157c:2211
+onSubscribe @ @tanstack_react-query.js?v=c6de157c:1898
+subscribe @ @tanstack_react-query.js?v=c6de157c:24
+(anonymous) @ @tanstack_react-query.js?v=c6de157c:3022
+subscribeToStore @ chunk-RPCDYKBN.js?v=c6de157c:11984
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=c6de157c:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=c6de157c:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=c6de157c:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=c6de157c:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=c6de157c:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=c6de157c:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=c6de157c:19447
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=c6de157c:18868
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=c6de157c:9119
+commitRootImpl @ chunk-RPCDYKBN.js?v=c6de157c:19432
+commitRoot @ chunk-RPCDYKBN.js?v=c6de157c:19277
+finishConcurrentRender @ chunk-RPCDYKBN.js?v=c6de157c:18805
+performConcurrentWorkOnRoot @ chunk-RPCDYKBN.js?v=c6de157c:18718
+workLoop @ chunk-RPCDYKBN.js?v=c6de157c:197
+flushWork @ chunk-RPCDYKBN.js?v=c6de157c:176
+performWorkUntilDeadline @ chunk-RPCDYKBN.js?v=c6de157c:384
+eruda.js:2 [vite] server connection lost. Polling for restart...
+eruda.js:2  GET https://6341cd5c-0d66-4b18-84ce-b74044d06030-00-l6cl1cnq2169.kirk.replit.dev/ 502 (Bad Gateway)
+window.fetch @ Network.js:219
+apply @ injected.js:253
+ping @ client:736
+waitForSuccessfulPing @ client:749
+(anonymous) @ client:561
+eruda.js:2  GET https://6341cd5c-0d66-4b18-84ce-b74044d06030-00-l6cl1cnq2169.kirk.replit.dev/api/auth/me 401 (Unauthorized)
+window.fetch @ VM136 eruda.js:2
+apply @ VM137 injected.js:253
+queryFn @ VM212 useAuth.ts:7
+fetchFn @ VM170 @tanstack_react-query.js:840
+run @ VM170 @tanstack_react-query.js:494
+start @ VM170 @tanstack_react-query.js:536
+fetch @ VM170 @tanstack_react-query.js:926
+executeFetch_fn @ VM170 @tanstack_react-query.js:2211
+onSubscribe @ VM170 @tanstack_react-query.js:1898
+subscribe @ VM170 @tanstack_react-query.js:24
+(anonymous) @ VM170 @tanstack_react-query.js:3022
+subscribeToStore @ VM165 chunk-RPCDYKBN.js:11984
+commitHookEffectListMount @ VM165 chunk-RPCDYKBN.js:16915
+commitPassiveMountOnFiber @ VM165 chunk-RPCDYKBN.js:18156
+commitPassiveMountEffects_complete @ VM165 chunk-RPCDYKBN.js:18129
+commitPassiveMountEffects_begin @ VM165 chunk-RPCDYKBN.js:18119
+commitPassiveMountEffects @ VM165 chunk-RPCDYKBN.js:18109
+flushPassiveEffectsImpl @ VM165 chunk-RPCDYKBN.js:19490
+flushPassiveEffects @ VM165 chunk-RPCDYKBN.js:19447
+performSyncWorkOnRoot @ VM165 chunk-RPCDYKBN.js:18868
+flushSyncCallbacks @ VM165 chunk-RPCDYKBN.js:9119
+commitRootImpl @ VM165 chunk-RPCDYKBN.js:19432
+commitRoot @ VM165 chunk-RPCDYKBN.js:19277
+finishConcurrentRender @ VM165 chunk-RPCDYKBN.js:18805
+performConcurrentWorkOnRoot @ VM165 chunk-RPCDYKBN.js:18718
+workLoop @ VM165 chunk-RPCDYKBN.js:197
+flushWork @ VM165 chunk-RPCDYKBN.js:176
+performWorkUntilDeadline @ VM165 chunk-RPCDYKBN.js:384
+eruda.js:2 [vite] server connection lost. Polling for restart...
+VM268 eruda.js:2  GET https://6341cd5c-0d66-4b18-84ce-b74044d06030-00-l6cl1cnq2169.kirk.replit.dev/api/auth/me 401 (Unauthorized)
+window.fetch @ VM268 eruda.js:2
+apply @ VM269 injected.js:253
+queryFn @ VM341 useAuth.ts:7
+fetchFn @ VM304 @tanstack_react-query.js:840
+run @ VM304 @tanstack_react-query.js:494
+start @ VM304 @tanstack_react-query.js:536
+fetch @ VM304 @tanstack_react-query.js:926
+executeFetch_fn @ VM304 @tanstack_react-query.js:2211
+onSubscribe @ VM304 @tanstack_react-query.js:1898
+subscribe @ VM304 @tanstack_react-query.js:24
+(anonymous) @ VM304 @tanstack_react-query.js:3022
+subscribeToStore @ VM295 chunk-RPCDYKBN.js:11984
+commitHookEffectListMount @ VM295 chunk-RPCDYKBN.js:16915
+commitPassiveMountOnFiber @ VM295 chunk-RPCDYKBN.js:18156
+commitPassiveMountEffects_complete @ VM295 chunk-RPCDYKBN.js:18129
+commitPassiveMountEffects_begin @ VM295 chunk-RPCDYKBN.js:18119
+commitPassiveMountEffects @ VM295 chunk-RPCDYKBN.js:18109
+flushPassiveEffectsImpl @ VM295 chunk-RPCDYKBN.js:19490
+flushPassiveEffects @ VM295 chunk-RPCDYKBN.js:19447
+performSyncWorkOnRoot @ VM295 chunk-RPCDYKBN.js:18868
+flushSyncCallbacks @ VM295 chunk-RPCDYKBN.js:9119
+commitRootImpl @ VM295 chunk-RPCDYKBN.js:19432
+commitRoot @ VM295 chunk-RPCDYKBN.js:19277
+finishConcurrentRender @ VM295 chunk-RPCDYKBN.js:18805
+performConcurrentWorkOnRoot @ VM295 chunk-RPCDYKBN.js:18718
+workLoop @ VM295 chunk-RPCDYKBN.js:197
+flushWork @ VM295 chunk-RPCDYKBN.js:176
+performWorkUntilDeadline @ VM295 chunk-RPCDYKBN.js:384
+(index):1 Refused to display 'https://accounts.google.com/' in a frame because it set 'X-Frame-Options' to 'deny'.
