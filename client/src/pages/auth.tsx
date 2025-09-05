@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { loginSchema, registerSchema, type LoginData, type RegisterData } from "../../../shared/schema";
-import { Search, UserPlus, LogIn } from "lucide-react";
+import { Search, UserPlus, LogIn, Mail } from "lucide-react";
 
 interface AuthPageProps {
   onLogin: () => void;
@@ -149,6 +149,27 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* Google Sign In */}
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => window.location.href = '/api/auth/google'}
+              data-testid="button-google-signin"
+            >
+              <Mail className="mr-2 h-4 w-4" />
+              Continue with Google
+            </Button>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-border" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">Or continue with email</span>
+              </div>
+            </div>
+
             {isLogin ? (
               <Form {...loginForm}>
                 <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">

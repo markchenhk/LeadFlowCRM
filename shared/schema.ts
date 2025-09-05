@@ -6,14 +6,18 @@ import { z } from "zod";
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  username: text("username").unique(),
+  password: text("password"),
   role: text("role").notNull().default("user"), // "user" or "admin"
   isActive: boolean("is_active").default(true),
   lastLoginAt: timestamp("last_login_at"),
   email: text("email"),
   firstName: text("first_name"),
   lastName: text("last_name"),
+  // OAuth fields
+  googleId: text("google_id").unique(),
+  profileImage: text("profile_image"),
+  authProvider: text("auth_provider").default("local"), // "local", "google"
   // Credit system
   credits: integer("credits").default(0),
   creditThreshold: integer("credit_threshold").default(20), // Alert when below this

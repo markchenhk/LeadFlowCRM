@@ -85,6 +85,7 @@ export async function registerUser(userData: RegisterData): Promise<User> {
       role: userData.role || 'user',
       credits: 1000, // Free plan users start with 1000 credits
       subscriptionPlan: 'free',
+      authProvider: 'local',
     })
     .returning();
 

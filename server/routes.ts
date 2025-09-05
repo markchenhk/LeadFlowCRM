@@ -8,6 +8,7 @@ import {
   loginUser, 
   registerUser, 
   deleteSession,
+  createSession,
   type AuthenticatedRequest 
 } from "./auth";
 import { loginSchema, registerSchema } from "../shared/schema";
@@ -194,6 +195,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/auth/me', authenticateUser, async (req: AuthenticatedRequest, res) => {
     const { password: _, ...userWithoutPassword } = req.user!;
     res.json({ user: userWithoutPassword });
+  });
+
+  // Google OAuth routes
+  app.get('/api/auth/google', (req, res, next) => {
+    const { passport } = require('./google-auth');
+    passport.authenticate('google', {
+      scope: ['profile', 'email']
+    })(req, res, next);
+  });
+
+  app.get('/api/auth/google/callback', (req, res, next) => {
+    const { passport } = require('./google-auth');
+    passport.authenticate('google', {
+      failureRedirect: '/login?error=google_auth_failed'
+    })(req, res, (err: any) => {
+      if (err) {
+        console.error('Google OAuth error:', err);
+        return res.redirect('/login?error=google_auth_failed');
+      }
+      
+      // Success - create session token and redirect
+      const user = req.user as any;
+      if (user) {
+        createSession(user.id).then(token => {
+          res.cookie('authToken', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            maxAge: 24 * 60 * 60 * 1000 // 24 hours
+          });
+          res.redirect('/');
+        }).catch(error => {
+          console.error('Session creation error:', error);
+          res.redirect('/login?error=session_failed');
+        });
+      } else {
+        res.redirect('/login?error=google_auth_failed');
+      }
+    });
   });
   
   // Global API Settings routes (Admin only)
