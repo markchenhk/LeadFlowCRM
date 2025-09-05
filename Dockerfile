@@ -49,7 +49,9 @@ ENV PATH="/opt/venv/bin:$PATH"
 # Copy the built application
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/package*.json ./
-COPY --from=deps /app/node_modules ./node_modules
+
+# Install only production dependencies for runtime
+RUN npm ci --only=production --ignore-scripts
 
 # Copy Python scripts and other necessary files
 COPY --from=builder /app/server/services ./server/services
