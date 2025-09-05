@@ -1,7 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import { registerRoutes } from "./routes";
-import { setupVite, serveStatic, log } from "./vite";
+import { serveStatic, log } from "./vite-static";
 import { storage } from "./storage";
 import { v4 as uuidv4 } from "uuid";
 import { passport } from "./google-auth";
@@ -153,6 +153,10 @@ app.use((req, res, next) => {
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
   if (app.get("env") === "development") {
+    // Import vite dev middleware lazily to avoid bundling it into production
+    // Use string concatenation to prevent esbuild from following this import
+    const viteDevPath = "./vite-" + "dev";
+    const { setupVite } = await import(viteDevPath);
     await setupVite(app, server);
   } else {
     serveStatic(app);

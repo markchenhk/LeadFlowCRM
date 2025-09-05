@@ -59,6 +59,8 @@ RUN npm ci --only=production --ignore-scripts
 
 # Copy Python scripts and other necessary files
 COPY --from=builder /app/server/services ./server/services
+COPY --from=builder /app/server/vite-dev.ts ./server/vite-dev.ts
+COPY --from=builder /app/vite.config.ts ./vite.config.ts
 COPY --from=builder /app/shared ./shared
 
 USER nextjs
