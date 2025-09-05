@@ -97,26 +97,26 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-accent/5 to-primary/5">
       {/* Navigation */}
-      <nav className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-50">
+      <nav className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-50" role="navigation" aria-label="Main navigation">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-3 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => window.location.href = '/'} data-testid="landing-logo-home-link">
+            <div className="flex items-center space-x-2 sm:space-x-3 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => window.location.href = '/'} data-testid="landing-logo-home-link">
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                 <Search className="text-primary-foreground" size={16} />
               </div>
               <div>
                 <span className="font-bold text-lg">EasyLeadFlow</span>
-                <span className="text-xs text-muted-foreground ml-2">B2B Lead Discovery Platform</span>
+                <span className="text-xs text-muted-foreground ml-2 hidden sm:inline">B2B Lead Discovery Platform</span>
               </div>
             </div>
-            <div className="flex items-center space-x-4">
-              <Button variant="ghost" size="sm" data-testid="nav-features">
+            <div className="flex items-center space-x-2 sm:space-x-4">
+              <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-features">
                 Features
               </Button>
-              <Button variant="ghost" size="sm" data-testid="nav-pricing">
+              <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-pricing">
                 Pricing
               </Button>
-              <Button onClick={onGetStarted} size="sm" data-testid="nav-login">
+              <Button onClick={onGetStarted} size="sm" className="hidden sm:inline-flex" data-testid="nav-login">
                 Sign In
               </Button>
               <Button onClick={onGetStarted} className="btn-primary" size="sm" data-testid="nav-signup">
@@ -128,23 +128,24 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
       </nav>
 
       {/* Hero Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8">
+      <main>
+        <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8" role="banner">
         <div className="max-w-7xl mx-auto text-center">
           <div className="max-w-4xl mx-auto">
             <Badge variant="secondary" className="mb-6" data-testid="hero-badge">
               <Brain className="w-3 h-3 mr-1" />
               #1 AI-Powered Lead Generation Platform
             </Badge>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight mb-6" data-testid="hero-title">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6" data-testid="hero-title">
               Generate <span className="text-primary">10x More Leads</span> with
-              <br />
+              <br className="hidden sm:block" />
               AI That Never Sleeps
             </h1>
-            <p className="text-xl text-muted-foreground mb-8 max-w-3xl mx-auto" data-testid="hero-description">
+            <p className="text-lg sm:text-xl text-muted-foreground mb-8 max-w-3xl mx-auto" data-testid="hero-description">
               Stop wasting time on manual prospecting. Our AI finds, verifies, and delivers your ideal B2B prospects 
               automatically - giving you 500% more qualified leads in half the time.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8 sm:mb-12">
               <Button 
                 onClick={onGetStarted} 
                 size="lg" 
@@ -158,7 +159,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
                 Watch Demo
               </Button>
             </div>
-            <div className="flex items-center justify-center space-x-8 text-sm text-muted-foreground">
+            <div className="flex flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-8 text-sm text-muted-foreground">
               <div className="flex items-center">
                 <Check className="h-4 w-4 text-green-500 mr-2" />
                 No credit card required
@@ -177,10 +178,10 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
       </section>
 
       {/* Features Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/20" id="features">
+      <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-muted/20" id="features" role="region" aria-labelledby="features-heading">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4" data-testid="features-title">
+            <h2 id="features-heading" className="text-3xl sm:text-4xl font-bold mb-4" data-testid="features-title">
               Why Top Sales Teams Choose EasyLeadFlow AI
             </h2>
             <p className="text-xl text-muted-foreground max-w-3xl mx-auto" data-testid="features-description">
@@ -189,7 +190,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {features.map((feature, index) => (
               <Card key={index} className="border-2 hover:border-primary/20 transition-colors" data-testid={`feature-card-${index}`}>
                 <CardHeader>
@@ -210,10 +211,10 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
       </section>
 
       {/* Pricing Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8" id="pricing">
+      <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8" id="pricing" role="region" aria-labelledby="pricing-heading">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4" data-testid="pricing-title">
+            <h2 id="pricing-heading" className="text-3xl sm:text-4xl font-bold mb-4" data-testid="pricing-title">
               Choose the plan that fits your needs
             </h2>
             <p className="text-xl text-muted-foreground" data-testid="pricing-description">
@@ -221,7 +222,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 max-w-5xl mx-auto">
             {pricingPlans.map((plan, index) => (
               <Card 
                 key={index} 
@@ -324,6 +325,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
           </Button>
         </div>
       </section>
+      </main>
 
       {/* Footer */}
       <footer className="border-t border-border bg-muted/20 py-12 px-4 sm:px-6 lg:px-8">
