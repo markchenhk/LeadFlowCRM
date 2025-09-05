@@ -1,23 +1,4 @@
 services:
-  # PostgreSQL Database
-  postgres:
-    image: postgres:15-alpine
-    environment:
-      POSTGRES_DB: easyleadflow
-      POSTGRES_USER: easyleadflow
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
-    ports:
-      - "5432:5432"
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U easyleadflow -d easyleadflow"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
   # EasyLeadFlow Application
   app:
     build:
@@ -27,9 +8,9 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      DATABASE_URL: postgresql://easyleadflow:${POSTGRES_PASSWORD}@postgres:5432/easyleadflow
+      DATABASE_URL: postgresql://easyleadflow:${POSTGRES_PASSWORD}@postgres:8765/easyleadflow
       PGHOST: postgres
-      PGPORT: 5432
+      PGPORT: 8765
       PGUSER: easyleadflow
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: easyleadflow
