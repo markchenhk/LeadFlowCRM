@@ -472,7 +472,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Check existing contacts and update them if we have better domain information
-      const existingContacts = await storage.getContacts();
+      const existingContacts = await storage.getContactsByUser(req.user!.id);
       const existingEmailMap = new Map(existingContacts.map(c => [c.email.toLowerCase(), c]));
       
       // Separate new contacts from existing ones that need updates
