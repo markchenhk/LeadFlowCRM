@@ -9,6 +9,16 @@ interface LandingPageProps {
 }
 
 export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps) {
+  const scrollToPricing = () => {
+    const pricingSection = document.getElementById('pricing');
+    if (pricingSection) {
+      pricingSection.scrollIntoView({ 
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
+  };
+
   const features = [
     {
       icon: Brain,
@@ -113,7 +123,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
               <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-features">
                 Features
               </Button>
-              <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-pricing">
+              <Button variant="ghost" size="sm" className="hidden md:inline-flex" onClick={scrollToPricing} data-testid="nav-pricing">
                 Pricing
               </Button>
               <Button onClick={onGetStarted} size="sm" className="hidden sm:inline-flex" data-testid="nav-login">
