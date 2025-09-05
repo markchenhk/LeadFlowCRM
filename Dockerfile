@@ -55,10 +55,6 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/server/services ./server/services
 COPY --from=builder /app/shared ./shared
 
-# Create directory for client assets in production
-RUN mkdir -p client/dist
-COPY --from=builder /app/client/dist ./client/dist
-
 USER nextjs
 
 EXPOSE 6000
