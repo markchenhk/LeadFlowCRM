@@ -282,25 +282,89 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
             </div>
           </CardHeader>
           <CardContent className="pt-0">
-            {/* Show reminder for incomplete company information */}
-            {!isEditingCompany && getCurrentCompanyInfo() && (!getCurrentCompanyInfo()?.name || !getCurrentCompanyInfo()?.location) && (
-              <Alert className="mb-4 border-orange-200 bg-orange-50 dark:bg-orange-950 dark:border-orange-800">
-                <AlertCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
-                <AlertDescription className="text-orange-800 dark:text-orange-200">
-                  <strong>Complete company information:</strong> Please add the missing company name and location details to improve lead quality and organization.
-                  <Button 
-                    variant="link" 
-                    className="p-0 h-auto ml-2 text-orange-600 dark:text-orange-400 underline"
-                    onClick={handleEditCompany}
-                    data-testid="button-complete-company-info"
+            {/* Show company information form directly if data is incomplete */}
+            {!isEditingCompany && getCurrentCompanyInfo() && (!getCurrentCompanyInfo()?.name || !getCurrentCompanyInfo()?.location) ? (
+              <div className="space-y-4">
+                <Alert className="border-orange-200 bg-orange-50 dark:bg-orange-950 dark:border-orange-800">
+                  <AlertCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                  <AlertDescription className="text-orange-800 dark:text-orange-200">
+                    <strong>Complete company information:</strong> Please add the missing company name and location details to improve lead quality and organization.
+                  </AlertDescription>
+                </Alert>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="company-name-direct">Company Name</Label>
+                    <Input
+                      id="company-name-direct"
+                      value={editedCompanyInfo?.name || ''}
+                      onChange={(e) => setEditedCompanyInfo({ ...editedCompanyInfo, name: e.target.value })}
+                      placeholder="Enter company name"
+                      data-testid="input-company-name-direct"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="company-domain-direct">Domain</Label>
+                    <Input
+                      id="company-domain-direct"
+                      value={editedCompanyInfo?.domain || searchDomain || ''}
+                      onChange={(e) => setEditedCompanyInfo({ ...editedCompanyInfo, domain: e.target.value })}
+                      placeholder="Enter domain"
+                      data-testid="input-company-domain-direct"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="company-industry-direct">Industry</Label>
+                    <Input
+                      id="company-industry-direct"
+                      value={editedCompanyInfo?.industry || ''}
+                      onChange={(e) => setEditedCompanyInfo({ ...editedCompanyInfo, industry: e.target.value })}
+                      placeholder="Enter industry"
+                      data-testid="input-company-industry-direct"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="company-size-direct">Company Size</Label>
+                    <Input
+                      id="company-size-direct"
+                      value={editedCompanyInfo?.companySize || ''}
+                      onChange={(e) => setEditedCompanyInfo({ ...editedCompanyInfo, companySize: e.target.value })}
+                      placeholder="Enter company size"
+                      data-testid="input-company-size-direct"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="company-location-direct">Location</Label>
+                    <Select 
+                      value={editedCompanyInfo?.location || ''} 
+                      onValueChange={(value) => setEditedCompanyInfo({ ...editedCompanyInfo, location: value })}
+                    >
+                      <SelectTrigger data-testid="select-company-location-direct">
+                        <SelectValue placeholder="Select location" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {LOCATION_OPTIONS.map((location) => (
+                          <SelectItem key={location.value} value={location.value}>
+                            {location.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <Button
+                    onClick={handleSaveCompanyEdit}
+                    data-testid="button-save-company-direct"
                   >
-                    Complete now
+                    <Save className="h-4 w-4 mr-2" />
+                    Save Company Information
                   </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-            
-            {!isEditingCompany ? (
+                </div>
+              </div>
+            ) : !isEditingCompany ? (
               <div className="flex items-start space-x-4">
                 <div className="w-16 h-16 bg-primary rounded-lg flex items-center justify-center flex-shrink-0">
                   <Building className="text-primary-foreground" size={24} />
