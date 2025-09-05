@@ -125,13 +125,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use(cookieParser());
 
   // Health check endpoint for Docker
-  app.get('/api/health', (req, res) => {
-    res.status(200).json({ 
-      status: 'healthy', 
+  app.get('/api/health', async (req, res) => {
+    const health = {
+      status: 'healthy',
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
-      environment: process.env.NODE_ENV || 'development'
-    });
+      environment: process.env.NODE_ENV || 'development',
+      database: 'unknown'
+    };
+
+    try {
+      // Test database connection
+      const client = await pool.connect();
+      await client.query('SELECT 1');
+      client.release();
+      health.database = 'connected';
+    } catch (error) {
+      health.database = 'disconnected';
+      health.status = 'degraded';
+    }
+
+    const statusCode = health.status === 'healthy' ? 200 : 503;
+    res.status(statusCode).json(health);
   });
 
   // Authentication routes
