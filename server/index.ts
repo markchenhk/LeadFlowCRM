@@ -172,10 +172,9 @@ app.use((req, res, next) => {
   }
 
   // ALWAYS serve the app on the port specified in the environment variable PORT
-  // Force port 3000 for both dev and production as requested by user
+  // Use port 5000 for frontend as required by Replit
   // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = 3000;
+  const port = 5000;
   server.listen({
     port,
     host: "0.0.0.0",

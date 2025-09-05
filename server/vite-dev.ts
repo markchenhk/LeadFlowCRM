@@ -17,7 +17,7 @@ export async function setupVite(app: Express, server: Server) {
 
   const viteLogger = viteModule.createLogger('info');
   const resolvedConfig = typeof viteConfig.default === 'function' 
-    ? await viteConfig.default() 
+    ? await viteConfig.default({ command: 'serve', mode: 'development' }) 
     : viteConfig.default;
   
   const vite = await viteModule.createServer({
