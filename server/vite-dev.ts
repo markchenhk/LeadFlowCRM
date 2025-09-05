@@ -15,9 +15,13 @@ export async function setupVite(app: Express, server: Server) {
     allowedHosts: true as const,
   };
 
-  const viteLogger = viteModule.createLogger();
+  const viteLogger = viteModule.createLogger('info');
+  const resolvedConfig = typeof viteConfig.default === 'function' 
+    ? await viteConfig.default() 
+    : viteConfig.default;
+  
   const vite = await viteModule.createServer({
-    ...viteConfig.default,
+    ...resolvedConfig,
     configFile: false,
     customLogger: {
       ...viteLogger,
