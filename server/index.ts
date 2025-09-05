@@ -10,6 +10,23 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// Add Content Security Policy headers to allow Google OAuth and Stripe
+app.use((req, res, next) => {
+  // Set CSP header that allows Google OAuth, Stripe, and other necessary services
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://apis.google.com https://replit.com https://js.stripe.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: https:",
+    "connect-src 'self' https://accounts.google.com https://www.googleapis.com https://api.stripe.com",
+    "frame-src 'self' https://accounts.google.com https://js.stripe.com https://checkout.stripe.com",
+    "form-action 'self' https://accounts.google.com"
+  ].join('; '));
+  
+  next();
+});
+
 // Session configuration for Passport
 app.use(session({
   secret: process.env.SESSION_SECRET || 'your-secret-key-change-in-production',
