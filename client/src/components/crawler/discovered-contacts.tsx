@@ -281,13 +281,31 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
             </div>
           </CardHeader>
           <CardContent className="pt-0">
+            {/* Show reminder for incomplete company information */}
+            {!isEditingCompany && getCurrentCompanyInfo() && (!getCurrentCompanyInfo()?.name || !getCurrentCompanyInfo()?.location) && (
+              <Alert className="mb-4 border-orange-200 bg-orange-50 dark:bg-orange-950 dark:border-orange-800">
+                <AlertCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                <AlertDescription className="text-orange-800 dark:text-orange-200">
+                  <strong>Complete company information:</strong> Please add the missing company name and location details to improve lead quality and organization.
+                  <Button 
+                    variant="link" 
+                    className="p-0 h-auto ml-2 text-orange-600 dark:text-orange-400 underline"
+                    onClick={handleEditCompany}
+                    data-testid="button-complete-company-info"
+                  >
+                    Complete now
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+            
             {!isEditingCompany ? (
               <div className="flex items-start space-x-4">
                 <div className="w-16 h-16 bg-primary rounded-lg flex items-center justify-center flex-shrink-0">
                   <Building className="text-primary-foreground" size={24} />
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-lg font-semibold">{getCurrentCompanyInfo()?.name}</h3>
+                  <h3 className="text-lg font-semibold">{getCurrentCompanyInfo()?.name || searchDomain}</h3>
                   {getCurrentCompanyInfo()?.domain && (
                     <p className="text-sm text-muted-foreground">{getCurrentCompanyInfo()?.domain}</p>
                   )}
