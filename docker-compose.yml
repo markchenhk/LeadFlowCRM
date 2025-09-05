@@ -9,11 +9,6 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://easyleadflow:${POSTGRES_PASSWORD}@postgres:8765/easyleadflow
-      PGHOST: postgres
-      PGPORT: 8765
-      PGUSER: easyleadflow
-      PGPASSWORD: ${POSTGRES_PASSWORD}
-      PGDATABASE: easyleadflow
       SESSION_SECRET: ${SESSION_SECRET}
       # API Keys - set these in your .env file
       ANYMAILFINDER_API_KEY: ${ANYMAILFINDER_API_KEY}
@@ -24,9 +19,6 @@ services:
       VITE_STRIPE_PUBLIC_KEY: ${VITE_STRIPE_PUBLIC_KEY}
     ports:
       - "3000:3000"
-    depends_on:
-      postgres:
-        condition: service_healthy
     restart: unless-stopped
     volumes:
       - app_logs:/app/logs
@@ -37,7 +29,6 @@ services:
       retries: 3
 
 volumes:
-  postgres_data:
   app_logs:
 
 networks:
