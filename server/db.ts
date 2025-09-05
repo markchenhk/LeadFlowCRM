@@ -23,7 +23,7 @@ if (useRemotePostgres) {
     );
   }
   DATABASE_URL = process.env.DATABASE_URL;
-  console.log('🔗 Using Neon PostgreSQL database');
+  console.log('🔗 Using Local PostgreSQL database');
 }
 
 export const pool = new Pool({ 

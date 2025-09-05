@@ -4,18 +4,6 @@ import path from "path";
 import { type Server } from "http";
 import { nanoid } from "nanoid";
 
-// Only import Vite in development
-let createViteServer: any;
-let createLogger: any;
-
-if (process.env.NODE_ENV === "development") {
-  const viteModule = await import("vite");
-  createViteServer = viteModule.createServer;
-  createLogger = viteModule.createLogger;
-}
-
-const viteLogger = createLogger?.();
-
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
     hour: "numeric",
@@ -32,15 +20,18 @@ export async function setupVite(app: Express, server: Server) {
     throw new Error("setupVite should only be called in development mode");
   }
 
+  // Dynamic import of Vite only in development
+  const viteModule = await import("vite");
   const viteConfig = await import("../vite.config");
-  
+
   const serverOptions = {
     middlewareMode: true,
     hmr: { server },
     allowedHosts: true as const,
   };
 
-  const vite = await createViteServer({
+  const viteLogger = viteModule.createLogger();
+  const vite = await viteModule.createServer({
     ...viteConfig.default,
     configFile: false,
     customLogger: {
@@ -60,8 +51,7 @@ export async function setupVite(app: Express, server: Server) {
 
     try {
       const clientTemplate = path.resolve(
-        import.meta.dirname,
-        "..",
+        process.cwd(),
         "client",
         "index.html",
       );
@@ -81,7 +71,9 @@ export async function setupVite(app: Express, server: Server) {
 }
 
 export function serveStatic(app: Express) {
-  const distPath = path.resolve(import.meta.dirname, "public");
+  // In production, the built files are in the dist/public directory
+  // The server is running from the app root, so we need to find the public directory
+  const distPath = path.resolve(process.cwd(), "dist", "public");
 
   if (!fs.existsSync(distPath)) {
     throw new Error(

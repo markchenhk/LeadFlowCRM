@@ -29,6 +29,10 @@ COPY . .
 # Install all dependencies including devDependencies for build
 RUN npm ci
 
+# Accept build arguments for Vite environment variables
+ARG VITE_STRIPE_PUBLIC_KEY
+ENV VITE_STRIPE_PUBLIC_KEY=$VITE_STRIPE_PUBLIC_KEY
+
 # Build application
 RUN npm run build
 
@@ -59,8 +63,8 @@ COPY --from=builder /app/shared ./shared
 
 USER nextjs
 
-EXPOSE 6000
+EXPOSE 3000
 
-ENV PORT=6000
+ENV PORT=3000
 
 CMD ["node", "dist/index.js"]
