@@ -198,21 +198,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Google OAuth routes
-  app.get('/api/auth/google', (req, res, next) => {
-    const { passport } = require('./google-auth');
+  app.get('/api/auth/google', async (req, res, next) => {
+    const { passport } = await import('./google-auth.js');
     passport.authenticate('google', {
       scope: ['profile', 'email']
     })(req, res, next);
   });
 
-  app.get('/api/auth/google/callback', (req, res, next) => {
-    const { passport } = require('./google-auth');
+  app.get('/api/auth/google/callback', async (req, res, next) => {
+    const { passport } = await import('./google-auth.js');
     passport.authenticate('google', {
-      failureRedirect: '/login?error=google_auth_failed'
+      failureRedirect: '/?error=google_auth_failed'
     })(req, res, (err: any) => {
       if (err) {
         console.error('Google OAuth error:', err);
-        return res.redirect('/login?error=google_auth_failed');
+        return res.redirect('/?error=google_auth_failed');
       }
       
       // Success - create session token and redirect
@@ -227,10 +227,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           res.redirect('/');
         }).catch(error => {
           console.error('Session creation error:', error);
-          res.redirect('/login?error=session_failed');
+          res.redirect('/?error=session_failed');
         });
       } else {
-        res.redirect('/login?error=google_auth_failed');
+        res.redirect('/?error=google_auth_failed');
       }
     });
   });
