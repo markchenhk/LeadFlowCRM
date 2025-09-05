@@ -447,28 +447,28 @@ export default function Contacts() {
           </Card>
         ) : viewMode === "cards" ? (
           <div className="space-y-6">
-            {/* Group contacts by company */}
+            {/* Group contacts by email domain */}
             {Object.entries(
               filteredContacts.reduce((groups: Record<string, (Contact & { company: Company })[]>, contact) => {
-                const key = contact.company.domain || contact.company.name;
-                if (!groups[key]) groups[key] = [];
-                groups[key].push(contact);
+                const emailDomain = contact.email.split('@')[1] || 'unknown';
+                if (!groups[emailDomain]) groups[emailDomain] = [];
+                groups[emailDomain].push(contact);
                 return groups;
               }, {})
-            ).map(([companyKey, companyContacts]) => (
-              <div key={companyKey}>
-                {/* Company Header */}
+            ).map(([emailDomain, domainContacts]) => (
+              <div key={emailDomain}>
+                {/* Domain Header */}
                 <div className="flex items-center space-x-3 mb-3 p-3 bg-muted/30 rounded-lg">
-                  <Building className="text-muted-foreground" size={20} />
+                  <Globe className="text-muted-foreground" size={20} />
                   <div>
-                    <h3 className="font-semibold text-lg">{companyContacts[0].company.name}</h3>
-                    <p className="text-sm text-muted-foreground">{companyKey} • {companyContacts.length} contact{companyContacts.length > 1 ? 's' : ''}</p>
+                    <h3 className="font-semibold text-lg">{emailDomain}</h3>
+                    <p className="text-sm text-muted-foreground">{domainContacts.length} contact{domainContacts.length > 1 ? 's' : ''}</p>
                   </div>
                 </div>
                 
-                {/* Company Contacts Grid */}
+                {/* Domain Contacts Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {companyContacts.map((contact: Contact & { company: Company }) => (
+                  {domainContacts.map((contact: Contact & { company: Company }) => (
                     <Card 
                       key={contact.id} 
                       className="contact-card hover:shadow-md transition-all duration-200"
