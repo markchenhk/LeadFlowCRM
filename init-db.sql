@@ -36,7 +36,6 @@ CREATE TABLE IF NOT EXISTS users (
   subscription_plan TEXT DEFAULT 'free',
   subscription_status TEXT DEFAULT 'active',
   billing_cycle TEXT DEFAULT 'monthly',
-  trial_ends_at TIMESTAMP,
   subscription_ends_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT NOW() NOT NULL,
   updated_at TIMESTAMP DEFAULT NOW() NOT NULL

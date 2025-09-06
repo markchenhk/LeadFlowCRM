@@ -92,7 +92,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
         "Analytics dashboard",
         "Priority support"
       ],
-      cta: "Start Free Trial",
+      cta: "Get Started",
       popular: true
     },
     {
@@ -172,7 +172,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
                 className="btn-primary text-lg px-8 py-3"
                 data-testid="hero-cta-primary"
               >
-                Start Free Trial
+                Get Started
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
               <Button variant="outline" size="lg" className="text-lg px-8 py-3" data-testid="hero-cta-secondary">
@@ -186,7 +186,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
               </div>
               <div className="flex items-center">
                 <Check className="h-4 w-4 text-green-500 mr-2" />
-                14-day free trial
+                Start immediately
               </div>
               <div className="flex items-center">
                 <Check className="h-4 w-4 text-green-500 mr-2" />
@@ -332,7 +332,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
           </h2>
           <p className="text-xl text-muted-foreground mb-8" data-testid="cta-description">
             Every day you wait is another day your competitors are using AI to steal your prospects. 
-            <span className="font-semibold text-foreground">Start your 14-day free trial now</span> and see why industry leaders choose EasyLeadFlow.
+            <span className="font-semibold text-foreground">Get started now</span> and see why industry leaders choose EasyLeadFlow.
           </p>
           <Button 
             onClick={onGetStarted} 
@@ -340,7 +340,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
             className="btn-primary text-lg px-8 py-3"
             data-testid="cta-button"
           >
-            Start Your Free Trial Today
+            Get Started Today
             <ArrowRight className="ml-2 h-5 w-5" />
           </Button>
         </div>
