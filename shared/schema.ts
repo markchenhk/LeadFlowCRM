@@ -28,7 +28,6 @@ export const users = pgTable("users", {
   subscriptionPlan: text("subscription_plan").default("free"), // free, starter, pro, enterprise
   subscriptionStatus: text("subscription_status").default("active"), // active, cancelled, expired
   billingCycle: text("billing_cycle").default("monthly"), // monthly, yearly
-  trialEndsAt: timestamp("trial_ends_at"),
   subscriptionEndsAt: timestamp("subscription_ends_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
