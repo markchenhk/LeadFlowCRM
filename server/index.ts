@@ -174,7 +174,7 @@ app.use((req, res, next) => {
   // ALWAYS serve the app on the port specified in the environment variable PORT
   // Use port 3000 by default for production, port 5000 for Replit development
   // this serves both the API and the client.
-  const defaultPort = process.env.REPLIT_DOMAINS ? "5000" : "3000";
+  const defaultPort = process.env.DEV_DOMAIN ? "5000" : "3000";
   const port = parseInt(process.env.PORT || defaultPort, 10);
   server.listen({
     port,
