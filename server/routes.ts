@@ -197,22 +197,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ user: userWithoutPassword });
   });
 
-  // Google OAuth routes
+  // Google OAuth routes with better error handling
   app.get('/api/auth/google', async (req, res, next) => {
-    const { passport } = await import('./google-auth.js');
-    passport.authenticate('google', {
-      scope: ['profile', 'email']
-    })(req, res, next);
+    try {
+      const { passport } = await import('./google-auth.js');
+      passport.authenticate('google', {
+        scope: ['profile', 'email']
+      })(req, res, next);
+    } catch (error) {
+      console.error('Google OAuth init error:', error);
+      res.redirect('/?error=oauth_init_failed');
+    }
   });
 
   app.get('/api/auth/google/callback', async (req, res, next) => {
-    console.log('Google OAuth callback URL hit with query:', req.query);
-    console.log('Google OAuth callback headers:', req.headers);
+    console.log('🎯 Google OAuth callback URL hit with query:', req.query);
+    console.log('🎯 Google OAuth callback headers host:', req.headers.host);
+    console.log('🎯 Google OAuth callback req.url:', req.url);
     
-    const { passport } = await import('./google-auth.js');
-    passport.authenticate('google', {
-      failureRedirect: '/?error=google_auth_failed'
-    })(req, res, (err: any) => {
+    try {
+      const { passport } = await import('./google-auth.js');
+      passport.authenticate('google', {
+        failureRedirect: '/?error=google_auth_failed'
+      })(req, res, (err: any) => {
       if (err) {
         console.error('Google OAuth error details:', {
           message: err.message,
@@ -229,12 +236,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (user) {
         createSession(user.id).then(token => {
-          console.log('Session created for user:', user.id);
+          console.log('Session created for user:', user.id, 'token:', token.substring(0, 10) + '...');
+          console.log('Setting cookie on domain:', req.headers.host);
           res.cookie('authToken', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
             maxAge: 24 * 60 * 60 * 1000 // 24 hours
           });
+          console.log('Redirecting to home page with success');
           res.redirect('/?success=google_auth');
         }).catch(error => {
           console.error('Session creation error:', error);
@@ -245,6 +255,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.redirect('/?error=google_auth_failed&reason=no_user');
       }
     });
+    } catch (error) {
+      console.error('Google OAuth callback import error:', error);
+      res.redirect('/?error=oauth_callback_failed');
+    }
   });
   
   // Global API Settings routes (Admin only)

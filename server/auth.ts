@@ -115,12 +115,20 @@ export async function loginUser(loginData: LoginData): Promise<{ user: User; tok
 // Authentication middleware
 export async function authenticateUser(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const token = req.headers.authorization?.replace('Bearer ', '') || req.cookies?.authToken;
+  
+  console.log('Auth middleware - Headers:', {
+    authorization: req.headers.authorization ? 'present' : 'missing',
+    cookie: req.headers.cookie ? 'present' : 'missing'
+  });
+  console.log('Auth middleware - Cookies:', req.cookies);
+  console.log('Auth middleware - Token found:', token ? 'yes' : 'no');
 
   if (!token) {
     return res.status(401).json({ message: 'Authentication required' });
   }
 
   const user = await validateSession(token);
+  console.log('Auth middleware - User validation:', user ? 'valid' : 'invalid');
   if (!user) {
     return res.status(401).json({ message: 'Invalid or expired session' });
   }
