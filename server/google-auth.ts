@@ -12,7 +12,8 @@ if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
 }
 
 // Configure Google OAuth strategy  
-const callbackURL = `https://${process.env.PROD_DOMAIN || process.env.DEV_DOMAIN}/rest/oauth2-credential/callback`;
+const domain = process.env.NODE_ENV === 'production' ? process.env.PROD_DOMAIN : process.env.DEV_DOMAIN;
+const callbackURL = `https://${domain}/rest/oauth2-credential/callback`;
 console.log("Google OAuth callback URL:", callbackURL);
 
 passport.use(
