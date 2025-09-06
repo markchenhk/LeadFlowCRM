@@ -12,7 +12,14 @@ if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
 }
 
 // Configure Google OAuth strategy  
-const domain = process.env.NODE_ENV === 'production' ? process.env.PROD_DOMAIN : process.env.DEV_DOMAIN;
+const domain = process.env.NODE_ENV === 'production' 
+  ? (process.env.PROD_DOMAIN || 'easyleadflow.net')
+  : (process.env.DEV_DOMAIN || '6341cd5c-0d66-4b18-84ce-b74044d06030-00-l6cl1cnq2169.kirk.replit.dev');
+
+if (!domain || domain === 'undefined') {
+  throw new Error(`Missing domain configuration for ${process.env.NODE_ENV} environment. Please set ${process.env.NODE_ENV === 'production' ? 'PROD_DOMAIN' : 'DEV_DOMAIN'} environment variable.`);
+}
+
 const callbackURL = `https://${domain}/rest/oauth2-credential/callback`;
 console.log("Google OAuth callback URL:", callbackURL);
 
