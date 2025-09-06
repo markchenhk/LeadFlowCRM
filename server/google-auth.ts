@@ -12,7 +12,7 @@ if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
 }
 
 // Configure Google OAuth strategy  
-const callbackURL = `https://easyleadflow.net/api/auth/google/callback`;
+const callbackURL = `https://${process.env.PROD_DOMAIN || process.env.DEV_DOMAIN}/rest/oauth2-credential/callback`;
 console.log("Google OAuth callback URL:", callbackURL);
 
 passport.use(

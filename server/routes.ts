@@ -210,7 +210,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/auth/google/callback', async (req, res, next) => {
+  app.get('/rest/oauth2-credential/callback', async (req, res, next) => {
     console.log('🎯 Google OAuth callback URL hit with query:', req.query);
     console.log('🎯 Google OAuth callback headers host:', req.headers.host);
     console.log('🎯 Google OAuth callback req.url:', req.url);
