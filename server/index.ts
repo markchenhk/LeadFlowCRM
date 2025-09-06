@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import ConnectPgSimple from "connect-pg-simple";
+import cookieParser from "cookie-parser";
 import { registerRoutes } from "./routes";
 import { serveStatic, log } from "./vite-static";
 import { storage } from "./storage";
@@ -11,6 +12,7 @@ import { db, pool } from "./db";
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+app.use(cookieParser());
 
 // Skip CSP for auth routes to avoid conflicts with Replit's CSP
 app.use((req, res, next) => {
@@ -19,25 +21,24 @@ app.use((req, res, next) => {
   next();
 });
 
-// Session configuration for Passport with PostgreSQL store
+// Configure express-session for Passport OAuth
 const PgSession = ConnectPgSimple(session);
-
 app.use(session({
   store: new PgSession({
-    pool: pool, // Use the database pool directly
-    tableName: 'user_sessions', // Table name for sessions
-    createTableIfMissing: true
+    pool: pool,
+    tableName: 'sessions'
   }),
-  secret: process.env.SESSION_SECRET || 'your-secret-key-change-in-production',
+  secret: process.env.SESSION_SECRET || 'change_this_session_secret_in_production',
   resave: false,
   saveUninitialized: false,
   cookie: {
     secure: process.env.NODE_ENV === 'production',
+    httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000 // 24 hours
   }
 }));
 
-// Initialize Passport
+// Initialize Passport with sessions for OAuth
 app.use(passport.initialize());
 app.use(passport.session());
 

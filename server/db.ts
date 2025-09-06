@@ -11,9 +11,27 @@ if (!databaseUrl) {
   );
 }
 
-export const pool = new Pool({ 
+// Determine SSL configuration based on database URL
+const shouldUseSSL = databaseUrl.includes('neon.tech') ||
+                     databaseUrl.includes('amazonaws.com') ||
+                     (process.env.DATABASE_SSL === 'true');
+
+// Don't use SSL for local Docker containers
+const isLocalDocker = databaseUrl.includes('postgres:5432') ||
+                      databaseUrl.includes('localhost:') ||
+                      databaseUrl.includes('127.0.0.1:');
+
+const sslConfig = shouldUseSSL && !isLocalDocker ? { rejectUnauthorized: false } : false;
+
+console.log('🔗 Database connection config:', {
+  url: databaseUrl.replace(/:[^:@]*@/, ':***@'), // Hide password in logs
+  ssl: sslConfig ? 'enabled' : 'disabled',
+  isLocalDocker
+});
+
+export const pool = new Pool({
   connectionString: databaseUrl,
-  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+  ssl: sslConfig,
   max: 20, // Maximum number of clients in pool
   idleTimeoutMillis: 30000, // Close idle clients after 30 seconds
   connectionTimeoutMillis: 10000, // Return error after 10 seconds if connection could not be established
