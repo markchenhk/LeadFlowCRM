@@ -89,7 +89,7 @@ passport.use(
             profileImage,
             authProvider: "google",
             password: "", // No password needed for OAuth users
-            credits: 1000, // Free plan users start with 1000 credits
+            credits: 50, // Free plan users start with 50 credits
             subscriptionPlan: "free",
             lastLoginAt: new Date(),
           })

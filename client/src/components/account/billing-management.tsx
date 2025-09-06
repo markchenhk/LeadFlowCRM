@@ -459,10 +459,12 @@ export function BillingManagement() {
                   <SelectValue placeholder="Select threshold" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="10">Alert me when below 20% (10 credits)</SelectItem>
-                  <SelectItem value="20">Alert me when below 20% (20 credits)</SelectItem>
-                  <SelectItem value="50">Alert me when below 25% (50 credits)</SelectItem>
-                  <SelectItem value="100">Alert me when below 50% (100 credits)</SelectItem>
+                  <SelectItem value="5">Alert me when below 10% (5 credits for Free)</SelectItem>
+                  <SelectItem value="10">Alert me when below 20% (10 credits for Free)</SelectItem>
+                  <SelectItem value="25">Alert me when below 5% (25 credits for Starter)</SelectItem>
+                  <SelectItem value="50">Alert me when below 10% (50 credits for Starter)</SelectItem>
+                  <SelectItem value="100">Alert me when below 5% (100 credits for Professional)</SelectItem>
+                  <SelectItem value="200">Alert me when below 10% (200 credits for Professional)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
