@@ -34,7 +34,6 @@ interface UserSubscription {
     credits: number;
     creditThreshold: number;
     autoRefill: boolean;
-    trialEndsAt?: string;
     subscriptionEndsAt?: string;
   };
   plan?: SubscriptionPlan;
@@ -203,7 +202,6 @@ export function BillingManagement() {
   const user = subscription?.user;
   const currentPlan = subscription?.plan;
   const isFreePlan = user?.subscriptionPlan === 'free';
-  const isTrialActive = user?.trialEndsAt && isBefore(new Date(), parseISO(user.trialEndsAt));
 
   // Filter plans by billing cycle
   const filteredPlans = plans.filter(plan => plan.billingCycle === selectedCycle);
@@ -294,57 +292,25 @@ export function BillingManagement() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
               <div className="text-2xl font-bold">
-                {currentPlan?.creditsPerMonth || 0} credits / mo
+                {(currentPlan?.creditsPerMonth) || (user?.subscriptionPlan === 'free' ? 50 : 0)} credits / mo
               </div>
               <div className="text-sm text-muted-foreground">
                 ${currentPlan?.price || '0'} / {user?.billingCycle || 'month'}
               </div>
             </div>
-            
-            <div>
-              <div className="text-lg font-semibold" data-testid="text-trial-status">
-                {isTrialActive ? 'Your trial is active' : 'Trial ended'}
-              </div>
-              <div className="text-sm text-muted-foreground">
-                {isTrialActive && user?.trialEndsAt ? (
-                  <>You have {currentPlan?.creditsPerMonth || 66} trial credits left to explore the platform.</>
-                ) : (
-                  'Trial period has ended'
-                )}
-              </div>
-              {isTrialActive && user?.trialEndsAt && (
-                <div className="text-xs text-muted-foreground mt-1">
-                  Trial ends: {format(parseISO(user.trialEndsAt), 'MMM dd, yyyy')}
-                </div>
-              )}
-            </div>
 
             <div className="space-y-3">
-              {isTrialActive && (
-                <Alert className="border-blue-200 bg-blue-50">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertDescription className="text-sm">
-                    <strong>Your trial is active</strong><br />
-                    Your selected plan ({currentPlan?.creditsPerMonth || 400} credits / mo - ${currentPlan?.price || '29'} / mo) will start in 17 hours.<br />
-                    To avoid being charged, cancel anytime before Sep 3, 2025, 4:45 PM GMT+8.
-                  </AlertDescription>
-                </Alert>
-              )}
-              
               <div className="flex gap-2">
                 {!isFreePlan && (
-                  <Button variant="outline" data-testid="button-convert-trial">
-                    Convert Trial Now
+                  <Button
+                    variant="ghost"
+                    onClick={() => cancelSubscription.mutate()}
+                    disabled={cancelSubscription.isPending}
+                    data-testid="button-cancel-plan"
+                  >
+                    Cancel Plan
                   </Button>
                 )}
-                <Button
-                  variant="ghost"
-                  onClick={() => cancelSubscription.mutate()}
-                  disabled={cancelSubscription.isPending}
-                  data-testid="button-cancel-plan"
-                >
-                  Cancel Plan
-                </Button>
               </div>
             </div>
           </div>
