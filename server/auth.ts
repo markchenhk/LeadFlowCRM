@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
-import { users, userSessions, type User, type LoginData, type RegisterData } from '../shared/schema';
+import { users, userSessions, type User as DBUser, type LoginData, type RegisterData } from '../shared/schema';
 import { db } from './db';
 import { eq, and, gt } from 'drizzle-orm';
 import type { Request, Response, NextFunction } from 'express';
@@ -9,8 +9,11 @@ const SALT_ROUNDS = 12;
 const SESSION_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 
 export interface AuthenticatedRequest extends Request {
-  user?: User;
+  user?: DBUser;
 }
+
+// Type alias for compatibility 
+export type User = DBUser;
 
 // Hash password
 export async function hashPassword(password: string): Promise<string> {
@@ -42,7 +45,7 @@ export async function createSession(userId: string): Promise<string> {
 }
 
 // Validate session token
-export async function validateSession(token: string): Promise<User | null> {
+export async function validateSession(token: string): Promise<DBUser | null> {
   const [session] = await db
     .select({
       user: users,
@@ -74,7 +77,7 @@ export async function updateLastLogin(userId: string): Promise<void> {
 }
 
 // Register new user
-export async function registerUser(userData: RegisterData): Promise<User> {
+export async function registerUser(userData: RegisterData): Promise<DBUser> {
   const hashedPassword = await hashPassword(userData.password);
   
   const [user] = await db
@@ -93,7 +96,7 @@ export async function registerUser(userData: RegisterData): Promise<User> {
 }
 
 // Login user
-export async function loginUser(loginData: LoginData): Promise<{ user: User; token: string } | null> {
+export async function loginUser(loginData: LoginData): Promise<{ user: DBUser; token: string } | null> {
   const [user] = await db
     .select()
     .from(users)
