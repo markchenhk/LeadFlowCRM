@@ -151,6 +151,19 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* DEBUG: Test input field to isolate the issue */}
+            <div className="p-2 border border-red-200 rounded bg-red-50">
+              <label className="block text-sm font-medium mb-1">Test Input (for debugging):</label>
+              <input 
+                type="text" 
+                placeholder="Type here to test if inputs work"
+                className="w-full p-2 border rounded"
+                onChange={(e) => console.log('Test input changed:', e.target.value)}
+                onFocus={() => console.log('Test input focused')}
+                style={{ backgroundColor: 'white', color: 'black' }}
+              />
+            </div>
+            
             {/* Google Sign In */}
             <Button
               type="button"
@@ -239,6 +252,12 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                             className="form-input"
                             placeholder="Choose a username"
                             data-testid="input-register-username"
+                            onChange={(e) => {
+                              console.log('Username field changed:', e.target.value);
+                              field.onChange(e);
+                            }}
+                            onFocus={() => console.log('Username field focused')}
+                            onBlur={() => console.log('Username field blurred')}
                           />
                         </FormControl>
                         <FormMessage />
@@ -259,6 +278,12 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                             className="form-input"
                             placeholder="Create a password"
                             data-testid="input-register-password"
+                            onChange={(e) => {
+                              console.log('Password field changed:', e.target.value);
+                              field.onChange(e);
+                            }}
+                            onFocus={() => console.log('Password field focused')}
+                            onBlur={() => console.log('Password field blurred')}
                           />
                         </FormControl>
                         <FormMessage />
