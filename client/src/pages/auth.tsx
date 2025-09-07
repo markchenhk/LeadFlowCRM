@@ -151,39 +151,28 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* DEBUG: Test input field to isolate the issue */}
-            <div className="p-2 border border-red-200 rounded bg-red-50">
-              <label className="block text-sm font-medium mb-1">Test Input (for debugging):</label>
-              <input 
-                type="text" 
-                placeholder="Type here to test if inputs work"
-                className="w-full p-2 border rounded"
-                onChange={(e) => console.log('Test input changed:', e.target.value)}
-                onFocus={() => console.log('Test input focused')}
-                style={{ backgroundColor: 'white', color: 'black' }}
-              />
-            </div>
-            
-            {/* Google Sign In */}
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={() => window.location.href = '/api/auth/google'}
-              data-testid="button-google-signin"
-            >
-              <Mail className="mr-2 h-4 w-4" />
-              Continue with Google
-            </Button>
+            <>
+              {/* Google Sign In */}
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => window.location.href = '/api/auth/google'}
+                data-testid="button-google-signin"
+              >
+                <Mail className="mr-2 h-4 w-4" />
+                Continue with Google
+              </Button>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-border" />
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">Or continue with email</span>
+                </div>
               </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Or continue with email</span>
-              </div>
-            </div>
+            </>
 
             {isLogin ? (
               <Form {...loginForm}>
@@ -252,12 +241,6 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                             className="form-input"
                             placeholder="Choose a username"
                             data-testid="input-register-username"
-                            onChange={(e) => {
-                              console.log('Username field changed:', e.target.value);
-                              field.onChange(e);
-                            }}
-                            onFocus={() => console.log('Username field focused')}
-                            onBlur={() => console.log('Username field blurred')}
                           />
                         </FormControl>
                         <FormMessage />
@@ -278,12 +261,6 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                             className="form-input"
                             placeholder="Create a password"
                             data-testid="input-register-password"
-                            onChange={(e) => {
-                              console.log('Password field changed:', e.target.value);
-                              field.onChange(e);
-                            }}
-                            onFocus={() => console.log('Password field focused')}
-                            onBlur={() => console.log('Password field blurred')}
                           />
                         </FormControl>
                         <FormMessage />
