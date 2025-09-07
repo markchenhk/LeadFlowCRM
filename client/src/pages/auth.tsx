@@ -22,6 +22,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
 
   const loginForm = useForm<LoginData>({
     resolver: zodResolver(loginSchema),
+    mode: "onSubmit", // Only validate on submit, not on change/blur
     defaultValues: {
       username: "",
       password: "",
@@ -30,6 +31,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
 
   const registerForm = useForm<RegisterData>({
     resolver: zodResolver(registerSchema),
+    mode: "onSubmit", // Only validate on submit, not on change/blur
     defaultValues: {
       username: "",
       password: "",
