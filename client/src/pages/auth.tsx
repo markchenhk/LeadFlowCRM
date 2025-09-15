@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { loginSchema, registerSchema, type LoginData, type RegisterData } from "../../../shared/schema";
-import { Search, UserPlus, LogIn, Mail } from "lucide-react";
+import { Search, UserPlus, LogIn, Mail, Eye, EyeOff } from "lucide-react";
 
 interface AuthPageProps {
   onLogin: () => void;
@@ -17,6 +17,8 @@ interface AuthPageProps {
 
 export default function AuthPage({ onLogin }: AuthPageProps) {
   const [isLogin, setIsLogin] = useState(true);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -203,13 +205,29 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                       <FormItem>
                         <FormLabel>Password</FormLabel>
                         <FormControl>
-                          <Input 
-                            {...field} 
-                            type="password" 
-                            className="form-input"
-                            placeholder="Enter your password"
-                            data-testid="input-password"
-                          />
+                          <div className="relative">
+                            <Input 
+                              {...field} 
+                              type={showLoginPassword ? "text" : "password"} 
+                              className="form-input pr-10"
+                              placeholder="Enter your password"
+                              data-testid="input-password"
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                              onClick={() => setShowLoginPassword(!showLoginPassword)}
+                              data-testid="button-toggle-login-password"
+                            >
+                              {showLoginPassword ? (
+                                <EyeOff className="h-4 w-4" />
+                              ) : (
+                                <Eye className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -255,13 +273,29 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                       <FormItem>
                         <FormLabel>Password</FormLabel>
                         <FormControl>
-                          <Input 
-                            {...field} 
-                            type="password" 
-                            className="form-input"
-                            placeholder="Create a password"
-                            data-testid="input-register-password"
-                          />
+                          <div className="relative">
+                            <Input 
+                              {...field} 
+                              type={showRegisterPassword ? "text" : "password"} 
+                              className="form-input pr-10"
+                              placeholder="Create a password"
+                              data-testid="input-register-password"
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                              onClick={() => setShowRegisterPassword(!showRegisterPassword)}
+                              data-testid="button-toggle-register-password"
+                            >
+                              {showRegisterPassword ? (
+                                <EyeOff className="h-4 w-4" />
+                              ) : (
+                                <Eye className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
