@@ -327,12 +327,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/companies", authenticateUser, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/companies", authenticateUser as any, async (req: AuthenticatedRequest, res) => {
     try {
       const { contactEmail, ...companyData } = req.body;
       console.log('Received company data:', companyData);
+      console.log('User from request:', req.user);
       const parsed = insertCompanySchema.parse({ ...companyData, userId: req.user!.id });
+      console.log('Parsed company data:', parsed);
       const company = await storage.createCompany(parsed);
+      console.log('Created company:', company);
       
       // If contact email provided, create a contact for this company
       if (contactEmail && contactEmail.trim()) {
