@@ -10,10 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Loader2, Plus, Globe, Settings, ExternalLink, AlertCircle, CheckCircle, Users, Building, MapPin, Briefcase, Filter } from "lucide-react";
+import { Search, Loader2, Plus, Globe, Settings, ExternalLink, AlertCircle, CheckCircle, Users, Building, MapPin, Briefcase, Filter, Upload, FileSpreadsheet, X } from "lucide-react";
 import DiscoveredContacts from "@/components/crawler/discovered-contacts";
 import URLInput from "@/components/crawler/url-input";
 import { Link } from "wouter";
+import * as XLSX from "xlsx";
 
 // Note: localStorage removed to prevent cross-user data leakage
 // Each user's discovery results are now session-specific
@@ -23,6 +24,13 @@ export default function LeadDiscovery() {
   const [currentCompanyId, setCurrentCompanyId] = useState<string | null>(null);
   const [currentDomain, setCurrentDomain] = useState<string | null>(null);
   const [searchMode, setSearchMode] = useState<'domain' | 'people'>('domain');
+  
+  // CSV bulk processing state
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [csvDomains, setCsvDomains] = useState<string[]>([]);
+  const [bulkProcessing, setBulkProcessing] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState({ current: 0, total: 0 });
+  const [bulkResults, setBulkResults] = useState<any[]>([]);
   
   // People search filters
   const [jobTitle, setJobTitle] = useState("");
@@ -109,6 +117,110 @@ export default function LeadDiscovery() {
     discoverEmailsMutation.mutate({ filters });
   };
 
+  const handleCSVUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setCsvFile(file);
+    
+    try {
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data);
+      const sheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[sheetName];
+      const jsonData: any[] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+      
+      // Extract domains from first column (skip header row)
+      const domains = jsonData
+        .slice(1)
+        .map(row => {
+          const domain = String(row[0] || '').trim();
+          // Clean up the domain
+          try {
+            const urlObj = new URL(domain.startsWith('http') ? domain : `https://${domain}`);
+            return urlObj.hostname.replace('www.', '');
+          } catch (e) {
+            return domain.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+          }
+        })
+        .filter(domain => domain && domain.length > 0);
+      
+      setCsvDomains(domains);
+      toast({
+        title: "CSV Loaded",
+        description: `Found ${domains.length} domains ready to process.`,
+      });
+    } catch (error) {
+      toast({
+        title: "CSV Parse Error",
+        description: "Failed to parse CSV file. Please ensure it has domains in the first column.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleBulkProcess = async () => {
+    if (csvDomains.length === 0) {
+      toast({
+        title: "No domains to process",
+        description: "Please upload a CSV file first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setBulkProcessing(true);
+    setBulkProgress({ current: 0, total: csvDomains.length });
+    setBulkResults([]);
+    setDiscoveryResults(null);
+
+    const results: any[] = [];
+    let totalEmails = 0;
+
+    for (let i = 0; i < csvDomains.length; i++) {
+      const domain = csvDomains[i];
+      setBulkProgress({ current: i + 1, total: csvDomains.length });
+
+      try {
+        const response = await apiRequest("POST", "/api/discover-emails", { domain });
+        const data = await response.json();
+        
+        results.push({
+          domain,
+          status: 'success',
+          emailsFound: data.emailsFound || 0,
+          emails: data.emails || [],
+        });
+        
+        totalEmails += data.emailsFound || 0;
+      } catch (error: any) {
+        results.push({
+          domain,
+          status: 'error',
+          error: error.message || 'Unknown error',
+          emailsFound: 0,
+        });
+      }
+
+      // Small delay between requests to avoid overwhelming the API
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+
+    setBulkResults(results);
+    setBulkProcessing(false);
+    
+    toast({
+      title: "Bulk Processing Complete",
+      description: `Processed ${csvDomains.length} domains and found ${totalEmails} total email contacts.`,
+    });
+  };
+
+  const clearCSV = () => {
+    setCsvFile(null);
+    setCsvDomains([]);
+    setBulkResults([]);
+  };
+
 
   return (
     <div className="flex flex-col h-full">
@@ -172,11 +284,86 @@ export default function LeadDiscovery() {
               </TabsList>
               
               <TabsContent value="domain" className="mt-6">
-                <URLInput 
-                  onStartCrawl={handleStartDiscovery}
-                  isLoading={discoverEmailsMutation.isPending}
-                  disabled={enabledServices.length === 0}
-                />
+                <div className="space-y-6">
+                  {/* Single Domain Search */}
+                  <div>
+                    <Label className="text-sm font-medium mb-2 block">Single Domain Search</Label>
+                    <URLInput 
+                      onStartCrawl={handleStartDiscovery}
+                      isLoading={discoverEmailsMutation.isPending}
+                      disabled={enabledServices.length === 0}
+                    />
+                  </div>
+
+                  {/* CSV Bulk Import */}
+                  <div className="pt-6 border-t">
+                    <Label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                      <FileSpreadsheet className="h-4 w-4" />
+                      Bulk Import from CSV
+                    </Label>
+                    <Alert className="mb-4">
+                      <Upload className="h-4 w-4" />
+                      <AlertDescription>
+                        Upload a CSV file with domains in the first column. Each domain will be processed to discover email contacts.
+                      </AlertDescription>
+                    </Alert>
+
+                    {!csvFile ? (
+                      <div className="flex items-center gap-4">
+                        <Input
+                          type="file"
+                          accept=".csv,.xlsx,.xls"
+                          onChange={handleCSVUpload}
+                          disabled={enabledServices.length === 0}
+                          className="flex-1"
+                          data-testid="input-csv-upload"
+                        />
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between p-4 bg-accent rounded-lg">
+                          <div className="flex items-center gap-3">
+                            <FileSpreadsheet className="h-5 w-5 text-primary" />
+                            <div>
+                              <p className="font-medium" data-testid="text-csv-filename">{csvFile.name}</p>
+                              <p className="text-sm text-muted-foreground" data-testid="text-csv-domain-count">
+                                {csvDomains.length} domains ready to process
+                              </p>
+                            </div>
+                          </div>
+                          <Button 
+                            variant="ghost" 
+                            size="icon"
+                            onClick={clearCSV}
+                            disabled={bulkProcessing}
+                            data-testid="button-clear-csv"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+
+                        <Button 
+                          onClick={handleBulkProcess}
+                          disabled={bulkProcessing || csvDomains.length === 0}
+                          className="w-full"
+                          data-testid="button-start-bulk-process"
+                        >
+                          {bulkProcessing ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Processing {bulkProgress.current} of {bulkProgress.total}...
+                            </>
+                          ) : (
+                            <>
+                              <Search className="mr-2 h-4 w-4" />
+                              Process {csvDomains.length} Domains
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </TabsContent>
               
               <TabsContent value="people" className="mt-6">
@@ -329,6 +516,70 @@ export default function LeadDiscovery() {
                   {discoveryResults.message || "There was an error discovering emails. Please check your API service settings and try again."}
                 </p>
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Bulk Processing Results */}
+        {bulkResults.length > 0 && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between">
+                <span className="flex items-center gap-2">
+                  <FileSpreadsheet className="h-5 w-5" />
+                  Bulk Processing Results
+                </span>
+                <Badge variant="secondary" data-testid="text-bulk-total-emails">
+                  {bulkResults.reduce((sum, r) => sum + r.emailsFound, 0)} total emails
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {bulkResults.map((result, index) => (
+                  <div 
+                    key={index}
+                    className="flex items-center justify-between p-3 bg-accent rounded-lg"
+                    data-testid={`bulk-result-${index}`}
+                  >
+                    <div className="flex items-center gap-3 flex-1">
+                      {result.status === 'success' ? (
+                        <CheckCircle className="h-5 w-5 text-green-500" />
+                      ) : (
+                        <AlertCircle className="h-5 w-5 text-destructive" />
+                      )}
+                      <div className="flex-1">
+                        <p className="font-medium" data-testid={`text-bulk-domain-${index}`}>
+                          {result.domain}
+                        </p>
+                        {result.status === 'success' ? (
+                          <p className="text-sm text-muted-foreground" data-testid={`text-bulk-emails-${index}`}>
+                            {result.emailsFound} email{result.emailsFound !== 1 ? 's' : ''} found
+                          </p>
+                        ) : (
+                          <p className="text-sm text-destructive" data-testid={`text-bulk-error-${index}`}>
+                            {result.error}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    {result.status === 'success' && result.emailsFound > 0 && (
+                      <Badge variant="outline" data-testid={`badge-bulk-count-${index}`}>
+                        {result.emailsFound}
+                      </Badge>
+                    )}
+                  </div>
+                ))}
+              </div>
+              
+              {bulkResults.some(r => r.status === 'success' && r.emailsFound > 0) && (
+                <Alert className="mt-4">
+                  <CheckCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    All discovered contacts have been automatically saved to your database and can be viewed in the Companies page.
+                  </AlertDescription>
+                </Alert>
+              )}
             </CardContent>
           </Card>
         )}
