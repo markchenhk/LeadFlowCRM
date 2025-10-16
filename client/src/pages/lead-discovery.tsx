@@ -130,9 +130,15 @@ export default function LeadDiscovery() {
       const worksheet = workbook.Sheets[sheetName];
       const jsonData: any[] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
       
-      // Extract domains from first column (skip header row)
+      // Extract domains from first column
+      // Smart header detection: skip first row only if it's exactly a header keyword (not a substring match)
+      const firstRow = String(jsonData[0]?.[0] || '').toLowerCase().trim();
+      const headerKeywords = ['domain', 'url', 'website', 'company', 'site', 'domain name', 'company url', 'website url'];
+      const isHeader = headerKeywords.includes(firstRow);
+      const startIndex = isHeader ? 1 : 0;
+      
       const domains = jsonData
-        .slice(1)
+        .slice(startIndex)
         .map(row => {
           const domain = String(row[0] || '').trim();
           // Clean up the domain
