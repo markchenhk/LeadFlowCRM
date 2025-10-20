@@ -164,12 +164,21 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
               </div>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-4">
-              <Button variant="ghost" size="sm" className="hidden md:inline-flex" onClick={scrollToFeatures} data-testid="nav-features">
-                Features
-              </Button>
-              <Button variant="ghost" size="sm" className="hidden md:inline-flex" onClick={scrollToPricing} data-testid="nav-pricing">
-                Pricing
-              </Button>
+              <Link href="/features">
+                <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-features">
+                  Features
+                </Button>
+              </Link>
+              <Link href="/pricing">
+                <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-pricing">
+                  Pricing
+                </Button>
+              </Link>
+              <Link href="/about">
+                <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-about">
+                  About
+                </Button>
+              </Link>
               <Button onClick={onGetStarted} size="sm" className="hidden sm:inline-flex" data-testid="nav-login">
                 Sign In
               </Button>

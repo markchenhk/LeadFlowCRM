@@ -135,6 +135,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // SEO files - serve robots.txt and sitemap.xml
+  app.get('/robots.txt', (req, res) => {
+    res.type('text/plain');
+    res.sendFile(path.join(process.cwd(), 'client/public/robots.txt'));
+  });
+
+  app.get('/sitemap.xml', (req, res) => {
+    res.type('application/xml');
+    res.sendFile(path.join(process.cwd(), 'client/public/sitemap.xml'));
+  });
+
   // Authentication routes
   app.post('/api/auth/login', async (req, res) => {
     try {

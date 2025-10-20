@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Plus, Users, Building, TrendingUp, Target, User, MapPin } from "lucide-react";
 import { WorldMap } from "@/components/world-map";
 import type { Company, Contact, User as UserType, SubscriptionPlan } from "@shared/schema";
+import SEO from "@/components/SEO";
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useQuery<{
@@ -48,7 +49,13 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <>
+      <SEO
+        title="Dashboard - EasyLeadFlow"
+        description="Manage your leads and contacts"
+        noindex={true}
+      />
+      <div className="flex flex-col h-full">
       {/* Header */}
       <header className="bg-gradient-to-r from-card to-accent/30 border-b border-border px-8 py-6">
         <div className="flex items-center justify-between">
@@ -276,5 +283,6 @@ export default function Dashboard() {
         </div>
       </div>
     </div>
+    </>
   );
 }
