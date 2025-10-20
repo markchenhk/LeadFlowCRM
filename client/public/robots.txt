@@ -1,0 +1,28 @@
+# robots.txt for EasyLeadFlow CRM
+
+User-agent: *
+Allow: /
+Allow: /features
+Allow: /pricing
+Allow: /about
+
+# Block authenticated/private areas from search engines
+Disallow: /dashboard
+Disallow: /lead-discovery
+Disallow: /contacts
+Disallow: /companies
+Disallow: /settings
+Disallow: /account
+Disallow: /admin
+Disallow: /user-management
+Disallow: /visitor-analytics
+
+# API endpoints should not be indexed
+Disallow: /api/
+Disallow: /rest/
+
+# Sitemap location
+Sitemap: https://easyleadflow.repl.co/sitemap.xml
+
+# Crawl delay (be respectful to search engines)
+Crawl-delay: 1
