@@ -1,6 +1,7 @@
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { HelmetProvider } from 'react-helmet-async';
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
@@ -14,6 +15,9 @@ import AdminPage from "@/pages/admin";
 import VisitorAnalytics from "@/pages/visitor-analytics";
 import AuthPage from "@/pages/auth";
 import LandingPage from "@/pages/landing";
+import FeaturesPage from "@/pages/features";
+import PricingPage from "@/pages/pricing";
+import AboutPage from "@/pages/about";
 import AccountPage from "@/pages/account";
 import MainLayout from "@/components/layout/main-layout";
 import { useAuth } from "@/hooks/useAuth";
@@ -62,18 +66,28 @@ function Router() {
     return <AuthPage onLogin={() => setShowAuth(false)} />;
   }
 
-  // Show landing page for non-authenticated users
-  return <LandingPage onGetStarted={() => setShowAuth(true)} />;
+  // Public routes for non-authenticated users
+  return (
+    <Switch>
+      <Route path="/" component={() => <LandingPage onGetStarted={() => setShowAuth(true)} />} />
+      <Route path="/features" component={FeaturesPage} />
+      <Route path="/pricing" component={PricingPage} />
+      <Route path="/about" component={AboutPage} />
+      <Route component={() => <LandingPage onGetStarted={() => setShowAuth(true)} />} />
+    </Switch>
+  );
 }
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <HelmetProvider>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </HelmetProvider>
   );
 }
 

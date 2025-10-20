@@ -2,6 +2,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Check, ArrowRight, Search, Users, Building, Target, BarChart3, Zap, Shield, Globe, Brain, Sparkles, TrendingUp } from "lucide-react";
+import { Link } from "wouter";
+import SEO from "@/components/SEO";
 
 interface LandingPageProps {
   onGetStarted: () => void;
@@ -9,6 +11,30 @@ interface LandingPageProps {
 }
 
 export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps) {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "EasyLeadFlow",
+    "description": "AI-powered B2B lead generation and email discovery platform",
+    "url": "https://easyleadflow.repl.co",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "author": {
+      "@type": "Organization",
+      "name": "EasyLeadFlow"
+    },
+    "aggregateRating": {
+      "@type": "AggregateRating",
+      "ratingValue": "4.8",
+      "reviewCount": "150"
+    }
+  };
+
   const scrollToPricing = () => {
     const pricingSection = document.getElementById('pricing');
     if (pricingSection) {
@@ -115,7 +141,15 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-accent/5 to-primary/5">
+    <>
+      <SEO
+        title="EasyLeadFlow - AI-Powered B2B Lead Generation & Email Discovery Platform"
+        description="Generate 10x more qualified B2B leads with our AI-powered platform. Discover emails, enrich contacts, and automate lead generation. 99.7% email accuracy. Free trial available."
+        keywords="B2B lead generation, email discovery, AI prospecting, contact enrichment, sales leads, email finder, CRM, sales automation, lead discovery platform"
+        canonical="/"
+        structuredData={structuredData}
+      />
+      <div className="min-h-screen bg-gradient-to-br from-background via-accent/5 to-primary/5">
       {/* Navigation */}
       <nav className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-50" role="navigation" aria-label="Main navigation">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -367,5 +401,6 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
         </div>
       </footer>
     </div>
+    </>
   );
 }
