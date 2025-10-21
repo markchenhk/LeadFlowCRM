@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Loader2, Plus, Globe, Settings, ExternalLink, AlertCircle, CheckCircle, Users, Building, MapPin, Briefcase, Filter, Upload, FileSpreadsheet, X } from "lucide-react";
+import { Search, Loader2, Plus, Globe, Settings, ExternalLink, AlertCircle, CheckCircle, Users, Building, MapPin, Briefcase, Filter, Upload, FileSpreadsheet, X, Download } from "lucide-react";
 import DiscoveredContacts from "@/components/crawler/discovered-contacts";
 import URLInput from "@/components/crawler/url-input";
 import { Link } from "wouter";
@@ -225,6 +225,59 @@ export default function LeadDiscovery() {
     setCsvFile(null);
     setCsvDomains([]);
     setBulkResults([]);
+  };
+
+  const exportToCSV = (contacts: any[], filename: string = 'contacts-export') => {
+    if (!contacts || contacts.length === 0) {
+      toast({
+        title: "No contacts to export",
+        description: "There are no contacts available to export.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Prepare data for CSV export
+    const csvData = contacts.map(contact => ({
+      'Name': contact.name || contact.fullName || '',
+      'Email': contact.email || '',
+      'Title': contact.title || contact.position || '',
+      'Department': contact.department || '',
+      'Phone': contact.phone || contact.phoneNumber || '',
+      'Company': contact.companyName || contact.company || '',
+      'LinkedIn': contact.linkedinUrl || contact.linkedin || '',
+      'Source': contact.source || '',
+      'Verified': contact.isVerified || contact.verified || contact.confidence === 'high' ? 'Yes' : 'No',
+    }));
+
+    // Create workbook and worksheet
+    const ws = XLSX.utils.json_to_sheet(csvData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Contacts');
+
+    // Generate filename with timestamp
+    const timestamp = new Date().toISOString().split('T')[0];
+    const fullFilename = `${filename}-${timestamp}.csv`;
+
+    // Download the file
+    XLSX.writeFile(wb, fullFilename);
+
+    toast({
+      title: "Export successful",
+      description: `${contacts.length} contacts exported to ${fullFilename}`,
+    });
+  };
+
+  const exportBulkResultsToCSV = () => {
+    // Flatten all contacts from bulk results
+    const allContacts = bulkResults
+      .filter(r => r.status === 'success' && r.emails && r.emails.length > 0)
+      .flatMap(r => r.emails.map((email: any) => ({
+        ...email,
+        domain: r.domain,
+      })));
+
+    exportToCSV(allContacts, 'bulk-contacts-export');
   };
 
 
@@ -504,12 +557,27 @@ export default function LeadDiscovery() {
 
         {/* Discovery Results */}
         {discoveryResults && discoveryResults.status === "completed" && (
-          <DiscoveredContacts 
-            emails={discoveryResults.emails || []}
-            sessionId={discoveryResults.sessionId || ""}
-            companyId={currentCompanyId || ""}
-            searchDomain={currentDomain}
-          />
+          <>
+            {discoveryResults.emails && discoveryResults.emails.length > 0 && (
+              <div className="mb-4 flex justify-end">
+                <Button
+                  onClick={() => exportToCSV(discoveryResults.emails, `${currentDomain}-contacts`)}
+                  variant="outline"
+                  size="sm"
+                  data-testid="button-export-discovery-csv"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Export to CSV
+                </Button>
+              </div>
+            )}
+            <DiscoveredContacts 
+              emails={discoveryResults.emails || []}
+              sessionId={discoveryResults.sessionId || ""}
+              companyId={currentCompanyId || ""}
+              searchDomain={currentDomain}
+            />
+          </>
         )}
 
         {/* Error State */}
@@ -530,15 +598,28 @@ export default function LeadDiscovery() {
         {bulkResults.length > 0 && (
           <Card className="mb-6">
             <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span className="flex items-center gap-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
                   <FileSpreadsheet className="h-5 w-5" />
                   Bulk Processing Results
-                </span>
-                <Badge variant="secondary" data-testid="text-bulk-total-emails">
-                  {bulkResults.reduce((sum, r) => sum + r.emailsFound, 0)} total emails
-                </Badge>
-              </CardTitle>
+                </CardTitle>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" data-testid="text-bulk-total-emails">
+                    {bulkResults.reduce((sum, r) => sum + r.emailsFound, 0)} total emails
+                  </Badge>
+                  {bulkResults.some(r => r.status === 'success' && r.emailsFound > 0) && (
+                    <Button
+                      onClick={exportBulkResultsToCSV}
+                      variant="outline"
+                      size="sm"
+                      data-testid="button-export-bulk-csv"
+                    >
+                      <Download className="h-4 w-4 mr-2" />
+                      Export All
+                    </Button>
+                  )}
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
