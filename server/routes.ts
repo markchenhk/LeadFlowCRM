@@ -1225,12 +1225,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
       //   // ... crawler code disabled ...
       // }
 
+      // Save discovered contacts to database
+      let savedCompanyId = companyId;
+      if (domain && uniqueContacts.length > 0) {
+        // Create or find company record for this domain
+        let company = await storage.getCompanyByDomain(domain);
+        
+        if (!company) {
+          // Extract company name from domain if available
+          const companyName = uniqueContacts[0]?.companyName || 
+                            domain.split('.')[0].charAt(0).toUpperCase() + domain.split('.')[0].slice(1);
+          
+          company = await storage.createCompany({
+            userId: userId,
+            name: companyName,
+            domain: domain,
+            website: `https://${domain}`,
+            description: `Auto-created from email discovery`,
+          });
+          console.log(`Created company record for ${domain}: ${company.id}`);
+        }
+        
+        savedCompanyId = company.id;
+        
+        // Save all discovered contacts to database
+        const contactsToSave = uniqueContacts.map(contact => ({
+          companyId: company.id,
+          email: contact.email,
+          name: contact.name || contact.fullName || null,
+          title: contact.title || contact.position || null,
+          department: contact.department || null,
+          phone: contact.phone || contact.phoneNumber || null,
+          linkedinUrl: contact.linkedinUrl || contact.linkedin || null,
+          source: contact.source || 'API Discovery',
+          isVerified: contact.confidence === 'high' || contact.verified === true || false,
+          status: 'discovered',
+        }));
+        
+        try {
+          const savedContacts = await storage.createContacts(contactsToSave);
+          console.log(`Saved ${savedContacts.length} contacts to database for company ${company.name}`);
+          
+          // Update company contact count
+          const allCompanyContacts = await storage.getContactsByCompany(company.id);
+          await storage.updateCompany(company.id, {
+            contactCount: allCompanyContacts.length,
+            lastCrawledAt: new Date(),
+          });
+        } catch (saveError) {
+          console.error('Error saving contacts to database:', saveError);
+          // Continue execution - don't fail the entire request
+        }
+      }
+
       // Deduct credits and record usage
       const searchDescription = domain ? 
         `Company search for ${domain}` : 
         `Individual search with filters`;
       
-      await storage.consumeCredits(userId, requiredCredits, isCompanySearch ? 'company_search' : 'individual_search', searchDescription, companyId);
+      await storage.consumeCredits(userId, requiredCredits, isCompanySearch ? 'company_search' : 'individual_search', searchDescription, savedCompanyId);
 
       // Update API usage tracking
       for (const service of enabledServices) {
