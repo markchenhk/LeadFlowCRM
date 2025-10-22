@@ -4,12 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
-import { Building, Mail, Plus, Briefcase, User, Users, MapPin, LinkedinIcon, Edit, Save, X, AlertCircle } from "lucide-react";
+import { Building, Mail, Plus, Briefcase, User, Users, MapPin, LinkedinIcon, Edit, Save, X, AlertCircle, Download } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import * as XLSX from "xlsx";
 
 interface DiscoveredEmail {
   email: string;
@@ -150,6 +151,60 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
     }));
 
     addContactsMutation.mutate(contactsData);
+  };
+
+  const exportContactsToCSV = () => {
+    // Determine which contacts to export: selected ones or all
+    const contactsToExport = selectedEmails.size > 0
+      ? actualEmailContacts.filter(email => selectedEmails.has(email.email))
+      : actualEmailContacts;
+
+    if (contactsToExport.length === 0) {
+      toast({
+        title: "No contacts to export",
+        description: "There are no contacts available to export.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const companyInfo = getCurrentCompanyInfo();
+
+    // Prepare data for CSV export
+    const csvData = contactsToExport.map(contact => ({
+      'Name': contact.name || '',
+      'Email': contact.email || '',
+      'Title': contact.title || '',
+      'Department': contact.department || '',
+      'Seniority': contact.seniority || '',
+      'Company': companyInfo?.name || contact.company || '',
+      'Domain': companyInfo?.domain || searchDomain || contact.companyDomain || '',
+      'Industry': companyInfo?.industry || contact.industry || '',
+      'Company Size': companyInfo?.companySize || contact.companySize || '',
+      'Location': companyInfo?.location || contact.location || '',
+      'LinkedIn': contact.linkedinUrl || '',
+      'Source': contact.source || '',
+      'Confidence': contact.confidence ? `${contact.confidence}%` : '',
+    }));
+
+    // Create workbook and worksheet
+    const ws = XLSX.utils.json_to_sheet(csvData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Contacts');
+
+    // Generate filename with company name or domain and timestamp
+    const timestamp = new Date().toISOString().split('T')[0];
+    const companyIdentifier = companyInfo?.name || searchDomain || 'contacts';
+    const cleanIdentifier = companyIdentifier.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+    const fullFilename = `${cleanIdentifier}-contacts-${timestamp}.csv`;
+
+    // Download the file
+    XLSX.writeFile(wb, fullFilename);
+
+    toast({
+      title: "Export successful",
+      description: `${contactsToExport.length} contact${contactsToExport.length !== 1 ? 's' : ''} exported to ${fullFilename}`,
+    });
   };
 
   const getInitials = (name: string | undefined, email: string) => {
@@ -449,6 +504,15 @@ export default function DiscoveredContacts({ emails, sessionId, companyId, searc
           <div className="flex items-center space-x-2">
             {actualEmailContacts.length > 0 && (
               <>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={exportContactsToCSV}
+                  data-testid="button-export-contacts-csv"
+                >
+                  <Download size={16} className="mr-2" />
+                  Export to CSV
+                </Button>
                 {selectedEmails.size === actualEmailContacts.length ? (
                   <Button 
                     variant="outline" 
