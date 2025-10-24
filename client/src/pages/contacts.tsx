@@ -475,27 +475,25 @@ export default function Contacts() {
                       data-testid={`contact-card-${contact.id}`}
                     >
                       <CardContent className="p-3">
-                        <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-start justify-between mb-3">
                           <div className="flex items-center space-x-2 flex-1">
-                            <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
-                              <span className="text-primary-foreground font-medium text-xs">
+                            <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
+                              <span className="text-primary-foreground font-medium text-sm">
                                 {getInitials(contact)}
                               </span>
                             </div>
                             <div className="min-w-0 flex-1">
-                              <h4 className="font-medium text-sm truncate" data-testid={`contact-name-${contact.id}`}>
+                              <h4 className="font-semibold text-sm truncate mb-0.5" data-testid={`contact-name-${contact.id}`}>
                                 {contact.name || contact.email.split('@')[0]}
                               </h4>
-                              {contact.title && (
-                                <p className="text-xs text-muted-foreground truncate" data-testid={`contact-title-${contact.id}`}>
-                                  {contact.title}
-                                </p>
-                              )}
+                              <p className="text-xs text-primary font-medium truncate" data-testid={`contact-title-${contact.id}`}>
+                                {contact.title || "No title"}
+                              </p>
                             </div>
                           </div>
                           <Badge 
                             variant={getStatusBadgeVariant(getContactStatus(contact))}
-                            className={`text-xs px-1 py-0 ${getContactStatus(contact) === "email" ? "bg-green-100 text-green-800 border-green-300 dark:bg-green-900 dark:text-green-100" : ""}`}
+                            className={`text-xs px-1.5 py-0.5 ${getContactStatus(contact) === "email" ? "bg-green-100 text-green-800 border-green-300 dark:bg-green-900 dark:text-green-100" : ""}`}
                           >
                             {getContactStatus(contact)}
                           </Badge>
