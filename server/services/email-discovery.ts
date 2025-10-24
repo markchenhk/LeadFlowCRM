@@ -476,6 +476,163 @@ export class AnyMailFinderService extends EmailDiscoveryService {
   }
 }
 
+export class ApolloService extends EmailDiscoveryService {
+  getServiceInfo() {
+    return {
+      name: "Apollo.io",
+      description: "B2B contact database for finding verified business emails",
+      website: "https://apollo.io",
+      features: [
+        "People search by company domain",
+        "Contact enrichment",
+        "Email verification",
+        "Job title and department filters",
+        "Direct dial phone numbers"
+      ]
+    };
+  }
+
+  async validateApiKey(): Promise<boolean> {
+    try {
+      if (!this.settings.apiKey) {
+        return false;
+      }
+      
+      // Test API key with a simple search
+      const response = await fetch('https://api.apollo.io/v1/people/search', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache',
+          'X-Api-Key': this.settings.apiKey
+        },
+        body: JSON.stringify({
+          page: 1,
+          per_page: 1,
+          organization_domains: ['example.com']
+        })
+      });
+      
+      return response.ok;
+    } catch (error) {
+      console.error('Apollo.io API key validation failed:', error);
+      return false;
+    }
+  }
+
+  async discoverEmails(domain: string): Promise<EmailDiscoveryResult> {
+    return this.discoverEmailsWithFilters({ company_domain: domain });
+  }
+
+  async discoverEmailsWithFilters(filters: any): Promise<EmailDiscoveryResult> {
+    try {
+      if (!this.settings.apiKey) {
+        return {
+          contacts: [],
+          requestsUsed: 0,
+          source: 'apollo',
+          success: false,
+          error: 'API key not configured'
+        };
+      }
+
+      const domain = filters.domain || filters.company_domain;
+      if (!domain) {
+        return {
+          contacts: [],
+          requestsUsed: 0,
+          source: 'apollo',
+          success: false,
+          error: 'Domain is required for Apollo.io search'
+        };
+      }
+
+      console.log(`Apollo.io: Starting people search for domain ${domain}`);
+
+      // Build Apollo.io API request
+      const requestBody: any = {
+        page: 1,
+        per_page: 50,
+        organization_domains: [domain]
+      };
+
+      // Add optional filters
+      if (filters.job_title) {
+        requestBody.person_titles = [filters.job_title];
+      }
+      if (filters.location) {
+        requestBody.person_locations = [filters.location];
+      }
+      if (filters.seniority) {
+        requestBody.person_seniorities = [filters.seniority];
+      }
+
+      const response = await fetch('https://api.apollo.io/v1/people/search', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache',
+          'X-Api-Key': this.settings.apiKey
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      console.log(`Apollo.io: Response status: ${response.status}`);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`Apollo.io: Error response:`, errorText);
+        return {
+          contacts: [],
+          requestsUsed: 1,
+          source: 'apollo',
+          success: false,
+          error: `API Error: ${response.status} - ${errorText}`
+        };
+      }
+
+      const data = await response.json();
+      console.log(`Apollo.io: Found ${data.people?.length || 0} contacts`);
+
+      // Parse Apollo.io response
+      const contacts: EmailContact[] = (data.people || [])
+        .filter((person: any) => person.email) // Only include people with emails
+        .map((person: any) => ({
+          email: person.email,
+          name: person.name || (person.first_name && person.last_name ? `${person.first_name} ${person.last_name}` : undefined),
+          title: person.title,
+          department: person.departments?.[0],
+          confidence: person.email_status === 'verified' ? 95 : 75,
+          source: 'apollo',
+          linkedinUrl: person.linkedin_url,
+          location: person.city && person.state ? `${person.city}, ${person.state}` : person.city || person.state,
+          company: person.organization?.name,
+          companySize: person.organization?.estimated_num_employees?.toString(),
+          industry: person.organization?.industry,
+          seniority: person.seniority,
+          companyDomain: domain,
+          companyUrl: person.organization?.website_url
+        }));
+
+      return {
+        contacts,
+        requestsUsed: 1,
+        source: 'apollo',
+        success: true
+      };
+    } catch (error) {
+      console.error('Apollo.io email discovery error:', error);
+      return {
+        contacts: [],
+        requestsUsed: 1,
+        source: 'apollo',
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+}
+
 export class EmailDiscoveryManager {
   private services: Map<string, EmailDiscoveryService> = new Map();
 
@@ -509,6 +666,9 @@ export class EmailDiscoveryManager {
         case 'anymailfinder':
           service = new AnyMailFinderService(setting);
           break;
+        case 'apollo':
+          service = new ApolloService(setting);
+          break;
         default:
           console.warn(`Unknown service: ${setting.serviceName}`);
           continue;
@@ -541,7 +701,8 @@ export class EmailDiscoveryManager {
     return [
       new PubrioService({} as ApiServiceSettings).getServiceInfo(),
       new HunterService({} as ApiServiceSettings).getServiceInfo(),
-      new AnyMailFinderService({} as ApiServiceSettings).getServiceInfo()
+      new AnyMailFinderService({} as ApiServiceSettings).getServiceInfo(),
+      new ApolloService({} as ApiServiceSettings).getServiceInfo()
     ];
   }
 }
