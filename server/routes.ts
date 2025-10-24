@@ -158,14 +158,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { user, token } = result;
       
-      // Set HTTP-only cookie
-      res.cookie('authToken', token, {
+      // Set HTTP-only cookie with production-safe settings
+      const cookieOptions: any = {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
+        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
         maxAge: 24 * 60 * 60 * 1000, // 24 hours
         path: '/'
-      });
+      };
+      
+      res.cookie('authToken', token, cookieOptions);
 
       // Return user data (without password)
       const { password: _, ...userWithoutPassword } = user;
@@ -251,13 +253,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const token = await createSession(user.id);
             console.log('Session created for user:', user.id, 'token:', token.substring(0, 10) + '...');
             console.log('Setting cookie on domain:', req.headers.host);
-            res.cookie('authToken', token, {
+            
+            // Set HTTP-only cookie with production-safe settings
+            const cookieOptions: any = {
               httpOnly: true,
               secure: process.env.NODE_ENV === 'production',
-              sameSite: 'lax', // Use 'lax' for OAuth flows
+              sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
               maxAge: 24 * 60 * 60 * 1000, // 24 hours
               path: '/'
-            });
+            };
+            
+            res.cookie('authToken', token, cookieOptions);
             console.log('Redirecting to home page with success');
             res.redirect('/?success=google_auth');
           } catch (error) {

@@ -85,12 +85,13 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
     let sessionId = req.cookies?.visitor_session;
     if (!sessionId) {
       sessionId = uuidv4();
-      res.cookie('visitor_session', sessionId, {
+      const visitorCookieOptions: any = {
         maxAge: 24 * 60 * 60 * 1000, // 24 hours
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax'
-      });
+        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
+      };
+      res.cookie('visitor_session', sessionId, visitorCookieOptions);
     }
     
     // Record the visit asynchronously (don't block the request)
