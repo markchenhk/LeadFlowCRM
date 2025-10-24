@@ -8,6 +8,8 @@ import { storage } from "./storage";
 import { v4 as uuidv4 } from "uuid";
 import { passport } from "./google-auth";
 import { db, pool } from "./db";
+import { users } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 const app = express();
 app.use(express.json());
@@ -148,7 +150,92 @@ app.use((req, res, next) => {
   next();
 });
 
+// Initialize API services from environment variables
+async function initializeApiServices() {
+  try {
+    console.log('Initializing API services from environment variables...');
+    
+    // Get admin user
+    const [adminUser] = await db.select().from(users).where(eq(users.role, 'admin')).limit(1);
+    
+    let adminUserId: string;
+    if (!adminUser) {
+      console.log('No admin user found, email discovery services cannot be initialized automatically.');
+      console.log('Please create an admin user and configure API services through the settings page.');
+      return;
+    } else {
+      adminUserId = adminUser.id;
+      console.log(`Found admin user: ${adminUser.id}`);
+    }
+    
+    // Check for Hunter.io API key
+    const hunterApiKey = process.env.HUNTER_API_KEY;
+    if (hunterApiKey) {
+      console.log('Found HUNTER_API_KEY in environment');
+      const existingHunter = await storage.getApiServiceSetting(adminUserId, 'hunter');
+      if (!existingHunter) {
+        await storage.createApiServiceSetting({
+          userId: adminUserId,
+          serviceName: 'hunter',
+          isEnabled: true,
+          apiKey: hunterApiKey,
+          baseUrl: 'https://api.hunter.io/v2',
+          requestsLimit: 0
+        });
+        console.log('✓ Hunter.io API key initialized for admin user');
+      } else {
+        // Update if key changed
+        if (existingHunter.apiKey !== hunterApiKey) {
+          await storage.updateApiServiceSetting(existingHunter.id, {
+            apiKey: hunterApiKey,
+            isEnabled: true
+          });
+          console.log('✓ Hunter.io API key updated for admin user');
+        } else {
+          console.log('✓ Hunter.io already configured for admin user');
+        }
+      }
+    }
+    
+    // Check for Apollo.io API key
+    const apolloApiKey = process.env.APOLLO_API_KEY;
+    if (apolloApiKey) {
+      console.log('Found APOLLO_API_KEY in environment');
+      const existingApollo = await storage.getApiServiceSetting(adminUserId, 'apollo');
+      if (!existingApollo) {
+        await storage.createApiServiceSetting({
+          userId: adminUserId,
+          serviceName: 'apollo',
+          isEnabled: true,
+          apiKey: apolloApiKey,
+          baseUrl: 'https://api.apollo.io/v1',
+          requestsLimit: 0
+        });
+        console.log('✓ Apollo.io API key initialized for admin user');
+      } else {
+        // Update if key changed
+        if (existingApollo.apiKey !== apolloApiKey) {
+          await storage.updateApiServiceSetting(existingApollo.id, {
+            apiKey: apolloApiKey,
+            isEnabled: true
+          });
+          console.log('✓ Apollo.io API key updated for admin user');
+        } else {
+          console.log('✓ Apollo.io already configured for admin user');
+        }
+      }
+    }
+    
+    console.log('API services initialization complete');
+  } catch (error) {
+    console.error('Error initializing API services:', error);
+  }
+}
+
 (async () => {
+  // Initialize API services from environment variables
+  await initializeApiServices();
+  
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
