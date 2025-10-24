@@ -83,13 +83,23 @@ const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo; cate
         "Bulk email search"
       ]
     }
+  },
+  apollo: {
+    baseUrl: "https://api.apollo.io/v1",
+    category: "discovery", 
+    info: {
+      name: "Apollo.io",
+      description: "B2B contact database for finding verified business emails",
+      website: "https://apollo.io",
+      features: [
+        "People search by company domain",
+        "Contact enrichment",
+        "Email verification",
+        "Job title and department filters"
+      ]
+    }
   }
   // Future services can be easily added here:
-  // apollo: {
-  //   baseUrl: "https://api.apollo.io/v1",
-  //   category: "discovery", 
-  //   info: { name: "Apollo.io", description: "Sales intelligence platform", ... }
-  // },
   // zerobounce: {
   //   baseUrl: "https://api.zerobounce.net/v2",
   //   category: "email",
