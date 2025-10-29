@@ -2075,6 +2075,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })),
         attributes: config.standardAttributes as any,
         customAttributes: (config.customAttributes as any[]) || [],
+        keywords: (config.keywords as any[]) || [],
         count
       });
 

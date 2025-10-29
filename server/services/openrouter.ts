@@ -150,14 +150,22 @@ Return JSON in this format:
     }>;
     attributes: Record<string, { weight: number; enabled: boolean }>;
     customAttributes?: Array<{ name: string; prompt: string }>;
+    keywords?: Array<{ keyword: string; weight: number; enabled: boolean }>;
     count?: number;
   }): Promise<any> {
-    const { existingCompanies, attributes, customAttributes, count = 20 } = params;
+    const { existingCompanies, attributes, customAttributes, keywords, count = 20 } = params;
 
     const enabledAttrs = Object.entries(attributes)
       .filter(([_, config]) => config.enabled)
       .map(([name, config]) => `${name} (weight: ${config.weight}%)`)
       .join(", ");
+
+    const enabledKeywords = keywords && keywords.length > 0
+      ? keywords
+          .filter(k => k.enabled)
+          .map(k => `${k.keyword} (weight: ${k.weight}%)`)
+          .join(", ")
+      : "";
 
     const systemPrompt = `You are a B2B lead generation expert. Based on a user's existing companies and preferences, recommend similar companies that would be valuable leads. Always respond with valid JSON.`;
 
@@ -172,6 +180,11 @@ Additional custom criteria:
 ${customAttributes.map(attr => `- ${attr.name}: ${attr.prompt}`).join("\n")}
 ` : ""}
 
+${enabledKeywords ? `
+Keywords to match (companies must be related to these):
+${enabledKeywords}
+` : ""}
+
 Recommend ${count} similar companies that would be good leads for me. For each company, provide:
 - name: Company name
 - domain: Company website domain (verify it's correct)
@@ -179,10 +192,13 @@ Recommend ${count} similar companies that would be good leads for me. For each c
 - companySize: Estimated employee count range
 - location: Headquarters location
 - matchScore: How well it matches (0-100)
-- matchingAttributes: List of which attributes matched
+- matchingAttributes: List of which attributes matched (use "keyword: <keyword>" format for keyword matches)
 - reason: Brief explanation why it's a good match
 
-IMPORTANT: Only recommend real, currently active companies. Verify domains are correct.
+IMPORTANT: 
+- Only recommend real, currently active companies. Verify domains are correct.
+- When keywords match, include them in matchingAttributes as "keyword: <keyword_name>"
+- Standard attributes should be listed by their attribute name
 
 Return JSON in this format:
 {
@@ -194,7 +210,7 @@ Return JSON in this format:
       "companySize": "100-500",
       "location": "City, Country",
       "matchScore": 85,
-      "matchingAttributes": ["industry", "companySize"],
+      "matchingAttributes": ["industry", "companySize", "keyword: SaaS"],
       "reason": "Brief explanation"
     },
     ...

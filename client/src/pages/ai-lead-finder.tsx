@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { LeadRecommendation, Company } from "@shared/schema";
@@ -281,9 +281,32 @@ export default function AILeadFinder() {
                   <h3 className="text-base font-semibold text-foreground mb-1">
                     {recommendation.recommendedCompanyName}
                   </h3>
-                  <p className="text-sm text-muted-foreground font-mono">
-                    {recommendation.recommendedDomain}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={`https://${recommendation.recommendedDomain}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-primary hover:underline font-mono inline-flex items-center gap-1"
+                      data-testid={`link-domain-${recommendation.id}`}
+                    >
+                      {recommendation.recommendedDomain}
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    {/* Verification Badge */}
+                    {recommendation.verificationDetails && 
+                     typeof recommendation.verificationDetails === 'object' && 
+                     'confidence' in recommendation.verificationDetails && 
+                     (recommendation.verificationDetails as any).confidence >= 60 && (
+                      <Badge 
+                        variant="outline" 
+                        className="bg-green-50 text-green-700 border-green-200 px-2 py-0 text-xs"
+                        data-testid={`badge-verified-${recommendation.id}`}
+                      >
+                        <ShieldCheck className="h-3 w-3 mr-1" />
+                        Verified {(recommendation.verificationDetails as any).confidence}%
+                      </Badge>
+                    )}
+                  </div>
                 </div>
 
                 {/* Data Grid */}
@@ -308,23 +331,35 @@ export default function AILeadFinder() {
                   )}
                 </div>
 
-                {/* Matching Attributes */}
+                {/* Matching Attributes & Keywords */}
                 {recommendation.matchingAttributes && Array.isArray(recommendation.matchingAttributes) && recommendation.matchingAttributes.length > 0 && (
                   <div className="pt-4 pb-4 border-t">
                     <div className="text-xs font-semibold text-foreground uppercase tracking-wide mb-2">
                       Why This Match
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {(recommendation.matchingAttributes as string[]).map((attr, idx) => (
-                        <Badge
-                          key={idx}
-                          variant="outline"
-                          className="px-3 py-1 text-xs"
-                          data-testid={`badge-attribute-${idx}`}
-                        >
-                          ✓ {attr}
-                        </Badge>
-                      ))}
+                      {(recommendation.matchingAttributes as string[]).map((attr, idx) => {
+                        // Check if this is a keyword (starts with "keyword:" or contains keyword indicator)
+                        const isKeyword = typeof attr === 'string' && 
+                          (attr.toLowerCase().includes('keyword:') || 
+                           attr.toLowerCase().startsWith('kw:'));
+                        
+                        return (
+                          <Badge
+                            key={idx}
+                            variant="outline"
+                            className={`px-3 py-1 text-xs ${
+                              isKeyword 
+                                ? "bg-purple-50 text-purple-700 border-purple-200" 
+                                : "bg-blue-50 text-blue-700 border-blue-200"
+                            }`}
+                            data-testid={`badge-attribute-${idx}`}
+                          >
+                            {isKeyword && <Tag className="h-3 w-3 mr-1 inline" />}
+                            ✓ {attr.replace(/^(keyword:|kw:)\s*/i, '')}
+                          </Badge>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
