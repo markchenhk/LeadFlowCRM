@@ -2,6 +2,11 @@
 
 EasyLeadFlow is a web-based CRM platform focused on lead discovery and contact management. The application enables users to discover email contacts by crawling company websites, manage companies and their associated contacts, and track engagement metrics. Built as a full-stack application with a React frontend and Express backend, it provides comprehensive tools for B2B lead generation and relationship management.
 
+## Recent Major Features (October 2025)
+- **AI Lead Finder**: AI-powered lead recommendation system using OpenRouter LLM integration that analyzes existing companies and generates recommendations for similar companies based on configurable attributes (industry, size, location, technology, business model)
+- **Intelligent Verification**: Multi-layer verification system checking domain validity, company-domain matching, and business status with confidence scoring (60%+ threshold for acceptance)
+- **Attribute Configuration**: User-configurable matching attributes with weight sliders (0-100%) to control importance of each factor in lead recommendations
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -21,23 +26,25 @@ The architecture follows a component-based design with clear separation between 
 
 ## Backend Architecture
 The server-side uses Express.js with TypeScript in an ESM environment:
-- **API Design**: RESTful endpoints for CRUD operations on companies, contacts, and crawl sessions
+- **API Design**: RESTful endpoints for CRUD operations on companies, contacts, crawl sessions, and AI lead recommendations
 - **Request Handling**: Express middleware for JSON parsing, logging, and error handling
 - **Database Integration**: Drizzle ORM with type-safe schema definitions
 - **Web Crawling**: Python-based email extraction service spawned as child processes
+- **AI Services**: OpenRouter LLM integration for lead analysis and recommendation generation
+- **Verification Services**: Domain validation, DNS checking, and company-domain matching algorithms
 - **Data Validation**: Zod schemas shared between client and server for type safety
 
-The backend implements a repository pattern through the storage layer, providing a clean abstraction over database operations with comprehensive CRUD methods for all entities.
+The backend implements a repository pattern through the storage layer, providing a clean abstraction over database operations with comprehensive CRUD methods for all entities. The AI Lead Finder uses a multi-stage pipeline: user configuration → existing company analysis → LLM recommendation generation → domain verification → confidence scoring → database storage.
 
 ## Data Storage Solutions
 PostgreSQL database with Drizzle ORM:
 - **Database Provider**: Neon serverless PostgreSQL with connection pooling
 - **Schema Management**: Type-safe schema definitions with automatic TypeScript generation
-- **Migration Strategy**: Drizzle Kit for schema migrations and database synchronization
-- **Data Models**: Companies, contacts, users, and crawl sessions with proper relationships
+- **Migration Strategy**: Drizzle Kit for schema migrations and database synchronization (using `npm run db:push --force`)
+- **Data Models**: Companies, contacts, users, crawl sessions, lead finder configurations, company analyses, and lead recommendations with proper relationships
 - **Query Builder**: Drizzle's SQL-like query builder for complex database operations
 
-The schema includes proper indexing strategies and foreign key relationships to maintain data integrity while supporting efficient queries for analytics and reporting.
+The schema includes proper indexing strategies and foreign key relationships to maintain data integrity while supporting efficient queries for analytics and reporting. The AI Lead Finder adds three new tables: `leadFinderConfig` (user attribute preferences), `companyAnalysis` (AI-extracted company attributes), and `leadRecommendations` (generated suggestions with verification details).
 
 ## Authentication and Authorization
 Currently implements a basic user system:
@@ -64,8 +71,10 @@ The authentication system is designed to be extensible for future OAuth integrat
 ## Backend Dependencies
 - **Drizzle ORM**: Type-safe database toolkit with PostgreSQL support
 - **Express.js**: Web application framework for API development
+- **OpenRouter**: Multi-model LLM API gateway providing access to GPT-4, Claude, Gemini, etc.
 - **Python**: External crawling service for email extraction from websites
 - **Beautiful Soup**: Python library for HTML parsing and web scraping
+- **Node DNS Module**: For domain verification and MX record checking
 
 ## Development Tools
 - **Vite**: Fast build tool with hot module replacement for development
