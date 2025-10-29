@@ -2034,7 +2034,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const { count = 20, companyIds, keywords: customKeywordsFromRequest } = req.body;
+      const { count = 20, companyIds, keywords: customKeywordsFromRequest, locations } = req.body;
 
       // Check for sufficient credits (5 credits per batch)
       const hasCredits = await storage.hasEnoughCredits(req.user.id, 5);
@@ -2058,6 +2058,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let companies = await storage.getCompaniesByUser(req.user.id);
       if (companies.length === 0) {
         return res.status(400).json({ message: "No companies in your database. Add at least one company first." });
+      }
+
+      // Filter companies by location if specified
+      if (locations && Array.isArray(locations) && locations.length > 0) {
+        companies = companies.filter(c => c.location && locations.includes(c.location));
+        console.log(`🌍 Filtered to ${companies.length} companies in locations: ${locations.join(', ')}`);
       }
 
       // Filter companies if specific IDs are provided
@@ -2092,7 +2098,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customAttributes: config.customAttributes,
         keywords: keywordsToUse,
         companiesCount: companies.length,
-        selectedCompanies: companyIds ? companies.map(c => c.name) : 'all'
+        selectedCompanies: companyIds ? companies.map(c => c.name) : 'all',
+        targetLocations: locations || 'all'
       });
 
       const result = await openrouter.generateLeadRecommendations({
@@ -2106,6 +2113,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         attributes: config.standardAttributes as any,
         customAttributes: (config.customAttributes as any[]) || [],
         keywords: keywordsToUse,
+        targetLocations: locations && Array.isArray(locations) && locations.length > 0 ? locations : undefined,
         count
       });
 

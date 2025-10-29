@@ -23,6 +23,7 @@ export default function AILeadFinder() {
   const [selectedCompanies, setSelectedCompanies] = useState<string[]>([]);
   const [customKeywords, setCustomKeywords] = useState<string[]>([]);
   const [keywordInput, setKeywordInput] = useState("");
+  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
 
   // Fetch recommendations
   const { data: recommendations = [], isLoading } = useQuery<RecommendationWithCompany[]>({
@@ -36,8 +37,8 @@ export default function AILeadFinder() {
 
   // Generate new leads mutation
   const generateMutation = useMutation({
-    mutationFn: async ({ count, companyIds, keywords }: { count: number; companyIds?: string[]; keywords?: string[] }) => {
-      return await apiRequest("POST", "/api/lead-finder/generate", { count, companyIds, keywords });
+    mutationFn: async ({ count, companyIds, keywords, locations }: { count: number; companyIds?: string[]; keywords?: string[]; locations?: string[] }) => {
+      return await apiRequest("POST", "/api/lead-finder/generate", { count, companyIds, keywords, locations });
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
@@ -45,6 +46,7 @@ export default function AILeadFinder() {
       setDialogOpen(false);
       setSelectedCompanies([]);
       setCustomKeywords([]);
+      setSelectedLocations([]);
       toast({
         title: "Leads Generated!",
         description: `Found ${data.count} new lead recommendations. Used ${data.creditsUsed} credits.`,
@@ -145,13 +147,34 @@ export default function AILeadFinder() {
     setCustomKeywords(customKeywords.filter(k => k !== keyword));
   };
 
+  const handleToggleLocation = (location: string) => {
+    setSelectedLocations(prev => 
+      prev.includes(location) 
+        ? prev.filter(loc => loc !== location)
+        : [...prev, location]
+    );
+  };
+
   const handleGenerate = () => {
     generateMutation.mutate({
       count: 20,
       companyIds: selectedCompanies.length > 0 ? selectedCompanies : undefined,
-      keywords: customKeywords.length > 0 ? customKeywords : undefined
+      keywords: customKeywords.length > 0 ? customKeywords : undefined,
+      locations: selectedLocations.length > 0 ? selectedLocations : undefined
     });
   };
+
+  // Get unique locations from companies
+  const uniqueLocations = Array.from(new Set(
+    companies
+      .map(c => c.location)
+      .filter((loc): loc is string => !!loc)
+  )).sort();
+
+  // Filter companies by selected locations for display
+  const displayCompanies = selectedLocations.length > 0
+    ? companies.filter(c => c.location && selectedLocations.includes(c.location))
+    : companies;
 
   return (
     <>
@@ -451,20 +474,68 @@ export default function AILeadFinder() {
             </DialogHeader>
 
             <div className="space-y-6 py-4">
+              {/* Geographic Filter */}
+              <div className="space-y-3">
+                <Label className="text-sm font-semibold">Target Geography (Optional)</Label>
+                <p className="text-xs text-muted-foreground">
+                  Filter companies by location and focus recommendations on specific regions.
+                </p>
+                <ScrollArea className="h-32 border rounded-md p-3">
+                  {uniqueLocations.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      No location data available in your companies.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      {uniqueLocations.map((location) => {
+                        const companiesInLocation = companies.filter(c => c.location === location).length;
+                        return (
+                          <div
+                            key={location}
+                            className="flex items-center space-x-2 p-2 hover:bg-accent rounded-md"
+                            data-testid={`location-select-${location}`}
+                          >
+                            <Checkbox
+                              id={`location-${location}`}
+                              checked={selectedLocations.includes(location)}
+                              onCheckedChange={() => handleToggleLocation(location)}
+                            />
+                            <label
+                              htmlFor={`location-${location}`}
+                              className="flex-1 cursor-pointer text-sm"
+                            >
+                              {location}
+                              <span className="text-xs text-muted-foreground ml-1">
+                                ({companiesInLocation})
+                              </span>
+                            </label>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </ScrollArea>
+                {selectedLocations.length > 0 && (
+                  <p className="text-xs text-primary">
+                    {selectedLocations.length} {selectedLocations.length === 1 ? 'location' : 'locations'} selected
+                  </p>
+                )}
+              </div>
+
               {/* Company Selection */}
               <div className="space-y-3">
                 <Label className="text-sm font-semibold">Select Companies (Optional)</Label>
                 <p className="text-xs text-muted-foreground">
-                  Choose specific companies to analyze. If none selected, all companies will be used.
+                  Choose specific companies to analyze. {selectedLocations.length > 0 ? 'Filtered by selected locations.' : 'If none selected, all companies will be used.'}
                 </p>
                 <ScrollArea className="h-48 border rounded-md p-3">
-                  {companies.length === 0 ? (
+                  {displayCompanies.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center py-8">
                       No companies in your database. Add companies first.
                     </p>
                   ) : (
                     <div className="space-y-2">
-                      {companies.map((company) => (
+                      {displayCompanies.map((company) => (
                         <div
                           key={company.id}
                           className="flex items-center space-x-3 p-2 hover:bg-accent rounded-md"

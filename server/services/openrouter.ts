@@ -151,9 +151,10 @@ Return JSON in this format:
     attributes: Record<string, { weight: number; enabled: boolean }>;
     customAttributes?: Array<{ name: string; prompt: string }>;
     keywords?: Array<{ keyword: string; weight: number; enabled: boolean }>;
+    targetLocations?: string[];
     count?: number;
   }): Promise<any> {
-    const { existingCompanies, attributes, customAttributes, keywords, count = 20 } = params;
+    const { existingCompanies, attributes, customAttributes, keywords, targetLocations, count = 20 } = params;
 
     const enabledAttrs = Object.entries(attributes)
       .filter(([_, config]) => config.enabled)
@@ -172,6 +173,7 @@ Return JSON in this format:
       enabledAttributes: enabledAttrs,
       enabledKeywords: enabledKeywords || 'none',
       customAttributesCount: customAttributes?.length || 0,
+      targetLocations: targetLocations?.join(', ') || 'any',
       requestedCount: count
     });
 
@@ -191,6 +193,11 @@ ${customAttributes.map(attr => `- ${attr.name}: ${attr.prompt}`).join("\n")}
 ${enabledKeywords ? `
 Keywords to match (companies must be related to these):
 ${enabledKeywords}
+` : ""}
+
+${targetLocations && targetLocations.length > 0 ? `
+Target Geography: ${targetLocations.join(', ')}
+Focus recommendations on companies located in or serving these regions.
 ` : ""}
 
 Recommend ${count} similar companies that would be good leads for me. For each company, provide:
