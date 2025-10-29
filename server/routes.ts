@@ -12,11 +12,13 @@ import {
   type AuthenticatedRequest 
 } from "./auth";
 import { loginSchema, registerSchema } from "../shared/schema";
-import { insertCompanySchema, insertContactSchema, insertCrawlSessionSchema, insertApiServiceSettingsSchema } from "@shared/schema";
+import { insertCompanySchema, insertContactSchema, insertCrawlSessionSchema, insertApiServiceSettingsSchema, insertLeadFinderConfigSchema, insertLeadRecommendationSchema } from "@shared/schema";
 import { spawn } from "child_process";
 import path from "path";
 import { EmailDiscoveryManager } from "./services/email-discovery";
 import { createHunterService } from "./services/hunter";
+import { OpenRouterService } from "./services/openrouter";
+import { verificationService } from "./services/verification";
 import Stripe from "stripe";
 
 // Initialize Stripe
@@ -1990,6 +1992,218 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error deleting subscription plan:', error);
       res.status(500).json({ message: "Failed to delete subscription plan" });
+    }
+  });
+
+  // Lead Finder AI routes
+  app.get("/api/lead-finder/config", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
+      const config = await storage.getLeadFinderConfig(req.user.id);
+      res.json(config || {
+        userId: req.user.id,
+        attributes: {},
+        customAttributes: []
+      });
+    } catch (error) {
+      console.error('Error fetching lead finder config:', error);
+      res.status(500).json({ message: "Failed to fetch configuration" });
+    }
+  });
+
+  app.post("/api/lead-finder/config", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const config = await storage.createOrUpdateLeadFinderConfig(req.user.id, req.body);
+      res.json(config);
+    } catch (error) {
+      console.error('Error saving lead finder config:', error);
+      res.status(500).json({ message: "Failed to save configuration" });
+    }
+  });
+
+  app.post("/api/lead-finder/generate", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { count = 20 } = req.body;
+
+      // Check for sufficient credits (5 credits per batch)
+      const hasCredits = await storage.hasEnoughCredits(req.user.id, 5);
+      if (!hasCredits) {
+        return res.status(402).json({ message: "Insufficient credits for lead generation" });
+      }
+
+      // Get OpenRouter API settings
+      const apiSettings = await storage.getApiServiceSetting(req.user.id, 'openrouter');
+      if (!apiSettings || !apiSettings.apiKey) {
+        return res.status(400).json({ message: "OpenRouter API key not configured" });
+      }
+
+      // Get lead finder configuration
+      const config = await storage.getLeadFinderConfig(req.user.id);
+      if (!config || !config.attributes) {
+        return res.status(400).json({ message: "Lead finder not configured. Please configure attributes first." });
+      }
+
+      // Get existing companies
+      const companies = await storage.getCompaniesByUser(req.user.id);
+      if (companies.length === 0) {
+        return res.status(400).json({ message: "No companies in your database. Add at least one company first." });
+      }
+
+      // Initialize OpenRouter service
+      const model = (apiSettings.settings as any)?.model || "openai/gpt-4o-mini";
+      const openrouter = new OpenRouterService(apiSettings.apiKey, model);
+
+      // Generate recommendations
+      const result = await openrouter.generateLeadRecommendations({
+        existingCompanies: companies.map(c => ({
+          name: c.name,
+          domain: c.domain,
+          industry: c.industry || undefined,
+          size: c.companySize || undefined,
+          location: c.location || undefined
+        })),
+        attributes: config.attributes as any,
+        customAttributes: (config.customAttributes as any[]) || [],
+        count
+      });
+
+      // Verify recommendations
+      const recommendations = result.recommendations || [];
+      const verificationResults = await verificationService.batchVerifyRecommendations(
+        recommendations.map((rec: any) => ({
+          companyName: rec.name,
+          domain: rec.domain
+        }))
+      );
+
+      // Filter and store valid recommendations (confidence >= 60%)
+      const validRecommendations = recommendations
+        .filter((rec: any) => {
+          const verification = verificationResults.get(rec.domain);
+          return verification && verification.isValid && verification.confidence >= 60;
+        })
+        .map((rec: any) => {
+          const verification = verificationResults.get(rec.domain);
+          return {
+            userId: req.user!.id,
+            recommendedCompanyName: rec.name,
+            recommendedDomain: rec.domain,
+            industry: rec.industry,
+            companySize: rec.companySize,
+            location: rec.location,
+            matchScore: rec.matchScore,
+            matchingAttributes: rec.matchingAttributes,
+            reason: rec.reason,
+            verificationScore: verification?.confidence || 0,
+            status: 'pending'
+          };
+        });
+
+      // Save recommendations to database
+      const savedRecommendations = await storage.createLeadRecommendations(validRecommendations);
+
+      // Consume credits
+      await storage.consumeCredits(
+        req.user.id,
+        5,
+        'lead_generation',
+        `Generated ${savedRecommendations.length} AI lead recommendations`
+      );
+
+      res.json({
+        success: true,
+        count: savedRecommendations.length,
+        creditsUsed: 5,
+        recommendations: savedRecommendations
+      });
+    } catch (error) {
+      console.error('Error generating leads:', error);
+      res.status(500).json({ message: "Failed to generate lead recommendations" });
+    }
+  });
+
+  app.get("/api/lead-finder/recommendations", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { status } = req.query;
+      const recommendations = await storage.getLeadRecommendations(
+        req.user.id,
+        status as string | undefined
+      );
+      
+      res.json(recommendations);
+    } catch (error) {
+      console.error('Error fetching recommendations:', error);
+      res.status(500).json({ message: "Failed to fetch recommendations" });
+    }
+  });
+
+  app.patch("/api/lead-finder/recommendations/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { id } = req.params;
+      const { status, acceptedAsCompanyId } = req.body;
+
+      const recommendation = await storage.getLeadRecommendation(id);
+      if (!recommendation) {
+        return res.status(404).json({ message: "Recommendation not found" });
+      }
+
+      if (recommendation.userId !== req.user.id) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+
+      const updated = await storage.updateLeadRecommendation(id, {
+        status,
+        acceptedAsCompanyId
+      });
+
+      res.json(updated);
+    } catch (error) {
+      console.error('Error updating recommendation:', error);
+      res.status(500).json({ message: "Failed to update recommendation" });
+    }
+  });
+
+  app.delete("/api/lead-finder/recommendations/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { id } = req.params;
+
+      const recommendation = await storage.getLeadRecommendation(id);
+      if (!recommendation) {
+        return res.status(404).json({ message: "Recommendation not found" });
+      }
+
+      if (recommendation.userId !== req.user.id) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+
+      await storage.deleteLeadRecommendation(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error('Error deleting recommendation:', error);
+      res.status(500).json({ message: "Failed to delete recommendation" });
     }
   });
 

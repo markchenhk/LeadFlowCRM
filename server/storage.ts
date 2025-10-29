@@ -1,7 +1,7 @@
 import { 
   users, companies, contacts, crawlSessions, apiServiceSettings, globalApiSettings,
   creditUsage, creditTransactions, subscriptionPlans, billingHistory, userPreferences,
-  visitorAnalytics,
+  visitorAnalytics, leadFinderConfig, companyAnalysis, leadRecommendations,
   type User, type InsertUser,
   type Company, type InsertCompany,
   type Contact, type InsertContact,
@@ -13,7 +13,10 @@ import {
   type SubscriptionPlan, type InsertSubscriptionPlan,
   type BillingHistory, type InsertBillingHistory,
   type UserPreferences, type InsertUserPreferences,
-  type VisitorAnalytics, type InsertVisitorAnalytics
+  type VisitorAnalytics, type InsertVisitorAnalytics,
+  type LeadFinderConfig, type InsertLeadFinderConfig,
+  type CompanyAnalysis, type InsertCompanyAnalysis,
+  type LeadRecommendation, type InsertLeadRecommendation
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, like, and, sql, inArray } from "drizzle-orm";
@@ -124,6 +127,23 @@ export interface IStorage {
     browserStats: Array<{ browser: string; count: number }>;
     dailyStats: Array<{ date: string; visitors: number; pageViews: number }>;
   }>;
+
+  // Lead Finder configuration methods
+  getLeadFinderConfig(userId: string): Promise<LeadFinderConfig | undefined>;
+  createOrUpdateLeadFinderConfig(userId: string, config: Partial<InsertLeadFinderConfig>): Promise<LeadFinderConfig>;
+  
+  // Company Analysis methods
+  getCompanyAnalysis(companyId: string): Promise<CompanyAnalysis | undefined>;
+  getCompanyAnalysesByUser(userId: string): Promise<(CompanyAnalysis & { company: Company })[]>;
+  createCompanyAnalysis(analysis: InsertCompanyAnalysis): Promise<CompanyAnalysis>;
+  updateCompanyAnalysis(id: string, updates: Partial<CompanyAnalysis>): Promise<CompanyAnalysis>;
+  
+  // Lead Recommendation methods
+  getLeadRecommendations(userId: string, status?: string): Promise<(LeadRecommendation & { company?: Company })[]>;
+  getLeadRecommendation(id: string): Promise<LeadRecommendation | undefined>;
+  createLeadRecommendations(recommendations: InsertLeadRecommendation[]): Promise<LeadRecommendation[]>;
+  updateLeadRecommendation(id: string, updates: Partial<LeadRecommendation>): Promise<LeadRecommendation>;
+  deleteLeadRecommendation(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -937,6 +957,110 @@ export class DatabaseStorage implements IStorage {
       browserStats,
       dailyStats
     };
+  }
+
+  // Lead Finder configuration methods
+  async getLeadFinderConfig(userId: string): Promise<LeadFinderConfig | undefined> {
+    const [config] = await db.select().from(leadFinderConfig).where(eq(leadFinderConfig.userId, userId));
+    return config || undefined;
+  }
+
+  async createOrUpdateLeadFinderConfig(userId: string, configData: Partial<InsertLeadFinderConfig>): Promise<LeadFinderConfig> {
+    const existing = await this.getLeadFinderConfig(userId);
+    
+    if (existing) {
+      const [updated] = await db
+        .update(leadFinderConfig)
+        .set({ ...configData, updatedAt: new Date() })
+        .where(eq(leadFinderConfig.userId, userId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(leadFinderConfig)
+        .values({ userId, ...configData } as InsertLeadFinderConfig)
+        .returning();
+      return created;
+    }
+  }
+
+  // Company Analysis methods
+  async getCompanyAnalysis(companyId: string): Promise<CompanyAnalysis | undefined> {
+    const [analysis] = await db.select().from(companyAnalysis).where(eq(companyAnalysis.companyId, companyId));
+    return analysis || undefined;
+  }
+
+  async getCompanyAnalysesByUser(userId: string): Promise<(CompanyAnalysis & { company: Company })[]> {
+    const results = await db
+      .select()
+      .from(companyAnalysis)
+      .innerJoin(companies, eq(companyAnalysis.companyId, companies.id))
+      .where(eq(companyAnalysis.userId, userId))
+      .orderBy(desc(companyAnalysis.createdAt));
+    
+    return results.map(row => ({
+      ...row.company_analysis,
+      company: row.companies
+    }));
+  }
+
+  async createCompanyAnalysis(analysis: InsertCompanyAnalysis): Promise<CompanyAnalysis> {
+    const [created] = await db.insert(companyAnalysis).values(analysis).returning();
+    return created;
+  }
+
+  async updateCompanyAnalysis(id: string, updates: Partial<CompanyAnalysis>): Promise<CompanyAnalysis> {
+    const [updated] = await db
+      .update(companyAnalysis)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(companyAnalysis.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Lead Recommendation methods
+  async getLeadRecommendations(userId: string, status?: string): Promise<(LeadRecommendation & { company?: Company })[]> {
+    const whereConditions = status 
+      ? and(
+          eq(leadRecommendations.userId, userId),
+          eq(leadRecommendations.status, status)
+        )
+      : eq(leadRecommendations.userId, userId);
+
+    const results = await db
+      .select()
+      .from(leadRecommendations)
+      .leftJoin(companies, eq(leadRecommendations.acceptedAsCompanyId, companies.id))
+      .where(whereConditions)
+      .orderBy(desc(leadRecommendations.matchScore));
+
+    return results.map(row => ({
+      ...row.lead_recommendations,
+      company: row.companies || undefined
+    }));
+  }
+
+  async getLeadRecommendation(id: string): Promise<LeadRecommendation | undefined> {
+    const [recommendation] = await db.select().from(leadRecommendations).where(eq(leadRecommendations.id, id));
+    return recommendation || undefined;
+  }
+
+  async createLeadRecommendations(recommendations: InsertLeadRecommendation[]): Promise<LeadRecommendation[]> {
+    if (recommendations.length === 0) return [];
+    return await db.insert(leadRecommendations).values(recommendations).returning();
+  }
+
+  async updateLeadRecommendation(id: string, updates: Partial<LeadRecommendation>): Promise<LeadRecommendation> {
+    const [updated] = await db
+      .update(leadRecommendations)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(leadRecommendations.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteLeadRecommendation(id: string): Promise<void> {
+    await db.delete(leadRecommendations).where(eq(leadRecommendations.id, id));
   }
 }
 
