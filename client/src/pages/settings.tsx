@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -457,6 +457,31 @@ export default function Settings({ userRole }: SettingsProps) {
           </Alert>
         )}
         
+        {/* AI Lead Finder Configuration */}
+        <div className="mt-12 space-y-4">
+          <div className="flex items-center gap-3 pb-2 border-b">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-xl font-semibold">AI Lead Finder Configuration</h2>
+              <p className="text-sm text-muted-foreground">
+                Configure which company attributes the AI should prioritize when recommending similar leads
+              </p>
+            </div>
+          </div>
+
+          <Alert>
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>How It Works:</strong> The AI analyzes your existing companies and recommends new similar companies based on the attributes you enable below. 
+              Higher weights (0-100%) mean the attribute is more important in finding matches. Make sure you've configured the OpenRouter API above.
+            </AlertDescription>
+          </Alert>
+
+          <LeadFinderConfigCard />
+        </div>
+        
         {/* Future API Integration Guide */}
         <div className="mt-8 p-4 bg-muted/30 rounded-lg border border-dashed">
           <h3 className="font-medium text-sm mb-2">Adding New API Services</h3>
@@ -467,5 +492,135 @@ export default function Settings({ userRole }: SettingsProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+// AI Lead Finder Configuration Component
+function LeadFinderConfigCard() {
+  const { toast } = useToast();
+  const [attributes, setAttributes] = useState({
+    industry: { enabled: true, weight: 80 },
+    companySize: { enabled: true, weight: 70 },
+    location: { enabled: false, weight: 50 },
+    technology: { enabled: false, weight: 60 },
+    businessModel: { enabled: false, weight: 50 }
+  });
+
+  const { data: config, isLoading } = useQuery({
+    queryKey: ["/api/lead-finder/config"],
+  });
+
+  const saveConfigMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("POST", "/api/lead-finder/config", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/config"] });
+      toast({
+        title: "Configuration Saved",
+        description: "AI Lead Finder settings have been updated successfully."
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Failed to Save",
+        description: "Could not save configuration. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Initialize from config
+  useEffect(() => {
+    if (config?.attributes) {
+      setAttributes(config.attributes);
+    }
+  }, [config]);
+
+  const handleSaveConfig = () => {
+    saveConfigMutation.mutate({
+      attributes
+    });
+  };
+
+  const handleToggleAttribute = (attr: string) => {
+    setAttributes(prev => ({
+      ...prev,
+      [attr]: {
+        ...prev[attr as keyof typeof prev],
+        enabled: !prev[attr as keyof typeof prev].enabled
+      }
+    }));
+  };
+
+  const handleWeightChange = (attr: string, weight: number) => {
+    setAttributes(prev => ({
+      ...prev,
+      [attr]: {
+        ...prev[attr as keyof typeof prev],
+        weight
+      }
+    }));
+  };
+
+  if (isLoading) {
+    return <div className="animate-pulse h-96 bg-muted rounded-lg"></div>;
+  }
+
+  return (
+    <Card className="p-6">
+      <div className="space-y-6">
+        <div>
+          <h3 className="text-lg font-semibold mb-4">Standard Attributes</h3>
+          <div className="space-y-4">
+            {Object.entries(attributes).map(([key, config]) => (
+              <div key={key} className="flex items-center justify-between gap-4 p-4 border rounded-lg">
+                <div className="flex items-center gap-4 flex-1">
+                  <Switch
+                    checked={config.enabled}
+                    onCheckedChange={() => handleToggleAttribute(key)}
+                    data-testid={`switch-${key}`}
+                  />
+                  <div className="flex-1">
+                    <Label className="text-sm font-medium capitalize">
+                      {key.replace(/([A-Z])/g, ' $1').trim()}
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Match companies with similar {key.toLowerCase()}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 min-w-[200px]">
+                  <Label className="text-sm text-muted-foreground">Weight:</Label>
+                  <div className="flex-1">
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={config.weight}
+                      onChange={(e) => handleWeightChange(key, parseInt(e.target.value))}
+                      disabled={!config.enabled}
+                      className="w-full"
+                      data-testid={`slider-${key}`}
+                    />
+                  </div>
+                  <span className="text-sm font-medium min-w-[3ch]">{config.weight}%</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-3 pt-4 border-t">
+          <Button
+            onClick={handleSaveConfig}
+            disabled={saveConfigMutation.isPending}
+            data-testid="button-save-config"
+          >
+            {saveConfigMutation.isPending ? "Saving..." : "Save Configuration"}
+          </Button>
+        </div>
+      </div>
+    </Card>
   );
 }
