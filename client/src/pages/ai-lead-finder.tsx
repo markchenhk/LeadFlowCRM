@@ -170,6 +170,27 @@ export default function AILeadFinder() {
     },
   });
 
+  const clearAllPendingMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("DELETE", "/api/lead-finder/recommendations/bulk/pending", {});
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+      await refetchRecommendations();
+      toast({
+        title: "All Pending Cleared",
+        description: "All pending recommendations have been removed.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Clear",
+        description: error.message || "An error occurred while clearing recommendations",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Filter recommendations
   const filteredRecommendations = recommendations.filter((rec) => {
     if (activeFilter === "all") return true;
@@ -246,17 +267,32 @@ export default function AILeadFinder() {
               </p>
             )}
           </div>
-          <Button
-            data-testid="button-generate-leads"
-            size="lg"
-            onClick={() => setDialogOpen(true)}
-            disabled={generateMutation.isPending}
-            className="gap-2"
-          >
-            <Sparkles className="h-4 w-4" />
-            Generate New Leads
-            <span className="text-xs opacity-80 ml-1">(5 credits)</span>
-          </Button>
+          <div className="flex gap-2">
+            {pendingCount > 0 && (
+              <Button
+                data-testid="button-clear-all"
+                variant="outline"
+                size="lg"
+                onClick={() => clearAllPendingMutation.mutate()}
+                disabled={clearAllPendingMutation.isPending}
+                className="gap-2"
+              >
+                <Trash2 className="h-4 w-4" />
+                Clear All Pending ({pendingCount})
+              </Button>
+            )}
+            <Button
+              data-testid="button-generate-leads"
+              size="lg"
+              onClick={() => setDialogOpen(true)}
+              disabled={generateMutation.isPending}
+              className="gap-2"
+            >
+              <Sparkles className="h-4 w-4" />
+              Generate New Leads
+              <span className="text-xs opacity-80 ml-1">(5 credits)</span>
+            </Button>
+          </div>
         </div>
 
         {/* Filter Pills */}

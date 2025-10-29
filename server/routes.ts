@@ -2290,6 +2290,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/lead-finder/recommendations/bulk/pending", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      // Get all pending recommendations for this user
+      const pendingRecs = await storage.getLeadRecommendations(req.user.id, "pending");
+      
+      // Delete them all
+      for (const rec of pendingRecs) {
+        await storage.deleteLeadRecommendation(rec.id);
+      }
+
+      res.json({ success: true, deleted: pendingRecs.length });
+    } catch (error) {
+      console.error('Error deleting pending recommendations:', error);
+      res.status(500).json({ message: "Failed to delete pending recommendations" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
