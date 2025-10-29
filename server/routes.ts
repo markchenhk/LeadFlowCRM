@@ -2120,23 +2120,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Verify recommendations
       let recommendations = result.recommendations || [];
       
-      // Post-generation geographic validation
+      // STRICT Post-generation geographic validation
       if (locations && Array.isArray(locations) && locations.length > 0) {
         const beforeFilter = recommendations.length;
         recommendations = recommendations.filter((rec: any) => {
-          if (!rec.location) return false;
+          if (!rec.location) {
+            console.log(`❌ Rejected ${rec.name} - no location specified`);
+            return false;
+          }
           
-          // Check if the recommendation's location contains any of the target locations
-          const recLocationLower = rec.location.toLowerCase();
-          return locations.some(targetLoc => 
-            recLocationLower.includes(targetLoc.toLowerCase()) ||
-            targetLoc.toLowerCase().includes(recLocationLower)
-          );
+          const recLocationLower = rec.location.toLowerCase().trim();
+          
+          // STRICT MATCH: recommendation must start with target location or be exactly the target
+          const matches = locations.some(targetLoc => {
+            const targetLower = targetLoc.toLowerCase().trim();
+            
+            // Exact match
+            if (recLocationLower === targetLower) return true;
+            
+            // Recommendation starts with target (e.g., "London, UK" matches "London")
+            if (recLocationLower.startsWith(targetLower + ',') || 
+                recLocationLower.startsWith(targetLower + ' ')) return true;
+            
+            // Target is a complete word/phrase at the start (e.g., "UK" in "UK, London")
+            const recParts = recLocationLower.split(/[,\s]+/);
+            const targetParts = targetLower.split(/[,\s]+/);
+            
+            // Check if target location parts are ALL present at the beginning
+            return targetParts.every((part, idx) => recParts[idx] === part);
+          });
+          
+          if (!matches) {
+            console.log(`❌ LOCATION MISMATCH: ${rec.name} is in "${rec.location}" but target is "${locations.join(' OR ')}"`);
+          }
+          
+          return matches;
         });
         
         const filtered = beforeFilter - recommendations.length;
         if (filtered > 0) {
-          console.log(`🌍 Filtered out ${filtered} recommendations that didn't match target locations: ${locations.join(', ')}`);
+          console.log(`🌍 STRICT FILTER: Removed ${filtered}/${beforeFilter} companies that didn't match selected location(s): ${locations.join(', ')}`);
         }
       }
       

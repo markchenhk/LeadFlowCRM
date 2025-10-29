@@ -243,7 +243,7 @@ Return JSON in this format:
       { role: "user", content: userPrompt }
     ], {
       jsonMode: true,
-      temperature: 0.7,
+      temperature: 0.5,  // Lower temperature for more deterministic/accurate location matching
       max_tokens: 4000
     });
 

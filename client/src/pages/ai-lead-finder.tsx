@@ -70,20 +70,43 @@ export default function AILeadFinder() {
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       return await apiRequest("PATCH", `/api/lead-finder/recommendations/${id}`, { status });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
-      await refetchRecommendations();
-      toast({
-        title: "Status Updated",
-        description: "Lead recommendation status has been updated.",
+    onMutate: async ({ id, status }) => {
+      // Cancel outgoing queries for instant UI update
+      await queryClient.cancelQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+      
+      // Snapshot previous value for rollback
+      const previousRecommendations = queryClient.getQueryData(["/api/lead-finder/recommendations"]);
+      
+      // Optimistically update the UI
+      queryClient.setQueryData(["/api/lead-finder/recommendations"], (old: any) => {
+        if (!old) return old;
+        return old.map((rec: any) => 
+          rec.id === id ? { ...rec, status } : rec
+        );
       });
+      
+      return { previousRecommendations };
     },
-    onError: (error: any) => {
+    onError: (error: any, variables, context) => {
+      // Rollback on error
+      if (context?.previousRecommendations) {
+        queryClient.setQueryData(["/api/lead-finder/recommendations"], context.previousRecommendations);
+      }
       toast({
         title: "Failed to Update",
         description: error.message || "An error occurred while updating the recommendation",
         variant: "destructive",
       });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Status Updated",
+        description: "Lead recommendation status has been updated.",
+      });
+    },
+    onSettled: () => {
+      // Refetch to ensure data consistency
+      queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
     },
   });
 
@@ -93,6 +116,7 @@ export default function AILeadFinder() {
       const newCompany: any = await apiRequest("POST", "/api/companies", {
         name: recommendation.recommendedCompanyName,
         domain: recommendation.recommendedDomain,
+        website: `https://${recommendation.recommendedDomain}`,
         industry: recommendation.industry,
         companySize: recommendation.companySize,
         location: recommendation.location,
