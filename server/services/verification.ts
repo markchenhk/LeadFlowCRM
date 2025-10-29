@@ -16,6 +16,7 @@ export interface VerificationResult {
     websiteAccessible: boolean;
     httpsEnabled: boolean;
     businessStatus: "active" | "inactive" | "unknown";
+    isParkedDomain: boolean;
   };
   warnings: string[];
 }
@@ -41,44 +42,107 @@ export class VerificationService {
     }
   }
 
-  async verifyHttpsWebsite(domain: string): Promise<{ accessible: boolean; httpsEnabled: boolean }> {
-    const checkUrl = (url: string, useHttps: boolean): Promise<boolean> => {
+  async verifyHttpsWebsite(domain: string): Promise<{ accessible: boolean; httpsEnabled: boolean; content?: string }> {
+    const checkUrl = (url: string, useHttps: boolean): Promise<{ success: boolean; content?: string }> => {
       return new Promise((resolve) => {
         const client = useHttps ? https : http;
         const request = client.get(url, { timeout: 5000 }, (res) => {
           // Consider 2xx, 3xx as successful
-          resolve(res.statusCode !== undefined && res.statusCode < 400);
-          request.destroy();
+          const success = res.statusCode !== undefined && res.statusCode < 400;
+          
+          if (success) {
+            let data = '';
+            res.on('data', (chunk) => {
+              data += chunk;
+              // Limit content collection to first 50KB
+              if (data.length > 50000) {
+                res.destroy();
+              }
+            });
+            res.on('end', () => {
+              resolve({ success: true, content: data });
+            });
+          } else {
+            resolve({ success: false });
+            request.destroy();
+          }
         });
         
         request.on('error', () => {
-          resolve(false);
+          resolve({ success: false });
         });
         
         request.on('timeout', () => {
           request.destroy();
-          resolve(false);
+          resolve({ success: false });
         });
       });
     };
 
     try {
       // Try HTTPS first
-      const httpsAccessible = await checkUrl(`https://${domain}`, true);
-      if (httpsAccessible) {
-        return { accessible: true, httpsEnabled: true };
+      const httpsResult = await checkUrl(`https://${domain}`, true);
+      if (httpsResult.success) {
+        return { accessible: true, httpsEnabled: true, content: httpsResult.content };
       }
 
       // Fallback to HTTP
-      const httpAccessible = await checkUrl(`http://${domain}`, false);
-      if (httpAccessible) {
-        return { accessible: true, httpsEnabled: false };
+      const httpResult = await checkUrl(`http://${domain}`, false);
+      if (httpResult.success) {
+        return { accessible: true, httpsEnabled: false, content: httpResult.content };
       }
 
       return { accessible: false, httpsEnabled: false };
     } catch (error) {
       return { accessible: false, httpsEnabled: false };
     }
+  }
+
+  async checkDomainParking(domain: string, htmlContent?: string): Promise<boolean> {
+    // Common parking service indicators
+    const parkingIndicators = [
+      // Domain registrars and parking services
+      'godaddy',
+      'namecheap',
+      'domain.com',
+      'parkingcrew',
+      'sedo',
+      'bodis',
+      'parklogic',
+      'domainactive',
+      'afternic',
+      'hugedomains',
+      'dan.com',
+      
+      // Parking page patterns
+      'this domain is for sale',
+      'domain for sale',
+      'buy this domain',
+      'domain parking',
+      'parked domain',
+      'expired domain',
+      'domain available',
+      'register this domain',
+      'renew your domain',
+      'this page is parked',
+      'coming soon',
+      'under construction',
+      'website coming soon'
+    ];
+
+    if (!htmlContent) {
+      return false;
+    }
+
+    const lowerContent = htmlContent.toLowerCase();
+    
+    // Check for multiple indicators (need at least 2 to be confident)
+    const matchCount = parkingIndicators.filter(indicator => 
+      lowerContent.includes(indicator)
+    ).length;
+
+    // If we find 2 or more parking indicators, it's likely a parked domain
+    return matchCount >= 2;
   }
 
   async verifyCompanyDomainMatch(companyName: string, domain: string): Promise<{
@@ -180,6 +244,12 @@ export class VerificationService {
       warnings.push("Website does not support HTTPS");
     }
 
+    // Check for domain parking
+    const isParkedDomain = await this.checkDomainParking(params.domain, websiteCheck.content);
+    if (isParkedDomain) {
+      warnings.push("Domain appears to be parked or for sale");
+    }
+
     // Verify company name matches domain
     const nameMatch = await this.verifyCompanyDomainMatch(params.companyName, params.domain);
     if (!nameMatch.matches) {
@@ -194,16 +264,21 @@ export class VerificationService {
     if (websiteCheck.accessible) confidence += 25;
     if (websiteCheck.httpsEnabled) confidence += 10;
     if (nameMatch.matches) confidence += nameMatch.confidence * 0.3;
+    
+    // Heavily penalize parked domains
+    if (isParkedDomain) {
+      confidence = Math.max(0, confidence - 50);
+    }
 
     // Business status check (enhanced)
     let businessStatus: "active" | "inactive" | "unknown" = "unknown";
-    if (domainExists && websiteCheck.accessible && hasEmail) {
+    if (domainExists && websiteCheck.accessible && hasEmail && !isParkedDomain) {
       businessStatus = "active";
-    } else if (!domainExists || !websiteCheck.accessible) {
+    } else if (!domainExists || !websiteCheck.accessible || isParkedDomain) {
       businessStatus = "inactive";
     }
 
-    const isValid = confidence >= 60 && domainExists && websiteCheck.accessible;
+    const isValid = confidence >= 60 && domainExists && websiteCheck.accessible && !isParkedDomain;
 
     return {
       isValid,
@@ -214,7 +289,8 @@ export class VerificationService {
         nameMatches: nameMatch.matches,
         websiteAccessible: websiteCheck.accessible,
         httpsEnabled: websiteCheck.httpsEnabled,
-        businessStatus
+        businessStatus,
+        isParkedDomain
       },
       warnings
     };
