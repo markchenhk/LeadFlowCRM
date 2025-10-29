@@ -196,22 +196,28 @@ ${enabledKeywords}
 ` : ""}
 
 ${targetLocations && targetLocations.length > 0 ? `
+CRITICAL GEOGRAPHIC REQUIREMENT:
 Target Geography: ${targetLocations.join(', ')}
-Focus recommendations on companies located in or serving these regions.
+ONLY recommend companies that are LOCATED IN or HEADQUARTERED IN these specific regions: ${targetLocations.join(', ')}.
+Do NOT recommend companies from other locations, even if they serve these markets.
+The company's physical headquarters or main office MUST be in one of these locations: ${targetLocations.join(', ')}.
+This is a MANDATORY requirement - geographic matching is the highest priority.
 ` : ""}
 
 Recommend ${count} similar companies that would be good leads for me. For each company, provide:
 - name: Company name
-- domain: Company website domain (verify it's correct)
+- domain: Company website domain (verify it's correct and not a parking page)
 - industry: Primary industry
 - companySize: Estimated employee count range
-- location: Headquarters location
+- location: Headquarters location${targetLocations && targetLocations.length > 0 ? ` (MUST be one of: ${targetLocations.join(', ')})` : ''}
 - matchScore: How well it matches (0-100)
 - matchingAttributes: List of which attributes matched (use "keyword: <keyword>" format for keyword matches)
 - reason: Brief explanation why it's a good match
 
 IMPORTANT: 
 - Only recommend real, currently active companies. Verify domains are correct.
+- DO NOT recommend parked domains, domains for sale, or placeholder websites.
+${targetLocations && targetLocations.length > 0 ? `- GEOGRAPHIC REQUIREMENT: Every company's location field MUST match one of: ${targetLocations.join(', ')}. This is MANDATORY.` : ''}
 - When keywords match, include them in matchingAttributes as "keyword: <keyword_name>"
 - Standard attributes should be listed by their attribute name
 
