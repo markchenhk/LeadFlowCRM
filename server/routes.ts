@@ -2118,7 +2118,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Verify recommendations
-      const recommendations = result.recommendations || [];
+      let recommendations = result.recommendations || [];
+      
+      // Post-generation geographic validation
+      if (locations && Array.isArray(locations) && locations.length > 0) {
+        const beforeFilter = recommendations.length;
+        recommendations = recommendations.filter((rec: any) => {
+          if (!rec.location) return false;
+          
+          // Check if the recommendation's location contains any of the target locations
+          const recLocationLower = rec.location.toLowerCase();
+          return locations.some(targetLoc => 
+            recLocationLower.includes(targetLoc.toLowerCase()) ||
+            targetLoc.toLowerCase().includes(recLocationLower)
+          );
+        });
+        
+        const filtered = beforeFilter - recommendations.length;
+        if (filtered > 0) {
+          console.log(`🌍 Filtered out ${filtered} recommendations that didn't match target locations: ${locations.join(', ')}`);
+        }
+      }
+      
       const verificationResults = await verificationService.batchVerifyRecommendations(
         recommendations.map((rec: any) => ({
           companyName: rec.name,
@@ -2126,7 +2147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }))
       );
 
-      // Filter and store valid recommendations (confidence >= 60%)
+      // Filter and store valid recommendations (confidence >= 60%, not parked)
       const validRecommendations = recommendations
         .filter((rec: any) => {
           const verification = verificationResults.get(rec.domain);
