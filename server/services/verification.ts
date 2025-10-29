@@ -99,27 +99,33 @@ export class VerificationService {
   }
 
   async checkDomainParking(domain: string, htmlContent?: string): Promise<boolean> {
-    // Common parking service indicators
-    const parkingIndicators = [
-      // Domain registrars and parking services
+    // High-confidence parking indicators (one match = parked)
+    const strongParkingIndicators = [
+      'godaddy.com/dpp.aspx',
+      'godaddy.com/forsale',
+      'parkingcrew.net',
+      'sedo.com',
+      'sedoparking',
+      'bodis.com',
+      'parklogic.com',
+      'domainactive.com',
+      'afternic.com',
+      'hugedomains.com',
+      'dan.com/buy-domain',
+      'this domain is for sale',
+      'buy this domain',
+      'domain parking',
+      'parked free, courtesy of',
+      'cashparking',
+      'domain portfolio'
+    ];
+    
+    // Common parking service indicators (need 2+ matches)
+    const weakParkingIndicators = [
       'godaddy',
       'namecheap',
       'domain.com',
-      'parkingcrew',
-      'sedo',
-      'bodis',
-      'parklogic',
-      'domainactive',
-      'afternic',
-      'hugedomains',
-      'dan.com',
-      
-      // Parking page patterns
-      'this domain is for sale',
       'domain for sale',
-      'buy this domain',
-      'domain parking',
-      'parked domain',
       'expired domain',
       'domain available',
       'register this domain',
@@ -127,7 +133,9 @@ export class VerificationService {
       'this page is parked',
       'coming soon',
       'under construction',
-      'website coming soon'
+      'website coming soon',
+      'domain has been registered',
+      'great domain'
     ];
 
     if (!htmlContent) {
@@ -136,13 +144,33 @@ export class VerificationService {
 
     const lowerContent = htmlContent.toLowerCase();
     
-    // Check for multiple indicators (need at least 2 to be confident)
-    const matchCount = parkingIndicators.filter(indicator => 
+    // Check for strong indicators first (single match = parked)
+    const hasStrongIndicator = strongParkingIndicators.some(indicator => 
+      lowerContent.includes(indicator)
+    );
+    
+    if (hasStrongIndicator) {
+      console.log(`🚫 Parking detected (strong indicator) for ${domain}`);
+      return true;
+    }
+    
+    // Check for multiple weak indicators (need at least 2)
+    const weakMatchCount = weakParkingIndicators.filter(indicator => 
       lowerContent.includes(indicator)
     ).length;
 
-    // If we find 2 or more parking indicators, it's likely a parked domain
-    return matchCount >= 2;
+    if (weakMatchCount >= 2) {
+      console.log(`🚫 Parking detected (${weakMatchCount} weak indicators) for ${domain}`);
+      return true;
+    }
+    
+    // Additional heuristic: very short content + "domain" keyword often = parking
+    if (htmlContent.length < 5000 && lowerContent.includes('domain') && lowerContent.includes('available')) {
+      console.log(`🚫 Parking detected (short content heuristic) for ${domain}`);
+      return true;
+    }
+
+    return false;
   }
 
   async verifyCompanyDomainMatch(companyName: string, domain: string): Promise<{
@@ -248,6 +276,9 @@ export class VerificationService {
     const isParkedDomain = await this.checkDomainParking(params.domain, websiteCheck.content);
     if (isParkedDomain) {
       warnings.push("Domain appears to be parked or for sale");
+      console.log(`⚠️  ${params.domain} is a parked domain`);
+    } else if (websiteCheck.content) {
+      console.log(`✅ ${params.domain} passed parking check`);
     }
 
     // Verify company name matches domain

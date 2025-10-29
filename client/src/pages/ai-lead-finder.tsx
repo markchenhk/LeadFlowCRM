@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X } from "lucide-react";
+import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { LeadRecommendation, Company } from "@shared/schema";
@@ -120,6 +120,27 @@ export default function AILeadFinder() {
       toast({
         title: "Failed to Accept Lead",
         description: error.message || "An error occurred while accepting the lead",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteRecommendationMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("DELETE", `/api/lead-finder/recommendations/${id}`, {});
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+      await refetchRecommendations();
+      toast({
+        title: "Recommendation Deleted",
+        description: "Lead recommendation has been removed.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Delete",
+        description: error.message || "An error occurred while deleting the recommendation",
         variant: "destructive",
       });
     },
@@ -315,22 +336,33 @@ export default function AILeadFinder() {
                   recommendation.status === "rejected" ? "opacity-60" : ""
                 }`}
               >
+                {/* Delete Button */}
+                <button
+                  onClick={() => deleteRecommendationMutation.mutate(recommendation.id)}
+                  disabled={deleteRecommendationMutation.isPending}
+                  className="absolute top-2 right-2 p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors z-10"
+                  data-testid={`button-delete-${recommendation.id}`}
+                  title="Delete recommendation"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+
                 {/* Status Badge */}
                 {recommendation.status === "accepted" && (
-                  <Badge className="absolute top-4 right-4 bg-green-100 text-green-700 border-green-200">
+                  <Badge className="absolute top-4 right-12 bg-green-100 text-green-700 border-green-200">
                     <CheckCircle className="h-3 w-3 mr-1" />
                     Accepted
                   </Badge>
                 )}
                 {recommendation.status === "rejected" && (
-                  <Badge className="absolute top-4 right-4 bg-red-100 text-red-700 border-red-200">
+                  <Badge className="absolute top-4 right-12 bg-red-100 text-red-700 border-red-200">
                     <XCircle className="h-3 w-3 mr-1" />
                     Rejected
                   </Badge>
                 )}
 
                 {/* Match Score */}
-                <div className="absolute top-4 right-4">
+                <div className="absolute top-4 right-12">
                   {recommendation.status === "pending" && (
                     <div className="text-center">
                       <div className="text-2xl font-bold text-primary">
