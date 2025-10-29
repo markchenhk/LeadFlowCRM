@@ -400,7 +400,7 @@ function ServiceCard({
             </div>
             
             {/* Show current model for OpenRouter */}
-            {isOpenRouter && setting?.settings && (
+            {isOpenRouter && setting?.settings ? (
               <div className="p-3 bg-muted/30 rounded-md">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">Current AI Model:</span>
@@ -412,7 +412,7 @@ function ServiceCard({
                   {OPENROUTER_MODELS.find(m => m.id === (setting.settings as any).model)?.name || "Custom model"}
                 </p>
               </div>
-            )}
+            ) : null}
           </div>
         )}
       </CardContent>
@@ -672,14 +672,14 @@ function LeadFinderConfigCard() {
   // Initialize from config
   useEffect(() => {
     if (config) {
-      if (config.standardAttributes) {
-        setStandardAttributes(config.standardAttributes);
+      if ((config as any).standardAttributes) {
+        setStandardAttributes((config as any).standardAttributes);
       }
-      if (config.customAttributes) {
-        setCustomAttributes(config.customAttributes);
+      if ((config as any).customAttributes) {
+        setCustomAttributes((config as any).customAttributes);
       }
-      if (config.keywords) {
-        setKeywords(config.keywords);
+      if ((config as any).keywords) {
+        setKeywords((config as any).keywords);
       }
     }
   }, [config]);
