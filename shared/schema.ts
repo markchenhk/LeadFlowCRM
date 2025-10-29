@@ -210,6 +210,53 @@ export const userPreferences = pgTable("user_preferences", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// AI Lead Finder Configuration
+export const leadFinderConfig = pgTable("lead_finder_config", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull().unique(),
+  standardAttributes: jsonb("standard_attributes"), // { industry: { enabled: true, weight: 40 }, ... }
+  customAttributes: jsonb("custom_attributes"), // [{ name: "VC Funded", prompt: "...", weight: 15 }, ...]
+  minConfidenceThreshold: integer("min_confidence_threshold").default(60),
+  analysisDepth: text("analysis_depth").default("standard"), // quick, standard, deep
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Company Analysis Results (AI-extracted attributes)
+export const companyAnalysis = pgTable("company_analysis", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  companyId: varchar("company_id").references(() => companies.id).notNull().unique(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  attributes: jsonb("attributes"), // { industry: "FinTech", companySize: "100-500", ... }
+  customAttributeResults: jsonb("custom_attribute_results"), // { "VC Funded": true, ... }
+  confidenceScores: jsonb("confidence_scores"), // { industry: 95, companySize: 80, ... }
+  analysisDate: timestamp("analysis_date").defaultNow().notNull(),
+  llmModel: text("llm_model"), // which model was used
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Lead Recommendations
+export const leadRecommendations = pgTable("lead_recommendations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  sourceCompanyId: varchar("source_company_id").references(() => companies.id), // which company was analyzed
+  recommendedCompanyName: text("recommended_company_name").notNull(),
+  recommendedDomain: text("recommended_domain").notNull(),
+  industry: text("industry"),
+  companySize: text("company_size"),
+  location: text("location"),
+  matchScore: integer("match_score"), // 0-100
+  matchingAttributes: jsonb("matching_attributes"), // which attributes matched
+  llmReasoning: text("llm_reasoning"), // why LLM recommended this
+  verificationStatus: text("verification_status").default("pending"), // pending, verified, failed
+  verificationDetails: jsonb("verification_details"), // domain check results
+  status: text("status").default("pending"), // pending, accepted, rejected, saved
+  acceptedAsCompanyId: varchar("accepted_as_company_id").references(() => companies.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Relations
 export const companiesRelations = relations(companies, ({ many }) => ({
   contacts: many(contacts),
@@ -300,6 +347,39 @@ export const apiServiceSettingsRelations = relations(apiServiceSettings, ({ one 
   }),
 }));
 
+export const leadFinderConfigRelations = relations(leadFinderConfig, ({ one }) => ({
+  user: one(users, {
+    fields: [leadFinderConfig.userId],
+    references: [users.id],
+  }),
+}));
+
+export const companyAnalysisRelations = relations(companyAnalysis, ({ one }) => ({
+  company: one(companies, {
+    fields: [companyAnalysis.companyId],
+    references: [companies.id],
+  }),
+  user: one(users, {
+    fields: [companyAnalysis.userId],
+    references: [users.id],
+  }),
+}));
+
+export const leadRecommendationsRelations = relations(leadRecommendations, ({ one }) => ({
+  user: one(users, {
+    fields: [leadRecommendations.userId],
+    references: [users.id],
+  }),
+  sourceCompany: one(companies, {
+    fields: [leadRecommendations.sourceCompanyId],
+    references: [companies.id],
+  }),
+  acceptedAsCompany: one(companies, {
+    fields: [leadRecommendations.acceptedAsCompanyId],
+    references: [companies.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -374,6 +454,25 @@ export const insertUserPreferencesSchema = createInsertSchema(userPreferences).o
   updatedAt: true,
 });
 
+export const insertLeadFinderConfigSchema = createInsertSchema(leadFinderConfig).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCompanyAnalysisSchema = createInsertSchema(companyAnalysis).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  analysisDate: true,
+});
+
+export const insertLeadRecommendationSchema = createInsertSchema(leadRecommendations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Login schemas
 export const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -424,6 +523,15 @@ export type UserPreferences = typeof userPreferences.$inferSelect;
 export type VisitorAnalytics = typeof visitorAnalytics.$inferSelect;
 export type InsertVisitorAnalytics = typeof visitorAnalytics.$inferInsert;
 export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
+
+export type LeadFinderConfig = typeof leadFinderConfig.$inferSelect;
+export type InsertLeadFinderConfig = z.infer<typeof insertLeadFinderConfigSchema>;
+
+export type CompanyAnalysis = typeof companyAnalysis.$inferSelect;
+export type InsertCompanyAnalysis = z.infer<typeof insertCompanyAnalysisSchema>;
+
+export type LeadRecommendation = typeof leadRecommendations.$inferSelect;
+export type InsertLeadRecommendation = z.infer<typeof insertLeadRecommendationSchema>;
 
 export type LoginData = z.infer<typeof loginSchema>;
 export type RegisterData = z.infer<typeof registerSchema>;

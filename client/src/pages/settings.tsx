@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, CheckCircle, Settings as SettingsIcon, ExternalLink, Key, Shield, Search, Mail } from "lucide-react";
+import { AlertCircle, CheckCircle, Settings as SettingsIcon, ExternalLink, Key, Shield, Search, Mail, Sparkles } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { ApiServiceSettings } from "@shared/schema";
@@ -35,6 +35,11 @@ const serviceCategories: Record<string, ServiceCategory> = {
     title: "Email Finder & Verification APIs", 
     description: "Services for finding and verifying email addresses of discovered contacts",
     icon: "mail"
+  },
+  ai: {
+    title: "AI & LLM Services",
+    description: "Large Language Model services for AI-powered lead recommendations and analysis",
+    icon: "sparkles"
   }
 };
 
@@ -96,6 +101,21 @@ const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo; cate
         "Contact enrichment",
         "Email verification",
         "Job title and department filters"
+      ]
+    }
+  },
+  openrouter: {
+    baseUrl: "https://openrouter.ai/api/v1",
+    category: "ai",
+    info: {
+      name: "OpenRouter",
+      description: "Access multiple AI models (GPT-4, Claude, Gemini) through one unified API for lead analysis and recommendations",
+      website: "https://openrouter.ai",
+      features: [
+        "AI-powered company analysis",
+        "Intelligent lead recommendations",
+        "Custom attribute extraction",
+        "Multiple LLM model support (GPT-4, Claude, Gemini, etc.)"
       ]
     }
   }
