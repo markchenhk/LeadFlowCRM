@@ -2034,7 +2034,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const { count = 20 } = req.body;
+      const { count = 20, companyIds, keywords: customKeywordsFromRequest } = req.body;
 
       // Check for sufficient credits (5 credits per batch)
       const hasCredits = await storage.hasEnoughCredits(req.user.id, 5);
@@ -2055,9 +2055,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get existing companies
-      const companies = await storage.getCompaniesByUser(req.user.id);
+      let companies = await storage.getCompaniesByUser(req.user.id);
       if (companies.length === 0) {
         return res.status(400).json({ message: "No companies in your database. Add at least one company first." });
+      }
+
+      // Filter companies if specific IDs are provided
+      if (companyIds && Array.isArray(companyIds) && companyIds.length > 0) {
+        companies = companies.filter(c => companyIds.includes(c.id));
+        if (companies.length === 0) {
+          return res.status(400).json({ message: "No matching companies found for the selected IDs." });
+        }
+        console.log(`🎯 Using ${companies.length} selected companies for lead generation`);
+      }
+
+      // Merge custom keywords from request with config keywords
+      let keywordsToUse = (config.keywords as any[]) || [];
+      if (customKeywordsFromRequest && Array.isArray(customKeywordsFromRequest) && customKeywordsFromRequest.length > 0) {
+        // Add custom keywords with default weight and enabled status
+        const customKeywordObjects = customKeywordsFromRequest.map((kw: string) => ({
+          keyword: kw,
+          weight: 50,
+          enabled: true
+        }));
+        keywordsToUse = [...keywordsToUse, ...customKeywordObjects];
+        console.log(`🏷️ Added ${customKeywordsFromRequest.length} custom keywords from request`);
       }
 
       // Initialize OpenRouter service
@@ -2068,8 +2090,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('🔍 Lead Finder Configuration:', {
         standardAttributes: config.standardAttributes,
         customAttributes: config.customAttributes,
-        keywords: config.keywords,
-        companiesCount: companies.length
+        keywords: keywordsToUse,
+        companiesCount: companies.length,
+        selectedCompanies: companyIds ? companies.map(c => c.name) : 'all'
       });
 
       const result = await openrouter.generateLeadRecommendations({
@@ -2082,7 +2105,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })),
         attributes: config.standardAttributes as any,
         customAttributes: (config.customAttributes as any[]) || [],
-        keywords: (config.keywords as any[]) || [],
+        keywords: keywordsToUse,
         count
       });
 

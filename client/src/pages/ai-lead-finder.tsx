@@ -4,7 +4,12 @@ import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { LeadRecommendation, Company } from "@shared/schema";
@@ -14,20 +19,32 @@ type RecommendationWithCompany = LeadRecommendation & { company?: Company };
 export default function AILeadFinder() {
   const { toast } = useToast();
   const [activeFilter, setActiveFilter] = useState<string>("all");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedCompanies, setSelectedCompanies] = useState<string[]>([]);
+  const [customKeywords, setCustomKeywords] = useState<string[]>([]);
+  const [keywordInput, setKeywordInput] = useState("");
 
   // Fetch recommendations
   const { data: recommendations = [], isLoading } = useQuery<RecommendationWithCompany[]>({
     queryKey: ["/api/lead-finder/recommendations"],
   });
 
+  // Fetch companies for selection
+  const { data: companies = [] } = useQuery<Company[]>({
+    queryKey: ["/api/companies"],
+  });
+
   // Generate new leads mutation
   const generateMutation = useMutation({
-    mutationFn: async ({ count }: { count: number }) => {
-      return await apiRequest("POST", "/api/lead-finder/generate", { count });
+    mutationFn: async ({ count, companyIds, keywords }: { count: number; companyIds?: string[]; keywords?: string[] }) => {
+      return await apiRequest("POST", "/api/lead-finder/generate", { count, companyIds, keywords });
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
       queryClient.invalidateQueries({ queryKey: ["/api/user/me"] });
+      setDialogOpen(false);
+      setSelectedCompanies([]);
+      setCustomKeywords([]);
       toast({
         title: "Leads Generated!",
         description: `Found ${data.count} new lead recommendations. Used ${data.creditsUsed} credits.`,
@@ -109,6 +126,33 @@ export default function AILeadFinder() {
   const acceptedCount = recommendations.filter((r) => r.status === "accepted").length;
   const rejectedCount = recommendations.filter((r) => r.status === "rejected").length;
 
+  const handleToggleCompany = (companyId: string) => {
+    setSelectedCompanies(prev => 
+      prev.includes(companyId) 
+        ? prev.filter(id => id !== companyId)
+        : [...prev, companyId]
+    );
+  };
+
+  const handleAddKeyword = () => {
+    if (keywordInput.trim() && !customKeywords.includes(keywordInput.trim())) {
+      setCustomKeywords([...customKeywords, keywordInput.trim()]);
+      setKeywordInput("");
+    }
+  };
+
+  const handleRemoveKeyword = (keyword: string) => {
+    setCustomKeywords(customKeywords.filter(k => k !== keyword));
+  };
+
+  const handleGenerate = () => {
+    generateMutation.mutate({
+      count: 20,
+      companyIds: selectedCompanies.length > 0 ? selectedCompanies : undefined,
+      keywords: customKeywords.length > 0 ? customKeywords : undefined
+    });
+  };
+
   return (
     <>
       <Helmet>
@@ -130,22 +174,13 @@ export default function AILeadFinder() {
           <Button
             data-testid="button-generate-leads"
             size="lg"
-            onClick={() => generateMutation.mutate({ count: 20 })}
+            onClick={() => setDialogOpen(true)}
             disabled={generateMutation.isPending}
             className="gap-2"
           >
-            {generateMutation.isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Generating...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                Generate New Leads
-                <span className="text-xs opacity-80 ml-1">(5 credits)</span>
-              </>
-            )}
+            <Sparkles className="h-4 w-4" />
+            Generate New Leads
+            <span className="text-xs opacity-80 ml-1">(5 credits)</span>
           </Button>
         </div>
 
@@ -229,7 +264,7 @@ export default function AILeadFinder() {
               <Button
                 data-testid="button-generate-first"
                 className="mt-6 gap-2"
-                onClick={() => generateMutation.mutate({ count: 20 })}
+                onClick={() => setDialogOpen(true)}
                 disabled={generateMutation.isPending}
               >
                 <Sparkles className="h-4 w-4" />
@@ -404,6 +439,142 @@ export default function AILeadFinder() {
             ))}
           </div>
         )}
+
+        {/* Generate Leads Dialog */}
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogContent className="max-w-2xl max-h-[80vh]">
+            <DialogHeader>
+              <DialogTitle>Customize Lead Generation</DialogTitle>
+              <DialogDescription>
+                Select companies to base recommendations on and add custom keywords to refine results.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-6 py-4">
+              {/* Company Selection */}
+              <div className="space-y-3">
+                <Label className="text-sm font-semibold">Select Companies (Optional)</Label>
+                <p className="text-xs text-muted-foreground">
+                  Choose specific companies to analyze. If none selected, all companies will be used.
+                </p>
+                <ScrollArea className="h-48 border rounded-md p-3">
+                  {companies.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-8">
+                      No companies in your database. Add companies first.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {companies.map((company) => (
+                        <div
+                          key={company.id}
+                          className="flex items-center space-x-3 p-2 hover:bg-accent rounded-md"
+                          data-testid={`company-select-${company.id}`}
+                        >
+                          <Checkbox
+                            id={`company-${company.id}`}
+                            checked={selectedCompanies.includes(company.id)}
+                            onCheckedChange={() => handleToggleCompany(company.id)}
+                          />
+                          <label
+                            htmlFor={`company-${company.id}`}
+                            className="flex-1 cursor-pointer"
+                          >
+                            <div className="font-medium text-sm">{company.name}</div>
+                            <div className="text-xs text-muted-foreground font-mono">{company.domain}</div>
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </ScrollArea>
+                {selectedCompanies.length > 0 && (
+                  <p className="text-xs text-primary">
+                    {selectedCompanies.length} {selectedCompanies.length === 1 ? 'company' : 'companies'} selected
+                  </p>
+                )}
+              </div>
+
+              {/* Keyword Input */}
+              <div className="space-y-3">
+                <Label className="text-sm font-semibold">Custom Keywords (Optional)</Label>
+                <p className="text-xs text-muted-foreground">
+                  Add keywords to find companies in specific niches or technologies.
+                </p>
+                <div className="flex gap-2">
+                  <Input
+                    data-testid="input-keyword"
+                    placeholder="e.g., SaaS, FinTech, AI, Remote"
+                    value={keywordInput}
+                    onChange={(e) => setKeywordInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddKeyword();
+                      }
+                    }}
+                  />
+                  <Button
+                    data-testid="button-add-keyword"
+                    type="button"
+                    onClick={handleAddKeyword}
+                    disabled={!keywordInput.trim()}
+                  >
+                    Add
+                  </Button>
+                </div>
+                {customKeywords.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    {customKeywords.map((keyword, idx) => (
+                      <Badge
+                        key={idx}
+                        variant="secondary"
+                        className="px-3 py-1.5 gap-2"
+                        data-testid={`badge-keyword-${idx}`}
+                      >
+                        <Tag className="h-3 w-3" />
+                        {keyword}
+                        <button
+                          onClick={() => handleRemoveKeyword(keyword)}
+                          className="ml-1 hover:text-destructive"
+                          data-testid={`button-remove-keyword-${idx}`}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+                data-testid="button-cancel-generate"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleGenerate}
+                disabled={generateMutation.isPending || companies.length === 0}
+                data-testid="button-confirm-generate"
+              >
+                {generateMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4 mr-2" />
+                    Generate Leads (5 credits)
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </>
   );
