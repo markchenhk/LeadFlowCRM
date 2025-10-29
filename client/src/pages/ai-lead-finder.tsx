@@ -465,23 +465,23 @@ export default function AILeadFinder() {
 
         {/* Generate Leads Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
-            <DialogHeader>
+          <DialogContent className="max-w-2xl h-[85vh] flex flex-col">
+            <DialogHeader className="flex-shrink-0">
               <DialogTitle>Customize Lead Generation</DialogTitle>
               <DialogDescription>
                 Select companies to base recommendations on and add custom keywords to refine results.
               </DialogDescription>
             </DialogHeader>
 
-            <ScrollArea className="flex-1 pr-4">
-              <div className="space-y-6 py-2">
+            <ScrollArea className="flex-1 overflow-auto pr-4 -mr-4">
+              <div className="space-y-6 py-2 pr-4">
               {/* Geographic Filter */}
               <div className="space-y-3">
                 <Label className="text-sm font-semibold">Target Geography (Optional)</Label>
                 <p className="text-xs text-muted-foreground">
                   Filter companies by location and focus recommendations on specific regions.
                 </p>
-                <ScrollArea className="h-32 border rounded-md p-3">
+                <ScrollArea className="h-28 border rounded-md p-3">
                   {uniqueLocations.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center py-4">
                       No location data available in your companies.
@@ -529,7 +529,7 @@ export default function AILeadFinder() {
                 <p className="text-xs text-muted-foreground">
                   Choose specific companies to analyze. {selectedLocations.length > 0 ? 'Filtered by selected locations.' : 'If none selected, all companies will be used.'}
                 </p>
-                <ScrollArea className="h-48 border rounded-md p-3">
+                <ScrollArea className="h-40 border rounded-md p-3">
                   {displayCompanies.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center py-8">
                       No companies in your database. Add companies first.
@@ -620,7 +620,7 @@ export default function AILeadFinder() {
               </div>
             </ScrollArea>
 
-            <DialogFooter className="mt-4">
+            <DialogFooter className="flex-shrink-0 mt-4 pt-4 border-t">
               <Button
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
