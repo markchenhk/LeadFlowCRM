@@ -26,7 +26,7 @@ export default function AILeadFinder() {
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
 
   // Fetch recommendations
-  const { data: recommendations = [], isLoading } = useQuery<RecommendationWithCompany[]>({
+  const { data: recommendations = [], isLoading, refetch: refetchRecommendations } = useQuery<RecommendationWithCompany[]>({
     queryKey: ["/api/lead-finder/recommendations"],
   });
 
@@ -40,13 +40,17 @@ export default function AILeadFinder() {
     mutationFn: async ({ count, companyIds, keywords, locations }: { count: number; companyIds?: string[]; keywords?: string[]; locations?: string[] }) => {
       return await apiRequest("POST", "/api/lead-finder/generate", { count, companyIds, keywords, locations });
     },
-    onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/user/me"] });
+    onSuccess: async (data: any) => {
+      // Invalidate and refetch to ensure immediate update
+      await queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/user/me"] });
+      await refetchRecommendations();
+      
       setDialogOpen(false);
       setSelectedCompanies([]);
       setCustomKeywords([]);
       setSelectedLocations([]);
+      
       toast({
         title: "Leads Generated!",
         description: `Found ${data.count} new lead recommendations. Used ${data.creditsUsed} credits.`,
@@ -66,8 +70,9 @@ export default function AILeadFinder() {
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       return await apiRequest("PATCH", `/api/lead-finder/recommendations/${id}`, { status });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+      await refetchRecommendations();
       toast({
         title: "Status Updated",
         description: "Lead recommendation status has been updated.",
@@ -91,6 +96,7 @@ export default function AILeadFinder() {
         industry: recommendation.industry,
         companySize: recommendation.companySize,
         location: recommendation.location,
+        source: 'ai_lead_finder'
       });
 
       // Update recommendation with new company ID
@@ -101,9 +107,10 @@ export default function AILeadFinder() {
 
       return newCompany;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      await refetchRecommendations();
       toast({
         title: "Lead Accepted!",
         description: "Company has been added to your CRM.",
