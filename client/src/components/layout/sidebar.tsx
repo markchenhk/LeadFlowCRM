@@ -14,7 +14,8 @@ import {
   UserCog,
   CreditCard,
   Shield,
-  Eye
+  Eye,
+  Sparkles
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { User as UserType, SubscriptionPlan } from "@shared/schema";
@@ -22,6 +23,7 @@ import type { User as UserType, SubscriptionPlan } from "@shared/schema";
 const navigation = [
   { name: "Dashboard", href: "/", icon: Activity },
   { name: "Lead Discovery", href: "/lead-discovery", icon: Search },
+  { name: "AI Lead Finder", href: "/ai-lead-finder", icon: Sparkles },
   { name: "Contacts", href: "/contacts", icon: Users },
   { name: "Companies", href: "/companies", icon: Building },
   { name: "Account", href: "/account", icon: CreditCard },

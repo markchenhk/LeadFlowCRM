@@ -1,0 +1,375 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Helmet } from "react-helmet-async";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import type { LeadRecommendation, Company } from "@shared/schema";
+
+type RecommendationWithCompany = LeadRecommendation & { company?: Company };
+
+export default function AILeadFinder() {
+  const { toast } = useToast();
+  const [activeFilter, setActiveFilter] = useState<string>("all");
+
+  // Fetch recommendations
+  const { data: recommendations = [], isLoading } = useQuery<RecommendationWithCompany[]>({
+    queryKey: ["/api/lead-finder/recommendations"],
+  });
+
+  // Generate new leads mutation
+  const generateMutation = useMutation({
+    mutationFn: async ({ count }: { count: number }) => {
+      return await apiRequest("POST", "/api/lead-finder/generate", { count });
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user/me"] });
+      toast({
+        title: "Leads Generated!",
+        description: `Found ${data.count} new lead recommendations. Used ${data.creditsUsed} credits.`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Generate Leads",
+        description: error.message || "An error occurred while generating leads",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Accept/Reject mutations
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      return await apiRequest("PATCH", `/api/lead-finder/recommendations/${id}`, { status });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+      toast({
+        title: "Status Updated",
+        description: "Lead recommendation status has been updated.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Update",
+        description: error.message || "An error occurred while updating the recommendation",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const acceptLeadMutation = useMutation({
+    mutationFn: async ({ id, recommendation }: { id: string; recommendation: RecommendationWithCompany }) => {
+      // Create company from recommendation
+      const newCompany: any = await apiRequest("POST", "/api/companies", {
+        name: recommendation.recommendedCompanyName,
+        domain: recommendation.recommendedDomain,
+        industry: recommendation.industry,
+        companySize: recommendation.companySize,
+        location: recommendation.location,
+      });
+
+      // Update recommendation with new company ID
+      await apiRequest("PATCH", `/api/lead-finder/recommendations/${id}`, {
+        status: "accepted",
+        acceptedAsCompanyId: newCompany.id,
+      });
+
+      return newCompany;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      toast({
+        title: "Lead Accepted!",
+        description: "Company has been added to your CRM.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Accept Lead",
+        description: error.message || "An error occurred while accepting the lead",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Filter recommendations
+  const filteredRecommendations = recommendations.filter((rec) => {
+    if (activeFilter === "all") return true;
+    return rec.status === activeFilter;
+  });
+
+  const pendingCount = recommendations.filter((r) => r.status === "pending").length;
+  const acceptedCount = recommendations.filter((r) => r.status === "accepted").length;
+  const rejectedCount = recommendations.filter((r) => r.status === "rejected").length;
+
+  return (
+    <>
+      <Helmet>
+        <title>AI Lead Finder | EasyLeadFlow</title>
+        <meta name="description" content="AI-powered lead recommendations based on your existing companies" />
+      </Helmet>
+
+      <div className="max-w-7xl mx-auto px-6 py-6">
+        {/* Top Action Bar */}
+        <div className="flex items-center justify-between pb-6 border-b">
+          <div>
+            <h1 className="text-2xl font-semibold text-foreground">AI Lead Finder</h1>
+            {!isLoading && recommendations.length > 0 && (
+              <p className="text-sm text-muted-foreground mt-1">
+                {recommendations.length} recommendations found
+              </p>
+            )}
+          </div>
+          <Button
+            data-testid="button-generate-leads"
+            size="lg"
+            onClick={() => generateMutation.mutate({ count: 20 })}
+            disabled={generateMutation.isPending}
+            className="gap-2"
+          >
+            {generateMutation.isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Generating...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                Generate New Leads
+                <span className="text-xs opacity-80 ml-1">(5 credits)</span>
+              </>
+            )}
+          </Button>
+        </div>
+
+        {/* Filter Pills */}
+        <div className="flex gap-3 py-6">
+          <button
+            data-testid="filter-all"
+            onClick={() => setActiveFilter("all")}
+            className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+              activeFilter === "all"
+                ? "bg-primary text-primary-foreground"
+                : "border border-border bg-background text-foreground hover:bg-accent"
+            }`}
+          >
+            All Leads
+          </button>
+          <button
+            data-testid="filter-pending"
+            onClick={() => setActiveFilter("pending")}
+            className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+              activeFilter === "pending"
+                ? "bg-primary text-primary-foreground"
+                : "border border-border bg-background text-foreground hover:bg-accent"
+            }`}
+          >
+            Pending Review {pendingCount > 0 && `(${pendingCount})`}
+          </button>
+          <button
+            data-testid="filter-accepted"
+            onClick={() => setActiveFilter("accepted")}
+            className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+              activeFilter === "accepted"
+                ? "bg-primary text-primary-foreground"
+                : "border border-border bg-background text-foreground hover:bg-accent"
+            }`}
+          >
+            Accepted {acceptedCount > 0 && `(${acceptedCount})`}
+          </button>
+          <button
+            data-testid="filter-rejected"
+            onClick={() => setActiveFilter("rejected")}
+            className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+              activeFilter === "rejected"
+                ? "bg-primary text-primary-foreground"
+                : "border border-border bg-background text-foreground hover:bg-accent"
+            }`}
+          >
+            Rejected {rejectedCount > 0 && `(${rejectedCount})`}
+          </button>
+        </div>
+
+        {/* Loading State */}
+        {isLoading && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="p-6 animate-pulse">
+                <div className="h-6 bg-muted rounded w-3/4 mb-2"></div>
+                <div className="h-4 bg-muted rounded w-1/2 mb-4"></div>
+                <div className="space-y-2">
+                  <div className="h-4 bg-muted rounded"></div>
+                  <div className="h-4 bg-muted rounded"></div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!isLoading && filteredRecommendations.length === 0 && (
+          <div className="text-center py-16">
+            <Building2 className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-foreground mb-2">
+              {recommendations.length === 0 ? "No AI Recommendations Yet" : "No Leads Found"}
+            </h3>
+            <p className="text-sm text-muted-foreground max-w-md mx-auto">
+              {recommendations.length === 0
+                ? "Generate AI-powered lead recommendations based on your existing companies."
+                : `No ${activeFilter} leads found. Try a different filter.`}
+            </p>
+            {recommendations.length === 0 && (
+              <Button
+                data-testid="button-generate-first"
+                className="mt-6 gap-2"
+                onClick={() => generateMutation.mutate({ count: 20 })}
+                disabled={generateMutation.isPending}
+              >
+                <Sparkles className="h-4 w-4" />
+                Generate Your First Leads
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Recommendations Grid */}
+        {!isLoading && filteredRecommendations.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredRecommendations.map((recommendation) => (
+              <Card
+                key={recommendation.id}
+                data-testid={`card-recommendation-${recommendation.id}`}
+                className={`p-6 hover:shadow-md transition-all relative ${
+                  recommendation.status === "rejected" ? "opacity-60" : ""
+                }`}
+              >
+                {/* Status Badge */}
+                {recommendation.status === "accepted" && (
+                  <Badge className="absolute top-4 right-4 bg-green-100 text-green-700 border-green-200">
+                    <CheckCircle className="h-3 w-3 mr-1" />
+                    Accepted
+                  </Badge>
+                )}
+                {recommendation.status === "rejected" && (
+                  <Badge className="absolute top-4 right-4 bg-red-100 text-red-700 border-red-200">
+                    <XCircle className="h-3 w-3 mr-1" />
+                    Rejected
+                  </Badge>
+                )}
+
+                {/* Match Score */}
+                <div className="absolute top-4 right-4">
+                  {recommendation.status === "pending" && (
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-primary">
+                        {recommendation.matchScore}%
+                      </div>
+                      <div className="text-xs text-muted-foreground">Match</div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Card Header */}
+                <div className="pr-16">
+                  <h3 className="text-base font-semibold text-foreground mb-1">
+                    {recommendation.recommendedCompanyName}
+                  </h3>
+                  <p className="text-sm text-muted-foreground font-mono">
+                    {recommendation.recommendedDomain}
+                  </p>
+                </div>
+
+                {/* Data Grid */}
+                <div className="grid grid-cols-2 gap-3 pt-4 pb-4">
+                  {recommendation.industry && (
+                    <div>
+                      <div className="text-xs text-muted-foreground font-medium">Industry</div>
+                      <div className="text-sm text-foreground">{recommendation.industry}</div>
+                    </div>
+                  )}
+                  {recommendation.companySize && (
+                    <div>
+                      <div className="text-xs text-muted-foreground font-medium">Size</div>
+                      <div className="text-sm text-foreground">{recommendation.companySize}</div>
+                    </div>
+                  )}
+                  {recommendation.location && (
+                    <div className="col-span-2">
+                      <div className="text-xs text-muted-foreground font-medium">Location</div>
+                      <div className="text-sm text-foreground">{recommendation.location}</div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Matching Attributes */}
+                {recommendation.matchingAttributes && Array.isArray(recommendation.matchingAttributes) && recommendation.matchingAttributes.length > 0 && (
+                  <div className="pt-4 pb-4 border-t">
+                    <div className="text-xs font-semibold text-foreground uppercase tracking-wide mb-2">
+                      Why This Match
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {(recommendation.matchingAttributes as string[]).map((attr, idx) => (
+                        <Badge
+                          key={idx}
+                          variant="outline"
+                          className="px-3 py-1 text-xs"
+                          data-testid={`badge-attribute-${idx}`}
+                        >
+                          ✓ {attr}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* AI Explanation */}
+                {recommendation.llmReasoning && (
+                  <div className="pt-4 mt-4 border-t bg-muted/30 -mx-6 px-6 -mb-6 pb-6 rounded-b-xl">
+                    <div className="text-xs font-semibold text-foreground uppercase tracking-wide mb-2">
+                      AI Analysis
+                    </div>
+                    <p className="text-sm text-foreground leading-relaxed line-clamp-3">
+                      {recommendation.llmReasoning}
+                    </p>
+                  </div>
+                )}
+
+                {/* Action Buttons - Only show for pending */}
+                {recommendation.status === "pending" && (
+                  <div className="flex gap-3 pt-4 mt-4 border-t">
+                    <Button
+                      data-testid={`button-accept-${recommendation.id}`}
+                      className="flex-1 gap-2"
+                      onClick={() => acceptLeadMutation.mutate({ id: recommendation.id, recommendation })}
+                      disabled={acceptLeadMutation.isPending || updateStatusMutation.isPending}
+                    >
+                      <ThumbsUp className="h-4 w-4" />
+                      Accept
+                    </Button>
+                    <Button
+                      data-testid={`button-reject-${recommendation.id}`}
+                      variant="outline"
+                      className="flex-1 gap-2"
+                      onClick={() => updateStatusMutation.mutate({ id: recommendation.id, status: "rejected" })}
+                      disabled={acceptLeadMutation.isPending || updateStatusMutation.isPending}
+                    >
+                      <ThumbsDown className="h-4 w-4" />
+                      Reject
+                    </Button>
+                  </div>
+                )}
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

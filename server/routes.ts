@@ -2104,8 +2104,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             location: rec.location,
             matchScore: rec.matchScore,
             matchingAttributes: rec.matchingAttributes,
-            reason: rec.reason,
-            verificationScore: verification?.confidence || 0,
+            llmReasoning: rec.reason,
+            verificationDetails: { confidence: verification?.confidence || 0, checks: verification?.checks },
             status: 'pending'
           };
         });
