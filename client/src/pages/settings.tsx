@@ -127,6 +127,21 @@ const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo; cate
   // }
 };
 
+// Popular OpenRouter models
+const OPENROUTER_MODELS = [
+  { id: "openai/gpt-4o", name: "GPT-4o (Fast, Latest)" },
+  { id: "openai/gpt-4o-mini", name: "GPT-4o Mini (Cost-effective)" },
+  { id: "openai/gpt-4-turbo", name: "GPT-4 Turbo" },
+  { id: "anthropic/claude-3.5-sonnet", name: "Claude 3.5 Sonnet" },
+  { id: "anthropic/claude-3-opus", name: "Claude 3 Opus (Most capable)" },
+  { id: "anthropic/claude-3-haiku", name: "Claude 3 Haiku (Fast)" },
+  { id: "google/gemini-pro-1.5", name: "Gemini Pro 1.5" },
+  { id: "google/gemini-flash-1.5", name: "Gemini Flash 1.5 (Fast)" },
+  { id: "meta-llama/llama-3.1-70b-instruct", name: "Llama 3.1 70B" },
+  { id: "mistralai/mistral-large", name: "Mistral Large" },
+  { id: "custom", name: "Custom Model..." }
+];
+
 function ServiceCard({ 
   service, 
   setting, 
@@ -143,16 +158,35 @@ function ServiceCard({
   const [apiKey, setApiKey] = useState(setting?.apiKey || "");
   const [isEnabled, setIsEnabled] = useState(setting?.isEnabled || false);
   const [isEditing, setIsEditing] = useState(!setting);
+  
+  // OpenRouter-specific state
+  const isOpenRouter = service.name === "OpenRouter";
+  const [selectedModel, setSelectedModel] = useState(
+    (setting?.settings as any)?.model || "openai/gpt-4o-mini"
+  );
+  const [customModel, setCustomModel] = useState("");
+  const [showCustomModel, setShowCustomModel] = useState(
+    selectedModel === "custom" || 
+    (selectedModel && !OPENROUTER_MODELS.find(m => m.id === selectedModel))
+  );
 
   const handleSave = () => {
     const serviceKey = service.name.toLowerCase().replace('.io', '');
     
-    onSave({
+    const settingsData: Partial<ApiServiceSettings> = {
       serviceName: serviceKey,
       apiKey,
       isEnabled,
       baseUrl: serviceDefaults[serviceKey]?.baseUrl
-    });
+    };
+
+    // Add OpenRouter-specific settings
+    if (isOpenRouter) {
+      const modelToSave = showCustomModel ? customModel : selectedModel;
+      settingsData.settings = { model: modelToSave };
+    }
+    
+    onSave(settingsData);
     setIsEditing(false);
   };
 
@@ -236,6 +270,74 @@ function ServiceCard({
                 Get your API key from <a href={service.website} target="_blank" rel="noopener noreferrer" className="underline">{service.website}</a>
               </p>
             </div>
+
+            {/* OpenRouter Model Selection */}
+            {isOpenRouter && (
+              <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+                <div className="space-y-2">
+                  <Label htmlFor={`model-${service.name}`} className="text-sm font-medium">
+                    AI Model Selection
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Choose which AI model to use for lead analysis and recommendations
+                  </p>
+                  
+                  {!showCustomModel ? (
+                    <div className="space-y-2">
+                      <select
+                        id={`model-${service.name}`}
+                        className="w-full p-2 border rounded-md bg-background"
+                        value={selectedModel}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === "custom") {
+                            setShowCustomModel(true);
+                            setCustomModel("");
+                          } else {
+                            setSelectedModel(value);
+                          }
+                        }}
+                        data-testid="select-model"
+                      >
+                        {OPENROUTER_MODELS.map((model) => (
+                          <option key={model.id} value={model.id}>
+                            {model.name}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-xs text-muted-foreground">
+                        Current: <span className="font-medium">{OPENROUTER_MODELS.find(m => m.id === selectedModel)?.name || selectedModel}</span>
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <Input
+                        id={`custom-model-${service.name}`}
+                        placeholder="e.g., openai/gpt-4, anthropic/claude-3-opus"
+                        value={customModel}
+                        onChange={(e) => setCustomModel(e.target.value)}
+                        data-testid="input-custom-model"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Enter any model ID from <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer" className="underline">OpenRouter models</a>
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setShowCustomModel(false);
+                          setCustomModel("");
+                          setSelectedModel("openai/gpt-4o-mini");
+                        }}
+                        data-testid="button-back-to-preset"
+                      >
+                        ← Back to preset models
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
             
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
@@ -252,7 +354,7 @@ function ServiceCard({
             <div className="flex gap-2">
               <Button 
                 onClick={handleSave} 
-                disabled={!apiKey || isSaving}
+                disabled={!apiKey || isSaving || (isOpenRouter && showCustomModel && !customModel)}
                 data-testid={`button-save-${service.name.toLowerCase()}`}
               >
                 {isSaving ? "Saving..." : "Save Settings"}
@@ -269,31 +371,48 @@ function ServiceCard({
             </div>
           </div>
         ) : (
-          <div className="flex justify-between items-center border-t pt-4">
-            <div className="flex items-center gap-2">
-              <Shield className="h-4 w-4 text-green-600" />
-              <span className="text-sm text-muted-foreground">API key configured</span>
-            </div>
-            <div className="flex gap-2">
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => setIsEditing(true)}
-                data-testid={`button-edit-${service.name.toLowerCase()}`}
-              >
-                Edit Settings
-              </Button>
-              {onDelete && (
+          <div className="border-t pt-4 space-y-3">
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <Shield className="h-4 w-4 text-green-600" />
+                <span className="text-sm text-muted-foreground">API key configured</span>
+              </div>
+              <div className="flex gap-2">
                 <Button 
-                  variant="destructive" 
+                  variant="outline" 
                   size="sm"
-                  onClick={onDelete}
-                  data-testid={`button-delete-${service.name.toLowerCase()}`}
+                  onClick={() => setIsEditing(true)}
+                  data-testid={`button-edit-${service.name.toLowerCase()}`}
                 >
-                  Remove
+                  Edit Settings
                 </Button>
-              )}
+                {onDelete && (
+                  <Button 
+                    variant="destructive" 
+                    size="sm"
+                    onClick={onDelete}
+                    data-testid={`button-delete-${service.name.toLowerCase()}`}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
             </div>
+            
+            {/* Show current model for OpenRouter */}
+            {isOpenRouter && setting?.settings && (
+              <div className="p-3 bg-muted/30 rounded-md">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">Current AI Model:</span>
+                  <Badge variant="outline" className="font-mono text-xs">
+                    {(setting.settings as any).model || "openai/gpt-4o-mini"}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {OPENROUTER_MODELS.find(m => m.id === (setting.settings as any).model)?.name || "Custom model"}
+                </p>
+              </div>
+            )}
           </div>
         )}
       </CardContent>
