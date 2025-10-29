@@ -215,7 +215,8 @@ export const leadFinderConfig = pgTable("lead_finder_config", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull().unique(),
   standardAttributes: jsonb("standard_attributes"), // { industry: { enabled: true, weight: 40 }, ... }
-  customAttributes: jsonb("custom_attributes"), // [{ name: "VC Funded", prompt: "...", weight: 15 }, ...]
+  customAttributes: jsonb("custom_attributes"), // [{ id: "...", name: "VC Funded", prompt: "...", weight: 15, enabled: true }, ...]
+  keywords: jsonb("keywords"), // [{ id: "...", keyword: "SaaS", weight: 20, enabled: true }, ...]
   minConfidenceThreshold: integer("min_confidence_threshold").default(60),
   analysisDepth: text("analysis_depth").default("standard"), // quick, standard, deep
   createdAt: timestamp("created_at").defaultNow().notNull(),

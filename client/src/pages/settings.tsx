@@ -496,15 +496,35 @@ export default function Settings({ userRole }: SettingsProps) {
 }
 
 // AI Lead Finder Configuration Component
+interface CustomAttribute {
+  id: string;
+  name: string;
+  prompt?: string;
+  weight: number;
+  enabled: boolean;
+}
+
+interface Keyword {
+  id: string;
+  keyword: string;
+  weight: number;
+  enabled: boolean;
+}
+
 function LeadFinderConfigCard() {
   const { toast } = useToast();
-  const [attributes, setAttributes] = useState({
+  const [standardAttributes, setStandardAttributes] = useState({
     industry: { enabled: true, weight: 80 },
     companySize: { enabled: true, weight: 70 },
     location: { enabled: false, weight: 50 },
     technology: { enabled: false, weight: 60 },
     businessModel: { enabled: false, weight: 50 }
   });
+  const [customAttributes, setCustomAttributes] = useState<CustomAttribute[]>([]);
+  const [keywords, setKeywords] = useState<Keyword[]>([]);
+  const [newAttributeName, setNewAttributeName] = useState("");
+  const [newAttributePrompt, setNewAttributePrompt] = useState("");
+  const [newKeyword, setNewKeyword] = useState("");
 
   const { data: config, isLoading } = useQuery({
     queryKey: ["/api/lead-finder/config"],
@@ -532,19 +552,29 @@ function LeadFinderConfigCard() {
 
   // Initialize from config
   useEffect(() => {
-    if (config?.attributes) {
-      setAttributes(config.attributes);
+    if (config) {
+      if (config.standardAttributes) {
+        setStandardAttributes(config.standardAttributes);
+      }
+      if (config.customAttributes) {
+        setCustomAttributes(config.customAttributes);
+      }
+      if (config.keywords) {
+        setKeywords(config.keywords);
+      }
     }
   }, [config]);
 
   const handleSaveConfig = () => {
     saveConfigMutation.mutate({
-      attributes
+      standardAttributes,
+      customAttributes,
+      keywords
     });
   };
 
-  const handleToggleAttribute = (attr: string) => {
-    setAttributes(prev => ({
+  const handleToggleStandardAttribute = (attr: string) => {
+    setStandardAttributes(prev => ({
       ...prev,
       [attr]: {
         ...prev[attr as keyof typeof prev],
@@ -553,8 +583,8 @@ function LeadFinderConfigCard() {
     }));
   };
 
-  const handleWeightChange = (attr: string, weight: number) => {
-    setAttributes(prev => ({
+  const handleStandardWeightChange = (attr: string, weight: number) => {
+    setStandardAttributes(prev => ({
       ...prev,
       [attr]: {
         ...prev[attr as keyof typeof prev],
@@ -563,22 +593,99 @@ function LeadFinderConfigCard() {
     }));
   };
 
+  const handleAddCustomAttribute = () => {
+    if (!newAttributeName.trim()) {
+      toast({
+        title: "Name Required",
+        description: "Please enter a name for the custom attribute.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const newAttr: CustomAttribute = {
+      id: `custom-${Date.now()}`,
+      name: newAttributeName.trim(),
+      prompt: newAttributePrompt.trim() || undefined,
+      weight: 50,
+      enabled: true
+    };
+
+    setCustomAttributes(prev => [...prev, newAttr]);
+    setNewAttributeName("");
+    setNewAttributePrompt("");
+  };
+
+  const handleRemoveCustomAttribute = (id: string) => {
+    setCustomAttributes(prev => prev.filter(attr => attr.id !== id));
+  };
+
+  const handleToggleCustomAttribute = (id: string) => {
+    setCustomAttributes(prev => prev.map(attr => 
+      attr.id === id ? { ...attr, enabled: !attr.enabled } : attr
+    ));
+  };
+
+  const handleCustomWeightChange = (id: string, weight: number) => {
+    setCustomAttributes(prev => prev.map(attr => 
+      attr.id === id ? { ...attr, weight } : attr
+    ));
+  };
+
+  const handleAddKeyword = () => {
+    if (!newKeyword.trim()) {
+      toast({
+        title: "Keyword Required",
+        description: "Please enter a keyword.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const newKw: Keyword = {
+      id: `keyword-${Date.now()}`,
+      keyword: newKeyword.trim(),
+      weight: 30,
+      enabled: true
+    };
+
+    setKeywords(prev => [...prev, newKw]);
+    setNewKeyword("");
+  };
+
+  const handleRemoveKeyword = (id: string) => {
+    setKeywords(prev => prev.filter(kw => kw.id !== id));
+  };
+
+  const handleToggleKeyword = (id: string) => {
+    setKeywords(prev => prev.map(kw => 
+      kw.id === id ? { ...kw, enabled: !kw.enabled } : kw
+    ));
+  };
+
+  const handleKeywordWeightChange = (id: string, weight: number) => {
+    setKeywords(prev => prev.map(kw => 
+      kw.id === id ? { ...kw, weight } : kw
+    ));
+  };
+
   if (isLoading) {
     return <div className="animate-pulse h-96 bg-muted rounded-lg"></div>;
   }
 
   return (
     <Card className="p-6">
-      <div className="space-y-6">
+      <div className="space-y-8">
+        {/* Standard Attributes */}
         <div>
           <h3 className="text-lg font-semibold mb-4">Standard Attributes</h3>
           <div className="space-y-4">
-            {Object.entries(attributes).map(([key, config]) => (
+            {Object.entries(standardAttributes).map(([key, config]) => (
               <div key={key} className="flex items-center justify-between gap-4 p-4 border rounded-lg">
                 <div className="flex items-center gap-4 flex-1">
                   <Switch
                     checked={config.enabled}
-                    onCheckedChange={() => handleToggleAttribute(key)}
+                    onCheckedChange={() => handleToggleStandardAttribute(key)}
                     data-testid={`switch-${key}`}
                   />
                   <div className="flex-1">
@@ -598,7 +705,7 @@ function LeadFinderConfigCard() {
                       min="0"
                       max="100"
                       value={config.weight}
-                      onChange={(e) => handleWeightChange(key, parseInt(e.target.value))}
+                      onChange={(e) => handleStandardWeightChange(key, parseInt(e.target.value))}
                       disabled={!config.enabled}
                       className="w-full"
                       data-testid={`slider-${key}`}
@@ -611,7 +718,160 @@ function LeadFinderConfigCard() {
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t">
+        {/* Custom Attributes */}
+        <div className="pt-6 border-t">
+          <h3 className="text-lg font-semibold mb-2">Custom Attributes</h3>
+          <p className="text-sm text-muted-foreground mb-4">
+            Add your own attributes for the AI to analyze. For example: "VC Funded", "Revenue Range", "Employee Growth Rate", etc.
+          </p>
+          
+          <div className="space-y-4 mb-4">
+            {customAttributes.map((attr) => (
+              <div key={attr.id} className="flex items-start gap-4 p-4 border rounded-lg">
+                <div className="flex items-center gap-4 flex-1">
+                  <Switch
+                    checked={attr.enabled}
+                    onCheckedChange={() => handleToggleCustomAttribute(attr.id)}
+                    data-testid={`switch-custom-${attr.id}`}
+                  />
+                  <div className="flex-1">
+                    <Label className="text-sm font-medium">{attr.name}</Label>
+                    {attr.prompt && (
+                      <p className="text-xs text-muted-foreground mt-1">{attr.prompt}</p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 min-w-[200px]">
+                  <Label className="text-sm text-muted-foreground">Weight:</Label>
+                  <div className="flex-1">
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={attr.weight}
+                      onChange={(e) => handleCustomWeightChange(attr.id, parseInt(e.target.value))}
+                      disabled={!attr.enabled}
+                      className="w-full"
+                      data-testid={`slider-custom-${attr.id}`}
+                    />
+                  </div>
+                  <span className="text-sm font-medium min-w-[3ch]">{attr.weight}%</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleRemoveCustomAttribute(attr.id)}
+                  data-testid={`button-remove-custom-${attr.id}`}
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+            <div className="grid gap-3">
+              <div>
+                <Label htmlFor="new-attr-name" className="text-sm">Attribute Name</Label>
+                <Input
+                  id="new-attr-name"
+                  placeholder="e.g., VC Funded, Revenue Range"
+                  value={newAttributeName}
+                  onChange={(e) => setNewAttributeName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddCustomAttribute()}
+                  data-testid="input-new-attribute-name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="new-attr-prompt" className="text-sm">
+                  AI Prompt (Optional)
+                </Label>
+                <Input
+                  id="new-attr-prompt"
+                  placeholder="e.g., Has the company received venture capital funding?"
+                  value={newAttributePrompt}
+                  onChange={(e) => setNewAttributePrompt(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddCustomAttribute()}
+                  data-testid="input-new-attribute-prompt"
+                />
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleAddCustomAttribute}
+              data-testid="button-add-custom-attribute"
+            >
+              Add Custom Attribute
+            </Button>
+          </div>
+        </div>
+
+        {/* Keywords */}
+        <div className="pt-6 border-t">
+          <h3 className="text-lg font-semibold mb-2">Keywords</h3>
+          <p className="text-sm text-muted-foreground mb-4">
+            Add specific keywords or phrases to match. For example: "SaaS", "AI", "Healthcare", "E-commerce", etc.
+          </p>
+          
+          <div className="space-y-3 mb-4">
+            {keywords.map((kw) => (
+              <div key={kw.id} className="flex items-center gap-4 p-3 border rounded-lg">
+                <Switch
+                  checked={kw.enabled}
+                  onCheckedChange={() => handleToggleKeyword(kw.id)}
+                  data-testid={`switch-keyword-${kw.id}`}
+                />
+                <div className="flex-1">
+                  <Label className="text-sm font-medium">{kw.keyword}</Label>
+                </div>
+                <div className="flex items-center gap-3 min-w-[200px]">
+                  <Label className="text-sm text-muted-foreground">Weight:</Label>
+                  <div className="flex-1">
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={kw.weight}
+                      onChange={(e) => handleKeywordWeightChange(kw.id, parseInt(e.target.value))}
+                      disabled={!kw.enabled}
+                      className="w-full"
+                      data-testid={`slider-keyword-${kw.id}`}
+                    />
+                  </div>
+                  <span className="text-sm font-medium min-w-[3ch]">{kw.weight}%</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleRemoveKeyword(kw.id)}
+                  data-testid={`button-remove-keyword-${kw.id}`}
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-3 p-4 bg-muted/30 rounded-lg">
+            <Input
+              placeholder="Enter keyword or phrase"
+              value={newKeyword}
+              onChange={(e) => setNewKeyword(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleAddKeyword()}
+              data-testid="input-new-keyword"
+            />
+            <Button
+              variant="outline"
+              onClick={handleAddKeyword}
+              data-testid="button-add-keyword"
+            >
+              Add Keyword
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-3 pt-6 border-t">
           <Button
             onClick={handleSaveConfig}
             disabled={saveConfigMutation.isPending}
