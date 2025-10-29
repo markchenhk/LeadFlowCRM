@@ -465,7 +465,7 @@ export default function AILeadFinder() {
 
         {/* Generate Leads Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-2xl max-h-[80vh]">
+          <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
             <DialogHeader>
               <DialogTitle>Customize Lead Generation</DialogTitle>
               <DialogDescription>
@@ -473,7 +473,8 @@ export default function AILeadFinder() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-6 py-4">
+            <ScrollArea className="flex-1 pr-4">
+              <div className="space-y-6 py-2">
               {/* Geographic Filter */}
               <div className="space-y-3">
                 <Label className="text-sm font-semibold">Target Geography (Optional)</Label>
@@ -616,9 +617,10 @@ export default function AILeadFinder() {
                   </div>
                 )}
               </div>
-            </div>
+              </div>
+            </ScrollArea>
 
-            <DialogFooter>
+            <DialogFooter className="mt-4">
               <Button
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
