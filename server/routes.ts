@@ -2050,7 +2050,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Get lead finder configuration
       const config = await storage.getLeadFinderConfig(req.user.id);
-      if (!config || !config.attributes) {
+      if (!config || !config.standardAttributes) {
         return res.status(400).json({ message: "Lead finder not configured. Please configure attributes first." });
       }
 
@@ -2073,7 +2073,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           size: c.companySize || undefined,
           location: c.location || undefined
         })),
-        attributes: config.attributes as any,
+        attributes: config.standardAttributes as any,
         customAttributes: (config.customAttributes as any[]) || [],
         count
       });
