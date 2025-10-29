@@ -227,6 +227,36 @@ async function initializeApiServices() {
       }
     }
     
+    // Check for OpenRouter API key
+    const openrouterApiKey = process.env.OPENROUTER_API_KEY;
+    if (openrouterApiKey) {
+      console.log('Found OPENROUTER_API_KEY in environment');
+      const existingOpenRouter = await storage.getApiServiceSetting(adminUserId, 'openrouter');
+      if (!existingOpenRouter) {
+        await storage.createApiServiceSetting({
+          userId: adminUserId,
+          serviceName: 'openrouter',
+          isEnabled: true,
+          apiKey: openrouterApiKey,
+          baseUrl: 'https://openrouter.ai/api/v1',
+          settings: { model: 'openai/gpt-4o-mini' },
+          requestsLimit: 0
+        });
+        console.log('✓ OpenRouter API key initialized for admin user');
+      } else {
+        // Update if key changed
+        if (existingOpenRouter.apiKey !== openrouterApiKey) {
+          await storage.updateApiServiceSetting(existingOpenRouter.id, {
+            apiKey: openrouterApiKey,
+            isEnabled: true
+          });
+          console.log('✓ OpenRouter API key updated for admin user');
+        } else {
+          console.log('✓ OpenRouter already configured for admin user');
+        }
+      }
+    }
+    
     console.log('API services initialization complete');
   } catch (error) {
     console.error('Error initializing API services:', error);
