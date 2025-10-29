@@ -2065,6 +2065,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const openrouter = new OpenRouterService(apiSettings.apiKey, model);
 
       // Generate recommendations
+      console.log('🔍 Lead Finder Configuration:', {
+        standardAttributes: config.standardAttributes,
+        customAttributes: config.customAttributes,
+        keywords: config.keywords,
+        companiesCount: companies.length
+      });
+
       const result = await openrouter.generateLeadRecommendations({
         existingCompanies: companies.map(c => ({
           name: c.name,

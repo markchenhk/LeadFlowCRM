@@ -1,5 +1,7 @@
 import dns from "dns";
 import { promisify } from "util";
+import https from "https";
+import http from "http";
 
 const resolveMx = promisify(dns.resolveMx);
 const resolve = promisify(dns.resolve);
@@ -11,6 +13,8 @@ export interface VerificationResult {
     domainExists: boolean;
     hasEmail: boolean;
     nameMatches: boolean;
+    websiteAccessible: boolean;
+    httpsEnabled: boolean;
     businessStatus: "active" | "inactive" | "unknown";
   };
   warnings: string[];
@@ -34,6 +38,46 @@ export class VerificationService {
       return mxRecords && mxRecords.length > 0;
     } catch (error) {
       return false;
+    }
+  }
+
+  async verifyHttpsWebsite(domain: string): Promise<{ accessible: boolean; httpsEnabled: boolean }> {
+    const checkUrl = (url: string, useHttps: boolean): Promise<boolean> => {
+      return new Promise((resolve) => {
+        const client = useHttps ? https : http;
+        const request = client.get(url, { timeout: 5000 }, (res) => {
+          // Consider 2xx, 3xx as successful
+          resolve(res.statusCode !== undefined && res.statusCode < 400);
+          request.destroy();
+        });
+        
+        request.on('error', () => {
+          resolve(false);
+        });
+        
+        request.on('timeout', () => {
+          request.destroy();
+          resolve(false);
+        });
+      });
+    };
+
+    try {
+      // Try HTTPS first
+      const httpsAccessible = await checkUrl(`https://${domain}`, true);
+      if (httpsAccessible) {
+        return { accessible: true, httpsEnabled: true };
+      }
+
+      // Fallback to HTTP
+      const httpAccessible = await checkUrl(`http://${domain}`, false);
+      if (httpAccessible) {
+        return { accessible: true, httpsEnabled: false };
+      }
+
+      return { accessible: false, httpsEnabled: false };
+    } catch (error) {
+      return { accessible: false, httpsEnabled: false };
     }
   }
 
@@ -128,6 +172,14 @@ export class VerificationService {
       warnings.push("Domain does not have email servers configured");
     }
 
+    // Check if website is accessible via HTTPS
+    const websiteCheck = await this.verifyHttpsWebsite(params.domain);
+    if (!websiteCheck.accessible) {
+      warnings.push("Website is not accessible");
+    } else if (!websiteCheck.httpsEnabled) {
+      warnings.push("Website does not support HTTPS");
+    }
+
     // Verify company name matches domain
     const nameMatch = await this.verifyCompanyDomainMatch(params.companyName, params.domain);
     if (!nameMatch.matches) {
@@ -137,14 +189,21 @@ export class VerificationService {
     // Calculate overall confidence score
     let confidence = 0;
     
-    if (domainExists) confidence += 30;
-    if (hasEmail) confidence += 20;
-    if (nameMatch.matches) confidence += nameMatch.confidence * 0.5;
+    if (domainExists) confidence += 20;
+    if (hasEmail) confidence += 15;
+    if (websiteCheck.accessible) confidence += 25;
+    if (websiteCheck.httpsEnabled) confidence += 10;
+    if (nameMatch.matches) confidence += nameMatch.confidence * 0.3;
 
-    // Business status check (simplified - can be enhanced with external APIs)
-    const businessStatus = (domainExists && hasEmail) ? "active" : "unknown";
+    // Business status check (enhanced)
+    let businessStatus: "active" | "inactive" | "unknown" = "unknown";
+    if (domainExists && websiteCheck.accessible && hasEmail) {
+      businessStatus = "active";
+    } else if (!domainExists || !websiteCheck.accessible) {
+      businessStatus = "inactive";
+    }
 
-    const isValid = confidence >= 60 && domainExists;
+    const isValid = confidence >= 60 && domainExists && websiteCheck.accessible;
 
     return {
       isValid,
@@ -153,6 +212,8 @@ export class VerificationService {
         domainExists,
         hasEmail,
         nameMatches: nameMatch.matches,
+        websiteAccessible: websiteCheck.accessible,
+        httpsEnabled: websiteCheck.httpsEnabled,
         businessStatus
       },
       warnings

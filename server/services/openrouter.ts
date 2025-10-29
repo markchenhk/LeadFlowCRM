@@ -167,6 +167,14 @@ Return JSON in this format:
           .join(", ")
       : "";
 
+    console.log('🤖 OpenRouter Lead Generation Request:', {
+      companiesCount: existingCompanies.length,
+      enabledAttributes: enabledAttrs,
+      enabledKeywords: enabledKeywords || 'none',
+      customAttributesCount: customAttributes?.length || 0,
+      requestedCount: count
+    });
+
     const systemPrompt = `You are a B2B lead generation expert. Based on a user's existing companies and preferences, recommend similar companies that would be valuable leads. Always respond with valid JSON.`;
 
     const userPrompt = `I have these companies in my CRM:
