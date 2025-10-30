@@ -53,8 +53,12 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Login failed");
+        try {
+          const error = await response.json();
+          throw new Error(error.message || "Login failed");
+        } catch (e) {
+          throw new Error(`Login failed with status ${response.status}`);
+        }
       }
 
       return await response.json();
@@ -88,8 +92,12 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Registration failed");
+        try {
+          const error = await response.json();
+          throw new Error(error.message || "Registration failed");
+        } catch (e) {
+          throw new Error(`Registration failed with status ${response.status}`);
+        }
       }
 
       return await response.json();
