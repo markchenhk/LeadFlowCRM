@@ -59,10 +59,6 @@ export default function AILeadFinder() {
       return await apiRequest("POST", "/api/lead-finder/preview", { count, customPrompt, keywords, locations });
     },
     onSuccess: async (data: any) => {
-      console.log('Preview data received:', data);
-      console.log('Has recommendations:', data.recommendations);
-      console.log('Is array:', Array.isArray(data.recommendations));
-      
       if (data.recommendations && Array.isArray(data.recommendations)) {
         const leads: PreviewLead[] = data.recommendations.map((rec: any) => ({
           name: rec.name,
@@ -75,16 +71,8 @@ export default function AILeadFinder() {
           reason: rec.reason,
           verificationStatus: "pending" as const
         }));
-        console.log('Processed leads:', leads);
-        console.log('Setting preview leads and opening dialog...');
         setPreviewLeads(leads);
-        setDialogOpen(false);
-        setPreviewDialogOpen(true);
-        console.log('Dialog should be open now');
-        // Start URL verification automatically
-        verifyAllUrls(leads);
-      } else {
-        console.error('Invalid data format:', data);
+        // Dialog is already open, just update the data
       }
     },
     onError: (error: any) => {
@@ -321,12 +309,22 @@ export default function AILeadFinder() {
   };
 
   const handleGenerate = () => {
+    // Open preview dialog immediately
+    setDialogOpen(false);
+    setPreviewDialogOpen(true);
+    setPreviewLeads([]); // Clear previous leads
+    
+    // Start fetching preview
     previewMutation.mutate({
       count: 20,
       customPrompt: customPrompt.trim() || undefined,
       keywords: customKeywords.length > 0 ? customKeywords : undefined,
       locations: selectedLocations.length > 0 ? selectedLocations : undefined
     });
+  };
+
+  const handleVerifyAll = () => {
+    verifyAllUrls(previewLeads);
   };
 
   const handleConfirmGeneration = () => {
@@ -830,20 +828,27 @@ export default function AILeadFinder() {
             </DialogHeader>
 
             <ScrollArea className="flex-1 overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[200px]">Company Name</TableHead>
-                    <TableHead className="w-[180px]">Domain</TableHead>
-                    <TableHead className="w-[140px]">Industry</TableHead>
-                    <TableHead className="w-[120px]">Size</TableHead>
-                    <TableHead className="w-[150px]">Location</TableHead>
-                    <TableHead className="w-[80px] text-center">Match</TableHead>
-                    <TableHead className="w-[150px]">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {previewLeads.map((lead, idx) => (
+              {previewMutation.isPending && previewLeads.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full py-20">
+                  <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">Generating Leads...</h3>
+                  <p className="text-sm text-muted-foreground">AI is analyzing and finding matching companies</p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[200px]">Company Name</TableHead>
+                      <TableHead className="w-[180px]">Domain</TableHead>
+                      <TableHead className="w-[140px]">Industry</TableHead>
+                      <TableHead className="w-[120px]">Size</TableHead>
+                      <TableHead className="w-[150px]">Location</TableHead>
+                      <TableHead className="w-[80px] text-center">Match</TableHead>
+                      <TableHead className="w-[150px]">Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {previewLeads.map((lead, idx) => (
                     <TableRow key={idx} data-testid={`preview-row-${idx}`}>
                       <TableCell className="font-medium">{lead.name}</TableCell>
                       <TableCell>
@@ -895,12 +900,13 @@ export default function AILeadFinder() {
                         )}
                       </TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
 
               {/* Verification messages summary */}
-              {previewLeads.some(l => l.verificationMessage) && (
+              {!previewMutation.isPending && previewLeads.some(l => l.verificationMessage) && (
                 <div className="mt-6 p-4 border rounded-lg bg-muted/30">
                   <h4 className="font-semibold mb-2 text-sm">Verification Details</h4>
                   <div className="space-y-1 text-xs">
@@ -936,14 +942,25 @@ export default function AILeadFinder() {
                   <Button
                     variant="outline"
                     onClick={() => setPreviewDialogOpen(false)}
-                    disabled={generateMutation.isPending}
+                    disabled={generateMutation.isPending || previewMutation.isPending}
                     data-testid="button-cancel-preview"
                   >
                     Cancel
                   </Button>
+                  {previewLeads.length > 0 && !isVerifying && previewLeads.every(l => l.verificationStatus === "pending") && (
+                    <Button
+                      variant="outline"
+                      onClick={handleVerifyAll}
+                      disabled={previewMutation.isPending}
+                      data-testid="button-verify-all"
+                    >
+                      <ShieldCheck className="h-4 w-4 mr-2" />
+                      Verify URLs
+                    </Button>
+                  )}
                   <Button
                     onClick={handleConfirmGeneration}
-                    disabled={generateMutation.isPending || isVerifying}
+                    disabled={generateMutation.isPending || isVerifying || previewMutation.isPending || previewLeads.length === 0}
                     data-testid="button-confirm-preview"
                   >
                     {generateMutation.isPending ? (
