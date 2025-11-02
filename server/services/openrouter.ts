@@ -141,7 +141,8 @@ Return JSON in this format:
   }
 
   async generateLeadRecommendations(params: {
-    existingCompanies: Array<{
+    customPrompt?: string;
+    existingCompanies?: Array<{
       name: string;
       domain: string;
       industry?: string;
@@ -154,7 +155,7 @@ Return JSON in this format:
     targetLocations?: string[];
     count?: number;
   }): Promise<any> {
-    const { existingCompanies, attributes, customAttributes, keywords, targetLocations, count = 20 } = params;
+    const { customPrompt, existingCompanies, attributes, customAttributes, keywords, targetLocations, count = 20 } = params;
 
     const enabledAttrs = Object.entries(attributes)
       .filter(([_, config]) => config.enabled)
@@ -169,7 +170,8 @@ Return JSON in this format:
       : "";
 
     console.log('🤖 OpenRouter Lead Generation Request:', {
-      companiesCount: existingCompanies.length,
+      customPrompt: customPrompt ? `"${customPrompt.substring(0, 100)}..."` : 'none',
+      companiesCount: existingCompanies?.length || 0,
       enabledAttributes: enabledAttrs,
       enabledKeywords: enabledKeywords || 'none',
       customAttributesCount: customAttributes?.length || 0,
@@ -177,14 +179,20 @@ Return JSON in this format:
       requestedCount: count
     });
 
-    const systemPrompt = `You are a B2B lead generation expert. Based on a user's existing companies and preferences, recommend similar companies that would be valuable leads. Always respond with valid JSON.`;
+    const systemPrompt = `You are a B2B lead generation expert. Based on user requirements, recommend companies that would be valuable leads. Always respond with valid JSON.`;
 
-    const userPrompt = `I have these companies in my CRM:
-${existingCompanies.map(c => `- ${c.name} (${c.domain}): ${c.industry || "Unknown industry"}, ${c.size || "Unknown size"}, ${c.location || "Unknown location"}`).join("\n")}
+    let userPrompt = customPrompt 
+      ? `${customPrompt}
+
+${enabledAttrs ? `Additional matching criteria (with importance weights):
+${enabledAttrs}` : ""}`
+      : `I have these companies in my CRM:
+${existingCompanies?.map(c => `- ${c.name} (${c.domain}): ${c.industry || "Unknown industry"}, ${c.size || "Unknown size"}, ${c.location || "Unknown location"}`).join("\n") || "No companies provided"}
 
 My matching criteria (with importance weights):
-${enabledAttrs}
+${enabledAttrs}`;
 
+    userPrompt += `
 ${customAttributes && customAttributes.length > 0 ? `
 Additional custom criteria:
 ${customAttributes.map(attr => `- ${attr.name}: ${attr.prompt}`).join("\n")}
