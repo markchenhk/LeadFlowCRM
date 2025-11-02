@@ -157,12 +157,14 @@ const OPENROUTER_MODELS = [
 ];
 
 function ServiceCard({ 
+  serviceKey,
   service, 
   setting, 
   onSave, 
   onDelete, 
   isSaving 
 }: { 
+  serviceKey: string;
   service: ServiceInfo;
   setting?: ApiServiceSettings;
   onSave: (data: Partial<ApiServiceSettings>) => void;
@@ -185,8 +187,6 @@ function ServiceCard({
   );
 
   const handleSave = () => {
-    const serviceKey = service.name.toLowerCase().replace('.io', '');
-    
     const settingsData: Partial<ApiServiceSettings> = {
       serviceName: serviceKey,
       apiKey,
@@ -565,6 +565,7 @@ export default function Settings({ userRole }: SettingsProps) {
                     return (
                       <ServiceCard
                         key={key}
+                        serviceKey={key}
                         service={config.info}
                         setting={setting}
                         onSave={(data) => handleSaveSetting(key, data)}
