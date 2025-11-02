@@ -59,6 +59,10 @@ export default function AILeadFinder() {
       return await apiRequest("POST", "/api/lead-finder/preview", { count, customPrompt, keywords, locations });
     },
     onSuccess: async (data: any) => {
+      console.log('Preview data received:', data);
+      console.log('Has recommendations:', data.recommendations);
+      console.log('Is array:', Array.isArray(data.recommendations));
+      
       if (data.recommendations && Array.isArray(data.recommendations)) {
         const leads: PreviewLead[] = data.recommendations.map((rec: any) => ({
           name: rec.name,
@@ -71,11 +75,16 @@ export default function AILeadFinder() {
           reason: rec.reason,
           verificationStatus: "pending" as const
         }));
+        console.log('Processed leads:', leads);
+        console.log('Setting preview leads and opening dialog...');
         setPreviewLeads(leads);
         setDialogOpen(false);
         setPreviewDialogOpen(true);
+        console.log('Dialog should be open now');
         // Start URL verification automatically
         verifyAllUrls(leads);
+      } else {
+        console.error('Invalid data format:', data);
       }
     },
     onError: (error: any) => {
