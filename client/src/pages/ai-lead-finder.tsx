@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X, Trash2, AlertTriangle, Globe } from "lucide-react";
+import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X, Trash2, AlertTriangle, Globe, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { LeadRecommendation, Company } from "@shared/schema";
@@ -42,6 +42,12 @@ export default function AILeadFinder() {
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
   const [previewLeads, setPreviewLeads] = useState<PreviewLead[]>([]);
   const [isVerifying, setIsVerifying] = useState(false);
+  const [lastGenerationParams, setLastGenerationParams] = useState<{
+    count: number;
+    customPrompt?: string;
+    keywords?: string[];
+    locations?: string[];
+  } | null>(null);
 
   // Fetch recommendations
   const { data: recommendations = [], isLoading, refetch: refetchRecommendations } = useQuery<RecommendationWithCompany[]>({
@@ -312,18 +318,33 @@ export default function AILeadFinder() {
   };
 
   const handleGenerate = () => {
+    // Save generation parameters for potential regeneration
+    const params = {
+      count: 20,
+      customPrompt: customPrompt.trim() || undefined,
+      keywords: customKeywords.length > 0 ? customKeywords : undefined,
+      locations: selectedLocations.length > 0 ? selectedLocations : undefined
+    };
+    setLastGenerationParams(params);
+    
     // Open preview dialog immediately
     setDialogOpen(false);
     setPreviewDialogOpen(true);
     setPreviewLeads([]); // Clear previous leads
     
     // Start fetching preview
-    previewMutation.mutate({
-      count: 20,
-      customPrompt: customPrompt.trim() || undefined,
-      keywords: customKeywords.length > 0 ? customKeywords : undefined,
-      locations: selectedLocations.length > 0 ? selectedLocations : undefined
-    });
+    previewMutation.mutate(params);
+  };
+
+  const handleGenerateMore = () => {
+    if (!lastGenerationParams) return;
+    
+    // Clear previous leads and reset verification
+    setPreviewLeads([]);
+    setIsVerifying(false);
+    
+    // Generate new batch with same parameters
+    previewMutation.mutate(lastGenerationParams);
   };
 
   const handleVerifyAll = () => {
@@ -959,6 +980,17 @@ export default function AILeadFinder() {
                     >
                       <ShieldCheck className="h-4 w-4 mr-2" />
                       Verify URLs
+                    </Button>
+                  )}
+                  {!previewMutation.isPending && previewLeads.length > 0 && (
+                    <Button
+                      variant="outline"
+                      onClick={handleGenerateMore}
+                      disabled={generateMutation.isPending || isVerifying || previewMutation.isPending}
+                      data-testid="button-generate-more"
+                    >
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Generate More
                     </Button>
                   )}
                   <Button
