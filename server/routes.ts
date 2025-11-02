@@ -2407,7 +2407,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // LinkedIn Finder Routes
+  // LinkedIn Finder - Post Search Route
+  app.post("/api/linkedin/search-posts", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { keywords, limit = 20 } = req.body;
+
+      if (!keywords) {
+        return res.status(400).json({ message: "Keywords are required" });
+      }
+
+      // Get Harvest API service
+      const { createHarvestService } = await import('./services/harvest');
+      const harvestService = await createHarvestService(req.user.id);
+
+      if (!harvestService) {
+        return res.status(400).json({ message: "Harvest API not configured. Please add your API key in Settings." });
+      }
+
+      // Search posts using Harvest API
+      const searchParams = {
+        keywords,
+        limit,
+        page: 1
+      };
+
+      console.log('LinkedIn post search params:', searchParams);
+      const searchResults = await harvestService.searchPosts(searchParams);
+
+      // Extract unique companies from posts
+      const companiesMap = new Map();
+      
+      if (searchResults.elements && Array.isArray(searchResults.elements)) {
+        for (const post of searchResults.elements) {
+          // Posts can have author company information
+          if (post.author?.company) {
+            const company = post.author.company;
+            if (company.id && !companiesMap.has(company.id)) {
+              companiesMap.set(company.id, {
+                id: company.id,
+                name: company.name,
+                companyUrl: company.url,
+                logo: company.logo,
+                industries: company.industries,
+                location: company.location,
+                staffCount: company.staffCount,
+                postContent: post.text || post.commentary,
+                postUrl: post.url,
+                postDate: post.publishedAt
+              });
+            }
+          }
+        }
+      }
+
+      const companies = Array.from(companiesMap.values());
+
+      res.json({
+        companies,
+        total: companies.length,
+        posts: searchResults.elements || []
+      });
+    } catch (error) {
+      console.error('Error searching LinkedIn posts:', error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to search posts" 
+      });
+    }
+  });
+
+  // LinkedIn Finder - Company Search Route
   app.post("/api/linkedin/search", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       if (!req.user) {
