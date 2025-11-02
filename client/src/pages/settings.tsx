@@ -110,7 +110,7 @@ const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo; cate
     }
   },
   harvest: {
-    baseUrl: "https://api.harvest-api.com",
+    baseUrl: "https://api.harvest-api.com/v1",
     category: "linkedin",
     info: {
       name: "Harvest API",

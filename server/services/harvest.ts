@@ -33,7 +33,7 @@ interface HarvestCompanySearchResponse {
 
 export class HarvestService {
   private apiKey: string;
-  private baseUrl = 'https://api.harvest-api.com';
+  private baseUrl = 'https://api.harvest-api.com/v1';
 
   constructor(apiKey: string) {
     this.apiKey = apiKey;
