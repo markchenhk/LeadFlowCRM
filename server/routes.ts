@@ -2424,22 +2424,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Harvest API not configured. Please add your API key in Settings." });
       }
 
+      // Build search query combining multiple fields
+      const searchTerms: string[] = [];
+      if (query) searchTerms.push(query);
+      if (name) searchTerms.push(name);
+      if (industry) searchTerms.push(industry);
+
+      // Build company size parameter (Harvest uses specific ranges)
+      const companySizeRanges: string[] = [];
+      const minEmp = employees_min ? parseInt(employees_min) : 0;
+      const maxEmp = employees_max ? parseInt(employees_max) : Infinity;
+      
+      // Harvest API company size options: 1-10, 11-50, 51-200, 201-500, 501-1000, 1001-5000, 5001-10000, 10001+
+      const sizeMap = [
+        { range: '1-10', min: 1, max: 10 },
+        { range: '11-50', min: 11, max: 50 },
+        { range: '51-200', min: 51, max: 200 },
+        { range: '201-500', min: 201, max: 500 },
+        { range: '501-1000', min: 501, max: 1000 },
+        { range: '1001-5000', min: 1001, max: 5000 },
+        { range: '5001-10000', min: 5001, max: 10000 },
+        { range: '10001+', min: 10001, max: Infinity },
+      ];
+
+      for (const size of sizeMap) {
+        if ((minEmp <= size.min && maxEmp >= size.min) || 
+            (minEmp <= size.max && maxEmp >= size.max) ||
+            (minEmp >= size.min && maxEmp <= size.max)) {
+          companySizeRanges.push(size.range);
+        }
+      }
+
       // Search companies using Harvest API
       const searchParams: any = {};
-      if (query) searchParams.query = query;
-      if (name) searchParams.name = name;
-      if (industry) searchParams.industry = industry;
+      if (searchTerms.length > 0) searchParams.search = searchTerms.join(' ');
       if (location) searchParams.location = location;
-      if (employees_min) searchParams.employees_min = parseInt(employees_min);
-      if (employees_max) searchParams.employees_max = parseInt(employees_max);
-      searchParams.limit = 20;
+      if (companySizeRanges.length > 0) searchParams.companySize = companySizeRanges.join(',');
+      searchParams.page = 1;
 
       console.log('LinkedIn search params:', searchParams);
       const searchResults = await harvestService.searchCompanies(searchParams);
 
       res.json({
-        results: searchResults.results || [],
-        total: searchResults.total || 0,
+        results: searchResults.elements || [],
+        total: searchResults.paging?.total || searchResults.elements?.length || 0,
       });
     } catch (error) {
       console.error('Error searching LinkedIn companies:', error);

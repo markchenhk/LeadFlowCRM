@@ -1,61 +1,56 @@
 interface HarvestCompanySearchParams {
-  query?: string;
-  name?: string;
-  industry?: string;
+  search?: string;
   location?: string;
-  employees_min?: number;
-  employees_max?: number;
-  founded_year?: number;
-  limit?: number;
+  geoId?: string;
+  companySize?: string;
+  page?: number;
 }
 
 interface HarvestCompany {
   id: string;
   name: string;
-  linkedin_url?: string;
+  industries?: string;
+  location?: {
+    linkedinText?: string;
+  };
+  followers?: string;
+  staffCount?: string;
+  tagline?: string;
   website?: string;
-  description?: string;
-  industry?: string;
-  company_size?: string;
-  location?: string;
-  founded_year?: number;
-  specialties?: string[];
-  employee_count?: number;
-  logo_url?: string;
+  companyUrl?: string;
+  logo?: string;
 }
 
 interface HarvestCompanySearchResponse {
-  results: HarvestCompany[];
-  total: number;
-  page: number;
-  per_page: number;
+  elements: HarvestCompany[];
+  paging?: {
+    total: number;
+    count: number;
+    start: number;
+  };
 }
 
 export class HarvestService {
   private apiKey: string;
-  private baseUrl = 'https://api.harvest-api.com/v1';
+  private baseUrl = 'https://api.harvest-api.com';
 
   constructor(apiKey: string) {
     this.apiKey = apiKey;
   }
 
   async searchCompanies(params: HarvestCompanySearchParams): Promise<HarvestCompanySearchResponse> {
-    const url = new URL(`${this.baseUrl}/companies/search`);
+    const url = new URL(`${this.baseUrl}/linkedin/company-search`);
     
-    if (params.query) url.searchParams.set('query', params.query);
-    if (params.name) url.searchParams.set('name', params.name);
-    if (params.industry) url.searchParams.set('industry', params.industry);
+    if (params.search) url.searchParams.set('search', params.search);
     if (params.location) url.searchParams.set('location', params.location);
-    if (params.employees_min) url.searchParams.set('employees_min', params.employees_min.toString());
-    if (params.employees_max) url.searchParams.set('employees_max', params.employees_max.toString());
-    if (params.founded_year) url.searchParams.set('founded_year', params.founded_year.toString());
-    if (params.limit) url.searchParams.set('limit', params.limit.toString());
+    if (params.geoId) url.searchParams.set('geoId', params.geoId);
+    if (params.companySize) url.searchParams.set('companySize', params.companySize);
+    if (params.page) url.searchParams.set('page', params.page.toString());
 
     const response = await fetch(url.toString(), {
       method: 'GET',
       headers: {
-        'Authorization': `Bearer ${this.apiKey}`,
-        'Content-Type': 'application/json'
+        'X-API-Key': this.apiKey,
       }
     });
     

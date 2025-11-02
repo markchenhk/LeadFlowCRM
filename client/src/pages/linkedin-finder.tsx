@@ -16,16 +16,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 interface LinkedInCompany {
   id: string;
   name: string;
-  linkedin_url?: string;
+  companyUrl?: string;
   website?: string;
-  description?: string;
-  industry?: string;
-  company_size?: string;
-  location?: string;
-  founded_year?: number;
-  specialties?: string[];
-  employee_count?: number;
-  logo_url?: string;
+  tagline?: string;
+  industries?: string;
+  staffCount?: string;
+  location?: {
+    linkedinText?: string;
+  };
+  followers?: string;
+  logo?: string;
 }
 
 export default function LinkedInFinder() {
@@ -81,10 +81,10 @@ export default function LinkedInFinder() {
         name: company.name,
         domain: company.website?.replace(/^https?:\/\//, '').replace(/\/$/, '') || '',
         website: company.website || '',
-        description: company.description || '',
-        industry: company.industry || '',
-        size: company.company_size || '',
-        location: company.location || '',
+        description: company.tagline || '',
+        industry: company.industries || '',
+        size: company.staffCount || '',
+        location: company.location?.linkedinText || '',
       };
       const res = await apiRequest("POST", "/api/companies", companyData);
       return await res.json();
@@ -313,37 +313,35 @@ export default function LinkedInFinder() {
                                   <ExternalLink className="h-3 w-3" />
                                 </a>
                               )}
-                              {company.description && (
+                              {company.tagline && (
                                 <p className="text-xs text-muted-foreground line-clamp-2">
-                                  {company.description}
+                                  {company.tagline}
                                 </p>
                               )}
                             </div>
                           </TableCell>
                           <TableCell>
-                            {company.industry && (
-                              <Badge variant="outline">{company.industry}</Badge>
+                            {company.industries && (
+                              <Badge variant="outline">{company.industries}</Badge>
                             )}
                           </TableCell>
                           <TableCell>
-                            {company.company_size || company.employee_count ? (
-                              <span className="text-sm">
-                                {company.company_size || `${company.employee_count} employees`}
-                              </span>
+                            {company.staffCount ? (
+                              <span className="text-sm">{company.staffCount} employees</span>
                             ) : (
                               <span className="text-muted-foreground">-</span>
                             )}
                           </TableCell>
                           <TableCell>
-                            {company.location || <span className="text-muted-foreground">-</span>}
+                            {company.location?.linkedinText || <span className="text-muted-foreground">-</span>}
                           </TableCell>
                           <TableCell>
                             <div className="flex gap-2">
-                              {company.linkedin_url && (
+                              {company.companyUrl && (
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  onClick={() => window.open(company.linkedin_url, '_blank')}
+                                  onClick={() => window.open(company.companyUrl, '_blank')}
                                   data-testid={`button-linkedin-${company.id}`}
                                 >
                                   <ExternalLink className="h-4 w-4 mr-1" />
