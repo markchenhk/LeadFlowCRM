@@ -2112,8 +2112,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Domain is required" });
       }
 
-      const verificationService = new VerificationService();
-
       // Check HTTPS and accessibility
       const websiteCheck = await verificationService.verifyHttpsWebsite(domain);
       
