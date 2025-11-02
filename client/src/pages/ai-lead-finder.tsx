@@ -10,21 +10,38 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X, Trash2 } from "lucide-react";
+import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X, Trash2, AlertTriangle, Globe } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { LeadRecommendation, Company } from "@shared/schema";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type RecommendationWithCompany = LeadRecommendation & { company?: Company };
+
+interface PreviewLead {
+  name: string;
+  domain: string;
+  industry?: string;
+  companySize?: string;
+  location?: string;
+  matchScore: number;
+  matchingAttributes?: string[];
+  reason?: string;
+  verificationStatus?: "pending" | "checking" | "valid" | "invalid" | "warning";
+  verificationMessage?: string;
+}
 
 export default function AILeadFinder() {
   const { toast } = useToast();
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
   const [customPrompt, setCustomPrompt] = useState<string>("");
   const [customKeywords, setCustomKeywords] = useState<string[]>([]);
   const [keywordInput, setKeywordInput] = useState("");
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+  const [previewLeads, setPreviewLeads] = useState<PreviewLead[]>([]);
+  const [isVerifying, setIsVerifying] = useState(false);
 
   // Fetch recommendations
   const { data: recommendations = [], isLoading, refetch: refetchRecommendations } = useQuery<RecommendationWithCompany[]>({
@@ -36,7 +53,41 @@ export default function AILeadFinder() {
     queryKey: ["/api/companies"],
   });
 
-  // Generate new leads mutation
+  // Preview leads (LLM results without saving)
+  const previewMutation = useMutation({
+    mutationFn: async ({ count, customPrompt, keywords, locations }: { count: number; customPrompt?: string; keywords?: string[]; locations?: string[] }) => {
+      return await apiRequest("POST", "/api/lead-finder/preview", { count, customPrompt, keywords, locations });
+    },
+    onSuccess: async (data: any) => {
+      if (data.recommendations && Array.isArray(data.recommendations)) {
+        const leads: PreviewLead[] = data.recommendations.map((rec: any) => ({
+          name: rec.name,
+          domain: rec.domain,
+          industry: rec.industry,
+          companySize: rec.companySize,
+          location: rec.location,
+          matchScore: rec.matchScore,
+          matchingAttributes: rec.matchingAttributes,
+          reason: rec.reason,
+          verificationStatus: "pending" as const
+        }));
+        setPreviewLeads(leads);
+        setDialogOpen(false);
+        setPreviewDialogOpen(true);
+        // Start URL verification automatically
+        verifyAllUrls(leads);
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Preview Leads",
+        description: error.message || "An error occurred while generating preview",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Generate new leads mutation (after preview confirmation)
   const generateMutation = useMutation({
     mutationFn: async ({ count, customPrompt, keywords, locations }: { count: number; customPrompt?: string; keywords?: string[]; locations?: string[] }) => {
       return await apiRequest("POST", "/api/lead-finder/generate", { count, customPrompt, keywords, locations });
@@ -47,7 +98,8 @@ export default function AILeadFinder() {
       await queryClient.invalidateQueries({ queryKey: ["/api/user/me"] });
       await refetchRecommendations();
       
-      setDialogOpen(false);
+      setPreviewDialogOpen(false);
+      setPreviewLeads([]);
       setCustomPrompt("");
       setCustomKeywords([]);
       setSelectedLocations([]);
@@ -65,6 +117,44 @@ export default function AILeadFinder() {
       });
     },
   });
+
+  // Verify all URLs
+  const verifyAllUrls = async (leads: PreviewLead[]) => {
+    setIsVerifying(true);
+    
+    for (let i = 0; i < leads.length; i++) {
+      const lead = leads[i];
+      
+      // Update status to checking
+      setPreviewLeads(prev => prev.map((l, idx) => 
+        idx === i ? { ...l, verificationStatus: "checking" as const } : l
+      ));
+
+      try {
+        const result = await apiRequest("POST", "/api/lead-finder/verify-url", { 
+          domain: lead.domain 
+        });
+        
+        setPreviewLeads(prev => prev.map((l, idx) => 
+          idx === i ? {
+            ...l,
+            verificationStatus: result.status,
+            verificationMessage: result.message
+          } : l
+        ));
+      } catch (error: any) {
+        setPreviewLeads(prev => prev.map((l, idx) => 
+          idx === i ? {
+            ...l,
+            verificationStatus: "invalid" as const,
+            verificationMessage: error.message || "Verification failed"
+          } : l
+        ));
+      }
+    }
+    
+    setIsVerifying(false);
+  };
 
   // Accept/Reject mutations
   const updateStatusMutation = useMutation({
@@ -222,6 +312,15 @@ export default function AILeadFinder() {
   };
 
   const handleGenerate = () => {
+    previewMutation.mutate({
+      count: 20,
+      customPrompt: customPrompt.trim() || undefined,
+      keywords: customKeywords.length > 0 ? customKeywords : undefined,
+      locations: selectedLocations.length > 0 ? selectedLocations : undefined
+    });
+  };
+
+  const handleConfirmGeneration = () => {
     generateMutation.mutate({
       count: 20,
       customPrompt: customPrompt.trim() || undefined,
@@ -689,21 +788,169 @@ export default function AILeadFinder() {
               </Button>
               <Button
                 onClick={handleGenerate}
-                disabled={generateMutation.isPending}
+                disabled={previewMutation.isPending}
                 data-testid="button-confirm-generate"
               >
-                {generateMutation.isPending ? (
+                {previewMutation.isPending ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    Generating...
+                    Generating Preview...
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4 mr-2" />
-                    Generate Leads (5 credits)
+                    Preview Leads
                   </>
                 )}
               </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Preview Leads Dialog */}
+        <Dialog open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>
+          <DialogContent className="max-w-6xl h-[85vh] flex flex-col">
+            <DialogHeader className="flex-shrink-0">
+              <DialogTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5" />
+                Preview Generated Leads
+              </DialogTitle>
+              <DialogDescription>
+                Review the AI-generated leads and their URL verification status before finalizing.
+              </DialogDescription>
+            </DialogHeader>
+
+            <ScrollArea className="flex-1 overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[200px]">Company Name</TableHead>
+                    <TableHead className="w-[180px]">Domain</TableHead>
+                    <TableHead className="w-[140px]">Industry</TableHead>
+                    <TableHead className="w-[120px]">Size</TableHead>
+                    <TableHead className="w-[150px]">Location</TableHead>
+                    <TableHead className="w-[80px] text-center">Match</TableHead>
+                    <TableHead className="w-[150px]">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {previewLeads.map((lead, idx) => (
+                    <TableRow key={idx} data-testid={`preview-row-${idx}`}>
+                      <TableCell className="font-medium">{lead.name}</TableCell>
+                      <TableCell>
+                        <a
+                          href={`https://${lead.domain}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline inline-flex items-center gap-1 text-sm"
+                        >
+                          <Globe className="h-3 w-3" />
+                          {lead.domain}
+                        </a>
+                      </TableCell>
+                      <TableCell className="text-sm">{lead.industry || "—"}</TableCell>
+                      <TableCell className="text-sm">{lead.companySize || "—"}</TableCell>
+                      <TableCell className="text-sm">{lead.location || "—"}</TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="outline" className="font-semibold">
+                          {lead.matchScore}%
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {lead.verificationStatus === "checking" && (
+                          <Badge variant="outline" className="gap-1">
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                            Checking...
+                          </Badge>
+                        )}
+                        {lead.verificationStatus === "valid" && (
+                          <Badge className="gap-1 bg-green-100 text-green-700 border-green-200">
+                            <CheckCircle className="h-3 w-3" />
+                            Valid
+                          </Badge>
+                        )}
+                        {lead.verificationStatus === "warning" && (
+                          <Badge variant="outline" className="gap-1 bg-yellow-100 text-yellow-700 border-yellow-200">
+                            <AlertTriangle className="h-3 w-3" />
+                            Warning
+                          </Badge>
+                        )}
+                        {lead.verificationStatus === "invalid" && (
+                          <Badge variant="outline" className="gap-1 bg-red-100 text-red-700 border-red-200">
+                            <XCircle className="h-3 w-3" />
+                            Invalid
+                          </Badge>
+                        )}
+                        {lead.verificationStatus === "pending" && (
+                          <Badge variant="outline">Pending</Badge>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+
+              {/* Verification messages summary */}
+              {previewLeads.some(l => l.verificationMessage) && (
+                <div className="mt-6 p-4 border rounded-lg bg-muted/30">
+                  <h4 className="font-semibold mb-2 text-sm">Verification Details</h4>
+                  <div className="space-y-1 text-xs">
+                    {previewLeads.filter(l => l.verificationMessage).map((lead, idx) => (
+                      <div key={idx} className="flex gap-2">
+                        <span className="font-mono text-muted-foreground">{lead.domain}:</span>
+                        <span>{lead.verificationMessage}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </ScrollArea>
+
+            <DialogFooter className="flex-shrink-0 mt-4 pt-4 border-t">
+              <div className="flex items-center justify-between w-full">
+                <div className="text-sm text-muted-foreground">
+                  {isVerifying && (
+                    <span className="flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Verifying URLs...
+                    </span>
+                  )}
+                  {!isVerifying && previewLeads.length > 0 && (
+                    <span>
+                      {previewLeads.filter(l => l.verificationStatus === "valid").length} valid, {" "}
+                      {previewLeads.filter(l => l.verificationStatus === "warning").length} warnings, {" "}
+                      {previewLeads.filter(l => l.verificationStatus === "invalid").length} invalid
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setPreviewDialogOpen(false)}
+                    disabled={generateMutation.isPending}
+                    data-testid="button-cancel-preview"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleConfirmGeneration}
+                    disabled={generateMutation.isPending || isVerifying}
+                    data-testid="button-confirm-preview"
+                  >
+                    {generateMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        Saving Leads...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        Confirm & Save (5 credits)
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
             </DialogFooter>
           </DialogContent>
         </Dialog>
