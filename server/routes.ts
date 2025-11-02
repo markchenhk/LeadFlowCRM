@@ -2034,7 +2034,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const { count = 20, companyIds, keywords: customKeywordsFromRequest, locations } = req.body;
+      const { count = 20, customPrompt, keywords: customKeywordsFromRequest, locations } = req.body;
 
       // Check for sufficient credits (5 credits per batch)
       const hasCredits = await storage.hasEnoughCredits(req.user.id, 5);
@@ -2052,27 +2052,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const config = await storage.getLeadFinderConfig(req.user.id);
       if (!config || !config.standardAttributes) {
         return res.status(400).json({ message: "Lead finder not configured. Please configure attributes first." });
-      }
-
-      // Get existing companies
-      let companies = await storage.getCompaniesByUser(req.user.id);
-      if (companies.length === 0) {
-        return res.status(400).json({ message: "No companies in your database. Add at least one company first." });
-      }
-
-      // Filter companies by location if specified
-      if (locations && Array.isArray(locations) && locations.length > 0) {
-        companies = companies.filter(c => c.location && locations.includes(c.location));
-        console.log(`🌍 Filtered to ${companies.length} companies in locations: ${locations.join(', ')}`);
-      }
-
-      // Filter companies if specific IDs are provided
-      if (companyIds && Array.isArray(companyIds) && companyIds.length > 0) {
-        companies = companies.filter(c => companyIds.includes(c.id));
-        if (companies.length === 0) {
-          return res.status(400).json({ message: "No matching companies found for the selected IDs." });
-        }
-        console.log(`🎯 Using ${companies.length} selected companies for lead generation`);
       }
 
       // Merge custom keywords from request with config keywords
@@ -2094,22 +2073,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate recommendations
       console.log('🔍 Lead Finder Configuration:', {
+        customPrompt: customPrompt ? `"${customPrompt.substring(0, 100)}..."` : 'none',
         standardAttributes: config.standardAttributes,
         customAttributes: config.customAttributes,
         keywords: keywordsToUse,
-        companiesCount: companies.length,
-        selectedCompanies: companyIds ? companies.map(c => c.name) : 'all',
         targetLocations: locations || 'all'
       });
 
       const result = await openrouter.generateLeadRecommendations({
-        existingCompanies: companies.map(c => ({
-          name: c.name,
-          domain: c.domain,
-          industry: c.industry || undefined,
-          size: c.companySize || undefined,
-          location: c.location || undefined
-        })),
+        customPrompt: customPrompt || undefined,
         attributes: config.standardAttributes as any,
         customAttributes: (config.customAttributes as any[]) || [],
         keywords: keywordsToUse,
