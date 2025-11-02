@@ -2407,6 +2407,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // LinkedIn Finder Routes
+  app.post("/api/linkedin/search", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { query, name, industry, location, employees_min, employees_max } = req.body;
+
+      // Get Harvest API service
+      const { createHarvestService } = await import('./services/harvest');
+      const harvestService = await createHarvestService(req.user.id);
+
+      if (!harvestService) {
+        return res.status(400).json({ message: "Harvest API not configured. Please add your API key in Settings." });
+      }
+
+      // Search companies using Harvest API
+      const searchParams: any = {};
+      if (query) searchParams.query = query;
+      if (name) searchParams.name = name;
+      if (industry) searchParams.industry = industry;
+      if (location) searchParams.location = location;
+      if (employees_min) searchParams.employees_min = parseInt(employees_min);
+      if (employees_max) searchParams.employees_max = parseInt(employees_max);
+      searchParams.limit = 20;
+
+      console.log('LinkedIn search params:', searchParams);
+      const searchResults = await harvestService.searchCompanies(searchParams);
+
+      res.json({
+        results: searchResults.results || [],
+        total: searchResults.total || 0,
+      });
+    } catch (error) {
+      console.error('Error searching LinkedIn companies:', error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to search companies" 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

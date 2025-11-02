@@ -14,6 +14,7 @@ import UserManagement from "@/pages/user-management";
 import AdminPage from "@/pages/admin";
 import VisitorAnalytics from "@/pages/visitor-analytics";
 import AILeadFinder from "@/pages/ai-lead-finder";
+import LinkedInFinder from "@/pages/linkedin-finder";
 import AuthPage from "@/pages/auth";
 import LandingPage from "@/pages/landing";
 import FeaturesPage from "@/pages/features";
@@ -48,6 +49,7 @@ function Router() {
           <Route path="/" component={Dashboard} />
           <Route path="/lead-discovery" component={LeadDiscovery} />
           <Route path="/ai-lead-finder" component={AILeadFinder} />
+          <Route path="/linkedin-finder" component={LinkedInFinder} />
           <Route path="/contacts" component={Contacts} />
           <Route path="/companies" component={Companies} />
           <Route path="/user-management" component={UserManagement} />
