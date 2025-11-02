@@ -2028,6 +2028,132 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Preview leads (LLM results without saving)
+  app.post("/api/lead-finder/preview", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { count = 20, customPrompt, keywords: customKeywordsFromRequest, locations } = req.body;
+
+      // Get OpenRouter API settings
+      const apiSettings = await storage.getApiServiceSetting(req.user.id, 'openrouter');
+      if (!apiSettings || !apiSettings.apiKey) {
+        return res.status(400).json({ message: "OpenRouter API key not configured" });
+      }
+
+      // Get lead finder configuration
+      const config = await storage.getLeadFinderConfig(req.user.id);
+      if (!config || !config.standardAttributes) {
+        return res.status(400).json({ message: "Lead finder not configured. Please configure attributes first." });
+      }
+
+      // Merge custom keywords
+      let keywordsToUse = (config.keywords as any[]) || [];
+      if (customKeywordsFromRequest && Array.isArray(customKeywordsFromRequest) && customKeywordsFromRequest.length > 0) {
+        const customKeywordObjects = customKeywordsFromRequest.map((kw: string) => ({
+          keyword: kw,
+          weight: 50,
+          enabled: true
+        }));
+        keywordsToUse = [...keywordsToUse, ...customKeywordObjects];
+      }
+
+      // Initialize OpenRouter service
+      const model = (apiSettings.settings as any)?.model || "openai/gpt-4o-mini";
+      const openrouter = new OpenRouterService(apiSettings.apiKey, model);
+
+      // Generate recommendations (preview only - no saving)
+      const result = await openrouter.generateLeadRecommendations({
+        customPrompt: customPrompt || undefined,
+        attributes: config.standardAttributes as any,
+        customAttributes: (config.customAttributes as any[]) || [],
+        keywords: keywordsToUse,
+        targetLocations: locations && Array.isArray(locations) && locations.length > 0 ? locations : undefined,
+        count
+      });
+
+      let recommendations = result.recommendations || [];
+
+      // STRICT Post-generation geographic validation (if locations specified)
+      if (locations && Array.isArray(locations) && locations.length > 0) {
+        recommendations = recommendations.filter((rec: any) => {
+          if (!rec.location) return false;
+          const recLocationLower = rec.location.toLowerCase().trim();
+          return locations.some(targetLoc => {
+            const targetLower = targetLoc.toLowerCase().trim();
+            return recLocationLower === targetLower || recLocationLower.startsWith(targetLower);
+          });
+        });
+      }
+
+      res.json({ 
+        recommendations,
+        count: recommendations.length 
+      });
+    } catch (error) {
+      console.error('Error generating lead preview:', error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to generate lead preview" 
+      });
+    }
+  });
+
+  // Verify URL endpoint
+  app.post("/api/lead-finder/verify-url", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { domain } = req.body;
+      if (!domain) {
+        return res.status(400).json({ message: "Domain is required" });
+      }
+
+      const verificationService = new VerificationService();
+
+      // Check HTTPS and accessibility
+      const websiteCheck = await verificationService.verifyHttpsWebsite(domain);
+      
+      if (!websiteCheck.accessible) {
+        return res.json({
+          status: "invalid",
+          message: "Domain is not accessible"
+        });
+      }
+
+      // Check for parking page
+      const isParked = await verificationService.checkDomainParking(domain, websiteCheck.content);
+      
+      if (isParked) {
+        return res.json({
+          status: "warning",
+          message: "May be a parked domain or hosting provider page"
+        });
+      }
+
+      // Check if HTTPS is enabled
+      if (!websiteCheck.httpsEnabled) {
+        return res.json({
+          status: "warning",
+          message: "Valid but no HTTPS (HTTP only)"
+        });
+      }
+
+      return res.json({
+        status: "valid",
+        message: "Domain verified successfully"
+      });
+    } catch (error) {
+      console.error('Error verifying URL:', error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to verify URL" 
+      });
+    }
+  });
+
   app.post("/api/lead-finder/generate", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       if (!req.user) {
