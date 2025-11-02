@@ -2430,6 +2430,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (name) searchTerms.push(name);
       if (industry) searchTerms.push(industry);
 
+      // Map common locations to LinkedIn geoIds for precise matching
+      const locationGeoIdMap: Record<string, string> = {
+        'hong kong': '102095699',
+        'singapore': '102454443',
+        'tokyo': '101174742',
+        'beijing': '100909956',
+        'shanghai': '102146328',
+        'new york': '105080838',
+        'san francisco': '102277331',
+        'london': '102257491',
+        'paris': '105015875',
+        'sydney': '101452733',
+      };
+
       // Build company size parameter (Harvest uses specific ranges)
       const companySizeRanges: string[] = [];
       const minEmp = employees_min ? parseInt(employees_min) : 0;
@@ -2458,7 +2472,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Search companies using Harvest API
       const searchParams: any = {};
       if (searchTerms.length > 0) searchParams.search = searchTerms.join(' ');
-      if (location) searchParams.location = location;
+      
+      // Use geoId for precise location matching when available, fallback to text location
+      if (location) {
+        const normalizedLocation = location.toLowerCase().trim();
+        const geoId = locationGeoIdMap[normalizedLocation];
+        if (geoId) {
+          searchParams.geoId = geoId;
+          console.log(`Using geoId ${geoId} for location: ${location}`);
+        } else {
+          searchParams.location = location;
+        }
+      }
+      
       if (companySizeRanges.length > 0) searchParams.companySize = companySizeRanges.join(',');
       searchParams.page = 1;
 
