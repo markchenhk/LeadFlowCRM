@@ -80,6 +80,29 @@ export class HarvestService {
 
     return await response.json();
   }
+
+  async searchPosts(params: { keywords?: string; author?: string; limit?: number; page?: number }): Promise<any> {
+    const url = new URL(`${this.baseUrl}/linkedin/post-search`);
+    
+    if (params.keywords) url.searchParams.set('keywords', params.keywords);
+    if (params.author) url.searchParams.set('author', params.author);
+    if (params.limit) url.searchParams.set('limit', params.limit.toString());
+    if (params.page) url.searchParams.set('page', params.page.toString());
+
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers: {
+        'X-API-Key': this.apiKey,
+      }
+    });
+    
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ message: response.statusText }));
+      throw new Error(`Harvest API Error: ${error.message || response.statusText}`);
+    }
+
+    return await response.json();
+  }
 }
 
 export async function createHarvestService(userId?: string): Promise<HarvestService | null> {
