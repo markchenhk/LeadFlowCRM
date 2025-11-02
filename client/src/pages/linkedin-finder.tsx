@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Building2, Search, ExternalLink, Loader2, Plus, AlertCircle, CheckCircle } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Building2, Search, ExternalLink, Loader2, Plus, AlertCircle, CheckCircle, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,10 +27,14 @@ interface LinkedInCompany {
   };
   followers?: string;
   logo?: string;
+  postContent?: string;
+  postUrl?: string;
+  postDate?: string;
 }
 
 export default function LinkedInFinder() {
   const { toast } = useToast();
+  // Company search states
   const [searchQuery, setSearchQuery] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [industry, setIndustry] = useState("");
@@ -37,6 +42,10 @@ export default function LinkedInFinder() {
   const [minEmployees, setMinEmployees] = useState("");
   const [maxEmployees, setMaxEmployees] = useState("");
   const [searchResults, setSearchResults] = useState<LinkedInCompany[]>([]);
+  
+  // Post search states
+  const [postKeywords, setPostKeywords] = useState("");
+  const [postSearchResults, setPostSearchResults] = useState<LinkedInCompany[]>([]);
 
   const searchMutation = useMutation({
     mutationFn: async (params: {
@@ -75,13 +84,43 @@ export default function LinkedInFinder() {
     },
   });
 
+  const postSearchMutation = useMutation({
+    mutationFn: async (keywords: string) => {
+      const res = await apiRequest("POST", "/api/linkedin/search-posts", { keywords });
+      return await res.json();
+    },
+    onSuccess: async (data: any) => {
+      if (data.companies && Array.isArray(data.companies)) {
+        setPostSearchResults(data.companies);
+        toast({
+          title: "Post Search Complete",
+          description: `Found ${data.companies.length} companies from ${data.posts?.length || 0} posts`,
+        });
+      } else {
+        setPostSearchResults([]);
+        toast({
+          title: "No Results",
+          description: "No companies found in posts matching your keywords",
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Search Failed",
+        description: error.message || "An error occurred while searching posts",
+        variant: "destructive",
+      });
+    },
+  });
+
   const addCompanyMutation = useMutation({
     mutationFn: async (company: LinkedInCompany) => {
       const companyData = {
         name: company.name,
         domain: company.website?.replace(/^https?:\/\//, '').replace(/\/$/, '') || '',
         website: company.website || '',
-        description: company.tagline || '',
+        description: company.tagline || company.postContent || '',
         industry: company.industries || '',
         size: company.staffCount || '',
         location: company.location?.linkedinText || '',
@@ -127,6 +166,19 @@ export default function LinkedInFinder() {
     searchMutation.mutate(params);
   };
 
+  const handlePostSearch = () => {
+    if (!postKeywords.trim()) {
+      toast({
+        title: "Keywords Required",
+        description: "Please enter keywords to search LinkedIn posts",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    postSearchMutation.mutate(postKeywords.trim());
+  };
+
   const handleAddCompany = (company: LinkedInCompany) => {
     addCompanyMutation.mutate(company);
   };
@@ -152,18 +204,24 @@ export default function LinkedInFinder() {
         </div>
 
         <div className="grid gap-6 mt-6">
-          {/* Search Form */}
+          {/* Search Form with Tabs */}
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Search className="h-5 w-5" />
-                Search Companies
-              </CardTitle>
-              <CardDescription>
-                Enter search criteria to find companies on LinkedIn
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Tabs defaultValue="company" className="w-full">
+              <CardHeader>
+                <TabsList className="grid w-full grid-cols-2 mb-4">
+                  <TabsTrigger value="company" data-testid="tab-company-search">
+                    <Building2 className="h-4 w-4 mr-2" />
+                    Direct Company Search
+                  </TabsTrigger>
+                  <TabsTrigger value="posts" data-testid="tab-post-search">
+                    <FileText className="h-4 w-4 mr-2" />
+                    Search by Posts
+                  </TabsTrigger>
+                </TabsList>
+              </CardHeader>
+              
+              <TabsContent value="company">
+                <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="search-query">Search Query</Label>
@@ -269,7 +327,58 @@ export default function LinkedInFinder() {
                   )}
                 </Button>
               </div>
-            </CardContent>
+                </CardContent>
+              </TabsContent>
+
+              <TabsContent value="posts">
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="post-keywords">Keywords</Label>
+                    <Input
+                      id="post-keywords"
+                      placeholder="e.g., AI, machine learning, innovation"
+                      value={postKeywords}
+                      onChange={(e) => setPostKeywords(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handlePostSearch()}
+                      data-testid="input-post-keywords"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Search LinkedIn posts by keywords and find companies who posted about these topics
+                    </p>
+                  </div>
+
+                  <div className="flex justify-end gap-3">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setPostKeywords("");
+                        setPostSearchResults([]);
+                      }}
+                      data-testid="button-clear-posts"
+                    >
+                      Clear
+                    </Button>
+                    <Button
+                      onClick={handlePostSearch}
+                      disabled={postSearchMutation.isPending}
+                      data-testid="button-search-posts"
+                    >
+                      {postSearchMutation.isPending ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                          Searching Posts...
+                        </>
+                      ) : (
+                        <>
+                          <FileText className="h-4 w-4 mr-2" />
+                          Search Posts
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </TabsContent>
+            </Tabs>
           </Card>
 
           {/* Results */}
@@ -369,13 +478,101 @@ export default function LinkedInFinder() {
             </Card>
           )}
 
+          {/* Post Search Results */}
+          {postSearchResults.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Companies from Posts ({postSearchResults.length})
+                </CardTitle>
+                <CardDescription>
+                  Companies who posted about your keywords on LinkedIn
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ScrollArea className="h-[600px]">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Company</TableHead>
+                        <TableHead>Post Preview</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {postSearchResults.map((company) => (
+                        <TableRow key={company.id} data-testid={`row-post-company-${company.id}`}>
+                          <TableCell>
+                            <div className="space-y-1">
+                              <div className="font-medium">{company.name}</div>
+                              {company.industries && (
+                                <Badge variant="outline" className="text-xs">{company.industries}</Badge>
+                              )}
+                              {company.location?.linkedinText && (
+                                <p className="text-xs text-muted-foreground">{company.location.linkedinText}</p>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {company.postContent && (
+                              <div className="space-y-1">
+                                <p className="text-sm line-clamp-2">{company.postContent}</p>
+                                {company.postUrl && (
+                                  <a
+                                    href={company.postUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-xs text-primary hover:underline flex items-center gap-1"
+                                  >
+                                    View Post
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                )}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              {company.companyUrl && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => window.open(company.companyUrl, '_blank')}
+                                  data-testid={`button-linkedin-post-${company.id}`}
+                                >
+                                  <ExternalLink className="h-4 w-4 mr-1" />
+                                  LinkedIn
+                                </Button>
+                              )}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleAddCompany(company)}
+                                disabled={addCompanyMutation.isPending}
+                                data-testid={`button-add-post-${company.id}`}
+                              >
+                                <Plus className="h-4 w-4 mr-1" />
+                                Add to CRM
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          )}
+
           {/* API Not Configured */}
-          {!searchMutation.isPending && searchResults.length === 0 && (
+          {!searchMutation.isPending && !postSearchMutation.isPending && searchResults.length === 0 && postSearchResults.length === 0 && (
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
                 <strong>Get Started:</strong> Configure your Harvest API key in the Settings page to start searching for LinkedIn companies.
-                Enter search criteria above and click "Search Companies" to find potential leads.
+                Use the tabs above to search directly for companies or find companies through their LinkedIn posts.
               </AlertDescription>
             </Alert>
           )}
