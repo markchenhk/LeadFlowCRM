@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X, Trash2 } from "lucide-react";
@@ -20,7 +21,7 @@ export default function AILeadFinder() {
   const { toast } = useToast();
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selectedCompanies, setSelectedCompanies] = useState<string[]>([]);
+  const [customPrompt, setCustomPrompt] = useState<string>("");
   const [customKeywords, setCustomKeywords] = useState<string[]>([]);
   const [keywordInput, setKeywordInput] = useState("");
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
@@ -37,8 +38,8 @@ export default function AILeadFinder() {
 
   // Generate new leads mutation
   const generateMutation = useMutation({
-    mutationFn: async ({ count, companyIds, keywords, locations }: { count: number; companyIds?: string[]; keywords?: string[]; locations?: string[] }) => {
-      return await apiRequest("POST", "/api/lead-finder/generate", { count, companyIds, keywords, locations });
+    mutationFn: async ({ count, customPrompt, keywords, locations }: { count: number; customPrompt?: string; keywords?: string[]; locations?: string[] }) => {
+      return await apiRequest("POST", "/api/lead-finder/generate", { count, customPrompt, keywords, locations });
     },
     onSuccess: async (data: any) => {
       // Invalidate and refetch to ensure immediate update
@@ -47,7 +48,7 @@ export default function AILeadFinder() {
       await refetchRecommendations();
       
       setDialogOpen(false);
-      setSelectedCompanies([]);
+      setCustomPrompt("");
       setCustomKeywords([]);
       setSelectedLocations([]);
       
@@ -201,14 +202,6 @@ export default function AILeadFinder() {
   const acceptedCount = recommendations.filter((r) => r.status === "accepted").length;
   const rejectedCount = recommendations.filter((r) => r.status === "rejected").length;
 
-  const handleToggleCompany = (companyId: string) => {
-    setSelectedCompanies(prev => 
-      prev.includes(companyId) 
-        ? prev.filter(id => id !== companyId)
-        : [...prev, companyId]
-    );
-  };
-
   const handleAddKeyword = () => {
     if (keywordInput.trim() && !customKeywords.includes(keywordInput.trim())) {
       setCustomKeywords([...customKeywords, keywordInput.trim()]);
@@ -231,7 +224,7 @@ export default function AILeadFinder() {
   const handleGenerate = () => {
     generateMutation.mutate({
       count: 20,
-      companyIds: selectedCompanies.length > 0 ? selectedCompanies : undefined,
+      customPrompt: customPrompt.trim() || undefined,
       keywords: customKeywords.length > 0 ? customKeywords : undefined,
       locations: selectedLocations.length > 0 ? selectedLocations : undefined
     });
@@ -243,11 +236,6 @@ export default function AILeadFinder() {
       .map(c => c.location)
       .filter((loc): loc is string => !!loc)
   )).sort();
-
-  // Filter companies by selected locations for display
-  const displayCompanies = selectedLocations.length > 0
-    ? companies.filter(c => c.location && selectedLocations.includes(c.location))
-    : companies;
 
   return (
     <>
@@ -568,17 +556,32 @@ export default function AILeadFinder() {
             <DialogHeader className="flex-shrink-0">
               <DialogTitle>Customize Lead Generation</DialogTitle>
               <DialogDescription>
-                Select companies to base recommendations on and add custom keywords to refine results.
+                Describe what type of companies you're looking for and add optional keywords and location filters.
               </DialogDescription>
             </DialogHeader>
 
             <ScrollArea className="flex-1 overflow-auto pr-4 -mr-4">
               <div className="space-y-6 py-2 pr-4">
+              {/* Custom Prompt */}
+              <div className="space-y-3">
+                <Label className="text-sm font-semibold">What Are You Looking For?</Label>
+                <p className="text-xs text-muted-foreground">
+                  Describe the type of companies you want to find. Be specific about industry, size, business model, or any other criteria.
+                </p>
+                <Textarea
+                  data-testid="textarea-custom-prompt"
+                  placeholder="e.g., B2B SaaS companies in the HR tech space with 50-200 employees, focusing on employee engagement and performance management tools..."
+                  value={customPrompt}
+                  onChange={(e) => setCustomPrompt(e.target.value)}
+                  className="min-h-[120px] resize-none"
+                />
+              </div>
+
               {/* Geographic Filter */}
               <div className="space-y-3">
                 <Label className="text-sm font-semibold">Target Geography (Optional)</Label>
                 <p className="text-xs text-muted-foreground">
-                  Filter companies by location and focus recommendations on specific regions.
+                  Focus recommendations on specific regions.
                 </p>
                 <ScrollArea className="h-28 border rounded-md p-3">
                   {uniqueLocations.length === 0 ? (
@@ -618,49 +621,6 @@ export default function AILeadFinder() {
                 {selectedLocations.length > 0 && (
                   <p className="text-xs text-primary">
                     {selectedLocations.length} {selectedLocations.length === 1 ? 'location' : 'locations'} selected
-                  </p>
-                )}
-              </div>
-
-              {/* Company Selection */}
-              <div className="space-y-3">
-                <Label className="text-sm font-semibold">Select Companies (Optional)</Label>
-                <p className="text-xs text-muted-foreground">
-                  Choose specific companies to analyze. {selectedLocations.length > 0 ? 'Filtered by selected locations.' : 'If none selected, all companies will be used.'}
-                </p>
-                <ScrollArea className="h-40 border rounded-md p-3">
-                  {displayCompanies.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-8">
-                      No companies in your database. Add companies first.
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {displayCompanies.map((company) => (
-                        <div
-                          key={company.id}
-                          className="flex items-center space-x-3 p-2 hover:bg-accent rounded-md"
-                          data-testid={`company-select-${company.id}`}
-                        >
-                          <Checkbox
-                            id={`company-${company.id}`}
-                            checked={selectedCompanies.includes(company.id)}
-                            onCheckedChange={() => handleToggleCompany(company.id)}
-                          />
-                          <label
-                            htmlFor={`company-${company.id}`}
-                            className="flex-1 cursor-pointer"
-                          >
-                            <div className="font-medium text-sm">{company.name}</div>
-                            <div className="text-xs text-muted-foreground font-mono">{company.domain}</div>
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </ScrollArea>
-                {selectedCompanies.length > 0 && (
-                  <p className="text-xs text-primary">
-                    {selectedCompanies.length} {selectedCompanies.length === 1 ? 'company' : 'companies'} selected
                   </p>
                 )}
               </div>
@@ -729,7 +689,7 @@ export default function AILeadFinder() {
               </Button>
               <Button
                 onClick={handleGenerate}
-                disabled={generateMutation.isPending || companies.length === 0}
+                disabled={generateMutation.isPending}
                 data-testid="button-confirm-generate"
               >
                 {generateMutation.isPending ? (
