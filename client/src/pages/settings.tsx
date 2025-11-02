@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, CheckCircle, Settings as SettingsIcon, ExternalLink, Key, Shield, Search, Mail, Sparkles } from "lucide-react";
+import { AlertCircle, CheckCircle, Settings as SettingsIcon, ExternalLink, Key, Shield, Search, Mail, Sparkles, Building2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { ApiServiceSettings } from "@shared/schema";
@@ -35,6 +35,11 @@ const serviceCategories: Record<string, ServiceCategory> = {
     title: "Email Finder & Verification APIs", 
     description: "Services for finding and verifying email addresses of discovered contacts",
     icon: "mail"
+  },
+  linkedin: {
+    title: "LinkedIn Data Services",
+    description: "Services for discovering and enriching company data from LinkedIn",
+    icon: "building"
   },
   ai: {
     title: "AI & LLM Services",
@@ -104,6 +109,21 @@ const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo; cate
       ]
     }
   },
+  harvest: {
+    baseUrl: "https://api.harvest-api.com",
+    category: "linkedin",
+    info: {
+      name: "Harvest API",
+      description: "Discover and enrich company data from LinkedIn with powerful search capabilities",
+      website: "https://harvest-api.com",
+      features: [
+        "LinkedIn company search",
+        "Company profile enrichment",
+        "Employee data discovery",
+        "Advanced filtering options"
+      ]
+    }
+  },
   openrouter: {
     baseUrl: "https://openrouter.ai/api/v1",
     category: "ai",
@@ -119,12 +139,6 @@ const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo; cate
       ]
     }
   }
-  // Future services can be easily added here:
-  // zerobounce: {
-  //   baseUrl: "https://api.zerobounce.net/v2",
-  //   category: "email",
-  //   info: { name: "ZeroBounce", description: "Email validation service", ... }
-  // }
 };
 
 // Popular OpenRouter models
@@ -531,7 +545,7 @@ export default function Settings({ userRole }: SettingsProps) {
             
             if (categoryServices.length === 0) return null;
             
-            const CategoryIcon = categoryKey === 'discovery' ? Search : Mail;
+            const CategoryIcon = categoryKey === 'discovery' ? Search : categoryKey === 'linkedin' ? Building2 : categoryKey === 'ai' ? Sparkles : Mail;
             
             return (
               <div key={categoryKey} className="space-y-4">
