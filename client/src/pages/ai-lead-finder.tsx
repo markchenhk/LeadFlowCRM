@@ -56,7 +56,8 @@ export default function AILeadFinder() {
   // Preview leads (LLM results without saving)
   const previewMutation = useMutation({
     mutationFn: async ({ count, customPrompt, keywords, locations }: { count: number; customPrompt?: string; keywords?: string[]; locations?: string[] }) => {
-      return await apiRequest("POST", "/api/lead-finder/preview", { count, customPrompt, keywords, locations });
+      const res = await apiRequest("POST", "/api/lead-finder/preview", { count, customPrompt, keywords, locations });
+      return await res.json();
     },
     onSuccess: async (data: any) => {
       if (data.recommendations && Array.isArray(data.recommendations)) {
@@ -87,7 +88,8 @@ export default function AILeadFinder() {
   // Generate new leads mutation (after preview confirmation)
   const generateMutation = useMutation({
     mutationFn: async ({ count, customPrompt, keywords, locations }: { count: number; customPrompt?: string; keywords?: string[]; locations?: string[] }) => {
-      return await apiRequest("POST", "/api/lead-finder/generate", { count, customPrompt, keywords, locations });
+      const res = await apiRequest("POST", "/api/lead-finder/generate", { count, customPrompt, keywords, locations });
+      return await res.json();
     },
     onSuccess: async (data: any) => {
       // Invalidate and refetch to ensure immediate update
@@ -128,9 +130,10 @@ export default function AILeadFinder() {
       ));
 
       try {
-        const result = await apiRequest("POST", "/api/lead-finder/verify-url", { 
+        const res = await apiRequest("POST", "/api/lead-finder/verify-url", { 
           domain: lead.domain 
         });
+        const result = await res.json();
         
         setPreviewLeads(prev => prev.map((l, idx) => 
           idx === i ? {
