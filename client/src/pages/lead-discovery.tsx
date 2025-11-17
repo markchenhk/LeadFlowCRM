@@ -56,6 +56,8 @@ export default function LeadDiscovery() {
 
   const enabledServices = apiSettings.filter((s: any) => s.isEnabled);
 
+  const queryClient = useQueryClient();
+
   const discoverEmailsMutation = useMutation({
     mutationFn: async (searchData: { domain?: string; companyId?: string; filters?: any }) => {
       const response = await apiRequest("POST", "/api/discover-emails", searchData);
@@ -63,6 +65,7 @@ export default function LeadDiscovery() {
     },
     onSuccess: (data) => {
       setDiscoveryResults(data);
+      queryClient.invalidateQueries({ queryKey: ["/api/email-discovery/history"] });
       toast({
         title: "Email Discovery Complete",
         description: `Found ${data.emailsFound} unique email contacts using ${data.servicesUsed?.join(", ")} services.`,
@@ -77,8 +80,6 @@ export default function LeadDiscovery() {
       });
     },
   });
-
-  const queryClient = useQueryClient();
 
   const { data: searchHistory, isLoading: historyLoading } = useQuery({
     queryKey: ["/api/email-discovery/history"],
@@ -723,18 +724,18 @@ export default function LeadDiscovery() {
         )}
 
         {/* Search History */}
-        {searchHistory?.history && searchHistory.history.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <History className="h-5 w-5" />
-                Search History
-              </CardTitle>
-              <CardDescription>
-                View, download, and manage your previous email discovery searches
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <History className="h-5 w-5" />
+              Search History
+            </CardTitle>
+            <CardDescription>
+              View, download, and manage your previous email discovery searches
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {(searchHistory as any)?.history && (searchHistory as any).history.length > 0 ? (
               <ScrollArea className="h-[400px]">
                 <Table>
                   <TableHeader>
@@ -748,7 +749,7 @@ export default function LeadDiscovery() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {searchHistory.history.map((search: any) => (
+                    {(searchHistory as any).history.map((search: any) => (
                       <TableRow key={search.id} data-testid={`row-history-${search.id}`}>
                         <TableCell className="text-sm">
                           {new Date(search.createdAt).toLocaleDateString()} {new Date(search.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -821,9 +822,17 @@ export default function LeadDiscovery() {
                   </TableBody>
                 </Table>
               </ScrollArea>
-            </CardContent>
-          </Card>
-        )}
+            ) : (
+              <div className="text-center py-12">
+                <History className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium mb-2">No Search History Yet</h3>
+                <p className="text-sm text-muted-foreground">
+                  Your email discovery searches will appear here. Start by searching for a domain or using people search above.
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
