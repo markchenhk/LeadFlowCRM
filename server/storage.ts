@@ -2,6 +2,7 @@ import {
   users, companies, contacts, crawlSessions, apiServiceSettings, globalApiSettings,
   creditUsage, creditTransactions, subscriptionPlans, billingHistory, userPreferences,
   visitorAnalytics, leadFinderConfig, companyAnalysis, leadRecommendations, linkedinSearchHistory,
+  emailDiscoveryHistory,
   type User, type InsertUser,
   type Company, type InsertCompany,
   type Contact, type InsertContact,
@@ -17,7 +18,8 @@ import {
   type LeadFinderConfig, type InsertLeadFinderConfig,
   type CompanyAnalysis, type InsertCompanyAnalysis,
   type LeadRecommendation, type InsertLeadRecommendation,
-  type LinkedinSearchHistory, type InsertLinkedinSearchHistory
+  type LinkedinSearchHistory, type InsertLinkedinSearchHistory,
+  type EmailDiscoveryHistory, type InsertEmailDiscoveryHistory
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, like, and, sql, inArray } from "drizzle-orm";
@@ -150,6 +152,11 @@ export interface IStorage {
   getLinkedinSearchHistory(userId: string, limit?: number): Promise<LinkedinSearchHistory[]>;
   createLinkedinSearchHistory(history: InsertLinkedinSearchHistory): Promise<LinkedinSearchHistory>;
   deleteLinkedinSearchHistory(id: string): Promise<void>;
+
+  // Email Discovery History methods
+  getEmailDiscoveryHistory(userId: string, limit?: number): Promise<EmailDiscoveryHistory[]>;
+  createEmailDiscoveryHistory(history: InsertEmailDiscoveryHistory): Promise<EmailDiscoveryHistory>;
+  deleteEmailDiscoveryHistory(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1086,6 +1093,25 @@ export class DatabaseStorage implements IStorage {
 
   async deleteLinkedinSearchHistory(id: string): Promise<void> {
     await db.delete(linkedinSearchHistory).where(eq(linkedinSearchHistory.id, id));
+  }
+
+  async getEmailDiscoveryHistory(userId: string, limit: number = 50): Promise<EmailDiscoveryHistory[]> {
+    const history = await db
+      .select()
+      .from(emailDiscoveryHistory)
+      .where(eq(emailDiscoveryHistory.userId, userId))
+      .orderBy(desc(emailDiscoveryHistory.createdAt))
+      .limit(limit);
+    return history;
+  }
+
+  async createEmailDiscoveryHistory(history: InsertEmailDiscoveryHistory): Promise<EmailDiscoveryHistory> {
+    const [result] = await db.insert(emailDiscoveryHistory).values(history).returning();
+    return result;
+  }
+
+  async deleteEmailDiscoveryHistory(id: string): Promise<void> {
+    await db.delete(emailDiscoveryHistory).where(eq(emailDiscoveryHistory.id, id));
   }
 }
 
