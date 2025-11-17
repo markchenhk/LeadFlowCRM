@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,9 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Loader2, Plus, Globe, Settings, ExternalLink, AlertCircle, CheckCircle, Users, Building, MapPin, Briefcase, Filter, Upload, FileSpreadsheet, X, Download } from "lucide-react";
+import { Search, Loader2, Plus, Globe, Settings, ExternalLink, AlertCircle, CheckCircle, Users, Building, MapPin, Briefcase, Filter, Upload, FileSpreadsheet, X, Download, History, Trash2 } from "lucide-react";
 import DiscoveredContacts from "@/components/crawler/discovered-contacts";
 import URLInput from "@/components/crawler/url-input";
 import { Link } from "wouter";
@@ -75,6 +77,55 @@ export default function LeadDiscovery() {
       });
     },
   });
+
+  const queryClient = useQueryClient();
+
+  const { data: searchHistory, isLoading: historyLoading } = useQuery({
+    queryKey: ["/api/email-discovery/history"],
+  });
+
+  const deleteHistoryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("DELETE", `/api/email-discovery/history/${id}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/email-discovery/history"] });
+      toast({
+        title: "History Deleted",
+        description: "Search history has been removed",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Delete Failed",
+        description: error.message || "Failed to delete search history",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDownloadCSV = (id: string) => {
+    window.location.href = `/api/email-discovery/history/${id}/download`;
+    toast({
+      title: "Download Started",
+      description: "Your CSV file is being prepared",
+    });
+  };
+
+  const handleDeleteHistory = (id: string) => {
+    if (confirm("Are you sure you want to delete this search history?")) {
+      deleteHistoryMutation.mutate(id);
+    }
+  };
+
+  const handleViewHistoricalResults = (results: any[]) => {
+    setDiscoveryResults({ emails: results, emailsFound: results.length });
+    toast({
+      title: "Results Loaded",
+      description: `Loaded ${results.length} contacts from history`,
+    });
+  };
 
   const handleStartDiscovery = (companyInput: string) => {
     // Extract domain from URL/domain input
@@ -667,6 +718,109 @@ export default function LeadDiscovery() {
                   </AlertDescription>
                 </Alert>
               )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Search History */}
+        {searchHistory?.history && searchHistory.history.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <History className="h-5 w-5" />
+                Search History
+              </CardTitle>
+              <CardDescription>
+                View, download, and manage your previous email discovery searches
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[400px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Search Criteria</TableHead>
+                      <TableHead>Emails Found</TableHead>
+                      <TableHead>Services</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {searchHistory.history.map((search: any) => (
+                      <TableRow key={search.id} data-testid={`row-history-${search.id}`}>
+                        <TableCell className="text-sm">
+                          {new Date(search.createdAt).toLocaleDateString()} {new Date(search.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={search.searchType === 'domain' ? 'default' : 'secondary'}>
+                            {search.searchType === 'domain' ? 'Domain' : 'People'} Search
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="max-w-xs">
+                          <div className="text-sm space-y-1">
+                            {search.searchType === 'domain' ? (
+                              <div><strong>Domain:</strong> {search.searchParams.domain}</div>
+                            ) : (
+                              <>
+                                {search.searchParams.job_title && <div><strong>Job Title:</strong> {search.searchParams.job_title}</div>}
+                                {search.searchParams.company_name && <div><strong>Company:</strong> {search.searchParams.company_name}</div>}
+                                {search.searchParams.location && <div><strong>Location:</strong> {search.searchParams.location}</div>}
+                                {search.searchParams.department && <div><strong>Department:</strong> {search.searchParams.department}</div>}
+                                {search.searchParams.seniority && <div><strong>Seniority:</strong> {search.searchParams.seniority}</div>}
+                              </>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-sm font-medium">{search.emailsFound} emails</span>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1">
+                            {search.servicesUsed?.map((service: string, idx: number) => (
+                              <Badge key={idx} variant="outline" className="text-xs">
+                                {service}
+                              </Badge>
+                            ))}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleViewHistoricalResults(search.results)}
+                              data-testid={`button-view-${search.id}`}
+                            >
+                              <Search className="h-4 w-4 mr-1" />
+                              View
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDownloadCSV(search.id)}
+                              data-testid={`button-download-${search.id}`}
+                            >
+                              <Download className="h-4 w-4 mr-1" />
+                              CSV
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteHistory(search.id)}
+                              disabled={deleteHistoryMutation.isPending}
+                              data-testid={`button-delete-history-${search.id}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
             </CardContent>
           </Card>
         )}
