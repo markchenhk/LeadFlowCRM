@@ -1305,6 +1305,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // Save search to history
+      try {
+        await storage.createEmailDiscoveryHistory({
+          userId: userId,
+          searchType: domain ? 'domain' : 'people',
+          searchParams: domain ? { domain } : filters,
+          emailsFound: uniqueContacts.length,
+          servicesUsed: results.map(r => r.source),
+          results: uniqueContacts,
+          creditsUsed: requiredCredits
+        });
+      } catch (historyError) {
+        console.error('Error saving search history:', historyError);
+        // Don't fail the request if history saving fails
+      }
+
       res.json({
         status: "completed",
         emails: uniqueContacts,
