@@ -258,6 +258,18 @@ export const leadRecommendations = pgTable("lead_recommendations", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// LinkedIn Search History
+export const linkedinSearchHistory = pgTable("linkedin_search_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  searchType: text("search_type").notNull(), // "company" or "post"
+  searchParams: jsonb("search_params").notNull(), // query, name, industry, location, etc.
+  resultsCount: integer("results_count").default(0),
+  results: jsonb("results").notNull(), // array of company results
+  creditsUsed: integer("credits_used").default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Relations
 export const companiesRelations = relations(companies, ({ many }) => ({
   contacts: many(contacts),
@@ -474,6 +486,11 @@ export const insertLeadRecommendationSchema = createInsertSchema(leadRecommendat
   updatedAt: true,
 });
 
+export const insertLinkedinSearchHistorySchema = createInsertSchema(linkedinSearchHistory).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Login schemas
 export const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -533,6 +550,9 @@ export type InsertCompanyAnalysis = z.infer<typeof insertCompanyAnalysisSchema>;
 
 export type LeadRecommendation = typeof leadRecommendations.$inferSelect;
 export type InsertLeadRecommendation = z.infer<typeof insertLeadRecommendationSchema>;
+
+export type LinkedinSearchHistory = typeof linkedinSearchHistory.$inferSelect;
+export type InsertLinkedinSearchHistory = z.infer<typeof insertLinkedinSearchHistorySchema>;
 
 export type LoginData = z.infer<typeof loginSchema>;
 export type RegisterData = z.infer<typeof registerSchema>;
