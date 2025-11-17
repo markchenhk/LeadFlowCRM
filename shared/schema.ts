@@ -270,6 +270,19 @@ export const linkedinSearchHistory = pgTable("linkedin_search_history", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Email Discovery Search History
+export const emailDiscoveryHistory = pgTable("email_discovery_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  searchType: text("search_type").notNull(), // "domain" or "people"
+  searchParams: jsonb("search_params").notNull(), // domain, filters, etc.
+  emailsFound: integer("emails_found").default(0),
+  servicesUsed: text("services_used").array(), // which APIs were used
+  results: jsonb("results").notNull(), // array of discovered contacts
+  creditsUsed: integer("credits_used").default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Relations
 export const companiesRelations = relations(companies, ({ many }) => ({
   contacts: many(contacts),
@@ -491,6 +504,11 @@ export const insertLinkedinSearchHistorySchema = createInsertSchema(linkedinSear
   createdAt: true,
 });
 
+export const insertEmailDiscoveryHistorySchema = createInsertSchema(emailDiscoveryHistory).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Login schemas
 export const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -553,6 +571,9 @@ export type InsertLeadRecommendation = z.infer<typeof insertLeadRecommendationSc
 
 export type LinkedinSearchHistory = typeof linkedinSearchHistory.$inferSelect;
 export type InsertLinkedinSearchHistory = z.infer<typeof insertLinkedinSearchHistorySchema>;
+
+export type EmailDiscoveryHistory = typeof emailDiscoveryHistory.$inferSelect;
+export type InsertEmailDiscoveryHistory = z.infer<typeof insertEmailDiscoveryHistorySchema>;
 
 export type LoginData = z.infer<typeof loginSchema>;
 export type RegisterData = z.infer<typeof registerSchema>;
