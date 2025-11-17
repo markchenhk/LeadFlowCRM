@@ -2466,6 +2466,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const companies = Array.from(companiesMap.values());
 
+      // Save search to history
+      try {
+        await storage.createLinkedinSearchHistory({
+          userId: req.user.id,
+          searchType: 'post',
+          searchParams: { keywords, limit },
+          resultsCount: companies.length,
+          results: companies,
+          creditsUsed: 0
+        });
+      } catch (historyError) {
+        console.error('Failed to save search history:', historyError);
+      }
+
       res.json({
         companies,
         total: companies.length,
@@ -2563,14 +2577,119 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('LinkedIn search params:', searchParams);
       const searchResults = await harvestService.searchCompanies(searchParams);
 
+      const results = searchResults.elements || [];
+      
+      // Save search to history
+      try {
+        await storage.createLinkedinSearchHistory({
+          userId: req.user.id,
+          searchType: 'company',
+          searchParams: { query, name, industry, location, employees_min, employees_max },
+          resultsCount: results.length,
+          results: results,
+          creditsUsed: 0
+        });
+      } catch (historyError) {
+        console.error('Failed to save search history:', historyError);
+      }
+
       res.json({
-        results: searchResults.elements || [],
-        total: searchResults.paging?.total || searchResults.elements?.length || 0,
+        results,
+        total: searchResults.paging?.total || results.length || 0,
       });
     } catch (error) {
       console.error('Error searching LinkedIn companies:', error);
       res.status(500).json({ 
         message: error instanceof Error ? error.message : "Failed to search companies" 
+      });
+    }
+  });
+
+  // Get LinkedIn Search History
+  app.get("/api/linkedin/search-history", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const limit = parseInt(req.query.limit as string) || 50;
+      const history = await storage.getLinkedinSearchHistory(req.user.id, limit);
+
+      res.json({ history });
+    } catch (error) {
+      console.error('Error fetching search history:', error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to fetch search history" 
+      });
+    }
+  });
+
+  // Delete LinkedIn Search History Item
+  app.delete("/api/linkedin/search-history/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { id } = req.params;
+      await storage.deleteLinkedinSearchHistory(id);
+
+      res.json({ message: "Search history deleted successfully" });
+    } catch (error) {
+      console.error('Error deleting search history:', error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to delete search history" 
+      });
+    }
+  });
+
+  // Download LinkedIn Search Results as CSV
+  app.get("/api/linkedin/search-history/:id/download", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { id } = req.params;
+      const history = await storage.getLinkedinSearchHistory(req.user.id);
+      const searchRecord = history.find(h => h.id === id);
+
+      if (!searchRecord) {
+        return res.status(404).json({ message: "Search history not found" });
+      }
+
+      // Convert results to CSV
+      const results = searchRecord.results as any[];
+      if (!results || results.length === 0) {
+        return res.status(404).json({ message: "No results to download" });
+      }
+
+      // Build CSV headers dynamically based on available fields
+      const headers = ['Name', 'Website', 'Industry', 'Size', 'Location', 'Tagline'];
+      const csvRows = [headers.join(',')];
+
+      for (const company of results) {
+        const row = [
+          company.name || '',
+          company.website || company.companyUrl || '',
+          company.industries || '',
+          company.staffCount || '',
+          company.location?.linkedinText || company.location || '',
+          (company.tagline || company.postContent || '').replace(/,/g, ';')
+        ];
+        csvRows.push(row.map(field => `"${field}"`).join(','));
+      }
+
+      const csv = csvRows.join('\n');
+
+      // Set headers for file download
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="linkedin-search-${searchRecord.searchType}-${new Date(searchRecord.createdAt).toISOString().split('T')[0]}.csv"`);
+      res.send(csv);
+    } catch (error) {
+      console.error('Error downloading search results:', error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to download results" 
       });
     }
   });

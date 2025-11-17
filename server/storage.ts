@@ -1,7 +1,7 @@
 import { 
   users, companies, contacts, crawlSessions, apiServiceSettings, globalApiSettings,
   creditUsage, creditTransactions, subscriptionPlans, billingHistory, userPreferences,
-  visitorAnalytics, leadFinderConfig, companyAnalysis, leadRecommendations,
+  visitorAnalytics, leadFinderConfig, companyAnalysis, leadRecommendations, linkedinSearchHistory,
   type User, type InsertUser,
   type Company, type InsertCompany,
   type Contact, type InsertContact,
@@ -16,7 +16,8 @@ import {
   type VisitorAnalytics, type InsertVisitorAnalytics,
   type LeadFinderConfig, type InsertLeadFinderConfig,
   type CompanyAnalysis, type InsertCompanyAnalysis,
-  type LeadRecommendation, type InsertLeadRecommendation
+  type LeadRecommendation, type InsertLeadRecommendation,
+  type LinkedinSearchHistory, type InsertLinkedinSearchHistory
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, like, and, sql, inArray } from "drizzle-orm";
@@ -144,6 +145,11 @@ export interface IStorage {
   createLeadRecommendations(recommendations: InsertLeadRecommendation[]): Promise<LeadRecommendation[]>;
   updateLeadRecommendation(id: string, updates: Partial<LeadRecommendation>): Promise<LeadRecommendation>;
   deleteLeadRecommendation(id: string): Promise<void>;
+
+  // LinkedIn Search History methods
+  getLinkedinSearchHistory(userId: string, limit?: number): Promise<LinkedinSearchHistory[]>;
+  createLinkedinSearchHistory(history: InsertLinkedinSearchHistory): Promise<LinkedinSearchHistory>;
+  deleteLinkedinSearchHistory(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1061,6 +1067,25 @@ export class DatabaseStorage implements IStorage {
 
   async deleteLeadRecommendation(id: string): Promise<void> {
     await db.delete(leadRecommendations).where(eq(leadRecommendations.id, id));
+  }
+
+  async getLinkedinSearchHistory(userId: string, limit: number = 50): Promise<LinkedinSearchHistory[]> {
+    const history = await db
+      .select()
+      .from(linkedinSearchHistory)
+      .where(eq(linkedinSearchHistory.userId, userId))
+      .orderBy(desc(linkedinSearchHistory.createdAt))
+      .limit(limit);
+    return history;
+  }
+
+  async createLinkedinSearchHistory(history: InsertLinkedinSearchHistory): Promise<LinkedinSearchHistory> {
+    const [result] = await db.insert(linkedinSearchHistory).values(history).returning();
+    return result;
+  }
+
+  async deleteLinkedinSearchHistory(id: string): Promise<void> {
+    await db.delete(linkedinSearchHistory).where(eq(linkedinSearchHistory.id, id));
   }
 }
 
