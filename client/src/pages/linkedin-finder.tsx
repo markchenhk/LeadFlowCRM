@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, Search, ExternalLink, Loader2, Plus, AlertCircle, CheckCircle, FileText } from "lucide-react";
+import { Building2, Search, ExternalLink, Loader2, Plus, AlertCircle, CheckCircle, FileText, Download, Trash2, History } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -143,6 +143,53 @@ export default function LinkedInFinder() {
       });
     },
   });
+
+  const { data: searchHistory, isLoading: historyLoading } = useQuery({
+    queryKey: ["/api/linkedin/search-history"],
+  });
+
+  const deleteHistoryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("DELETE", `/api/linkedin/search-history/${id}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/linkedin/search-history"] });
+      toast({
+        title: "History Deleted",
+        description: "Search history has been removed",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Delete Failed",
+        description: error.message || "Failed to delete search history",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDownloadCSV = (id: string) => {
+    window.location.href = `/api/linkedin/search-history/${id}/download`;
+    toast({
+      title: "Download Started",
+      description: "Your CSV file is being prepared",
+    });
+  };
+
+  const handleDeleteHistory = (id: string) => {
+    if (confirm("Are you sure you want to delete this search history?")) {
+      deleteHistoryMutation.mutate(id);
+    }
+  };
+
+  const handleViewHistoricalResults = (results: any[]) => {
+    setSearchResults(results);
+    toast({
+      title: "Results Loaded",
+      description: `Loaded ${results.length} companies from history`,
+    });
+  };
 
   const handleSearch = () => {
     const params: any = {};
@@ -575,6 +622,101 @@ export default function LinkedInFinder() {
                 Use the tabs above to search directly for companies or find companies through their LinkedIn posts.
               </AlertDescription>
             </Alert>
+          )}
+
+          {/* Search History */}
+          {searchHistory?.history && searchHistory.history.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <History className="h-5 w-5" />
+                  Search History
+                </CardTitle>
+                <CardDescription>
+                  View, download, and manage your previous LinkedIn searches
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ScrollArea className="h-[400px]">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Search Criteria</TableHead>
+                        <TableHead>Results</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {searchHistory.history.map((search: any) => (
+                        <TableRow key={search.id} data-testid={`row-history-${search.id}`}>
+                          <TableCell className="text-sm">
+                            {new Date(search.createdAt).toLocaleDateString()} {new Date(search.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={search.searchType === 'company' ? 'default' : 'secondary'}>
+                              {search.searchType === 'company' ? 'Company Search' : 'Post Search'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="max-w-xs">
+                            <div className="text-sm space-y-1">
+                              {search.searchType === 'company' ? (
+                                <>
+                                  {search.searchParams.query && <div><strong>Query:</strong> {search.searchParams.query}</div>}
+                                  {search.searchParams.name && <div><strong>Name:</strong> {search.searchParams.name}</div>}
+                                  {search.searchParams.industry && <div><strong>Industry:</strong> {search.searchParams.industry}</div>}
+                                  {search.searchParams.location && <div><strong>Location:</strong> {search.searchParams.location}</div>}
+                                  {(search.searchParams.employees_min || search.searchParams.employees_max) && (
+                                    <div><strong>Size:</strong> {search.searchParams.employees_min || 0} - {search.searchParams.employees_max || '∞'} employees</div>
+                                  )}
+                                </>
+                              ) : (
+                                <div><strong>Keywords:</strong> {search.searchParams.keywords}</div>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span className="text-sm font-medium">{search.resultsCount} companies</span>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleViewHistoricalResults(search.results)}
+                                data-testid={`button-view-${search.id}`}
+                              >
+                                <Search className="h-4 w-4 mr-1" />
+                                View
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleDownloadCSV(search.id)}
+                                data-testid={`button-download-${search.id}`}
+                              >
+                                <Download className="h-4 w-4 mr-1" />
+                                CSV
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteHistory(search.id)}
+                                disabled={deleteHistoryMutation.isPending}
+                                data-testid={`button-delete-history-${search.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </ScrollArea>
+              </CardContent>
+            </Card>
           )}
         </div>
       </div>
