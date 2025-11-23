@@ -44,20 +44,54 @@ export class OdooService {
     }
   }
 
+  private normalizeDomain(url: string): string {
+    if (!url) return '';
+    
+    let normalized = url.toLowerCase().trim();
+    
+    // Remove protocol
+    normalized = normalized.replace(/^https?:\/\//, '');
+    
+    // Remove www.
+    normalized = normalized.replace(/^www\./, '');
+    
+    // Remove trailing slash
+    normalized = normalized.replace(/\/$/, '');
+    
+    // Remove any path or query string, keep only domain
+    normalized = normalized.split('/')[0];
+    normalized = normalized.split('?')[0];
+    
+    return normalized;
+  }
+
   async checkDomainExists(domain: string): Promise<OdooPartnerCheck> {
     try {
       const uid = await this.authenticate();
+      
+      const normalizedDomain = this.normalizeDomain(domain);
+      
+      if (!normalizedDomain) {
+        return {
+          domain,
+          existsInOdoo: false
+        };
+      }
 
+      // Search for companies (is_company = True) with matching website
       const response = await axios.post(`${this.config.url}/web/dataset/call_kw`, {
         jsonrpc: '2.0',
         method: 'call',
         params: {
           model: 'res.partner',
           method: 'search_read',
-          args: [[['website', 'ilike', domain]]],
+          args: [[
+            ['is_company', '=', true],
+            ['website', '!=', false]
+          ]],
           kwargs: {
             fields: ['id', 'name', 'website'],
-            limit: 1
+            limit: 1000
           }
         }
       });
@@ -73,12 +107,21 @@ export class OdooService {
       const partners = response.data.result;
       
       if (partners && partners.length > 0) {
-        return {
-          domain,
-          existsInOdoo: true,
-          partnerId: partners[0].id,
-          partnerName: partners[0].name
-        };
+        // Check if any partner's normalized website matches the normalized domain
+        const matchingPartner = partners.find((partner: any) => {
+          if (!partner.website) return false;
+          const partnerDomain = this.normalizeDomain(partner.website);
+          return partnerDomain === normalizedDomain;
+        });
+        
+        if (matchingPartner) {
+          return {
+            domain,
+            existsInOdoo: true,
+            partnerId: matchingPartner.id,
+            partnerName: matchingPartner.name
+          };
+        }
       }
 
       return {
