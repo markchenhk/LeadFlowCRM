@@ -529,6 +529,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Discover company general email
+  app.post("/api/companies/:id/discover-email", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user!.id;
+
+      // Get company
+      const company = await storage.getCompanyById(id);
+      if (!company) {
+        return res.status(404).json({ message: "Company not found" });
+      }
+
+      // Get enabled API service settings
+      const serviceSettings = await storage.getAdminApiServiceSettings();
+      const enabledServices = serviceSettings.filter(s => s.isEnabled && (s.serviceName === 'hunter' || s.serviceName === 'apollo'));
+
+      if (enabledServices.length === 0) {
+        return res.status(400).json({ 
+          message: "No email discovery services enabled. Please configure Hunter.io or Apollo.io in Settings." 
+        });
+      }
+
+      // Use Hunter.io or Apollo.io to find company emails
+      const discoveryManager = new EmailDiscoveryManager();
+      const results = await discoveryManager.discoverEmailsWithFilters(
+        { company_domain: company.domain }, 
+        enabledServices
+      );
+
+      // Find a general company email (prefer info@, contact@, hello@, or first email found)
+      let companyEmail = null;
+      const generalPrefixes = ['info', 'contact', 'hello', 'support', 'sales', 'admin', 'general'];
+
+      for (const result of results) {
+        if (result.success && result.contacts.length > 0) {
+          // First try to find a general email
+          const generalEmail = result.contacts.find(contact => {
+            const emailPrefix = contact.email.split('@')[0].toLowerCase();
+            return generalPrefixes.some(prefix => emailPrefix.includes(prefix));
+          });
+
+          if (generalEmail) {
+            companyEmail = generalEmail.email;
+            break;
+          }
+
+          // If no general email found, use the first email
+          if (!companyEmail && result.contacts[0]) {
+            companyEmail = result.contacts[0].email;
+          }
+        }
+      }
+
+      if (!companyEmail) {
+        return res.status(404).json({ message: "No email found for this company" });
+      }
+
+      // Update company with discovered email
+      const updatedCompany = await storage.updateCompany(id, { email: companyEmail });
+
+      res.json({ 
+        email: companyEmail,
+        company: updatedCompany
+      });
+    } catch (error: any) {
+      console.error('Error discovering company email:', error);
+      res.status(500).json({ message: error.message || "Failed to discover company email" });
+    }
+  });
+
   // Contact routes
   app.get("/api/contacts", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
