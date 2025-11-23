@@ -72,6 +72,20 @@ export default function AILeadFinder() {
     queryKey: ["/api/lead-finder/odoo-status"],
   });
 
+  // Fetch Odoo check results for all recommendations
+  const { data: odooCheckResults } = useQuery<Record<string, { exists: boolean; message: string }>>({
+    queryKey: ["/api/lead-finder/check-odoo-batch", recommendations.map(r => r.recommendedDomain)],
+    queryFn: async () => {
+      if (recommendations.length === 0 || odooStatus?.status !== 'connected') {
+        return {};
+      }
+      const domains = recommendations.map(r => r.recommendedDomain);
+      const res = await apiRequest("POST", "/api/lead-finder/check-odoo-batch", { domains });
+      return await res.json();
+    },
+    enabled: recommendations.length > 0 && odooStatus?.status === 'connected',
+  });
+
   // Preview leads (LLM results without saving)
   const previewMutation = useMutation({
     mutationFn: async ({ count, referenceUrl, description }: { count: number; referenceUrl: string; description?: string }) => {
@@ -964,10 +978,24 @@ export default function AILeadFinder() {
                           <Badge variant="outline">{rec.matchScore}%</Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="text-muted-foreground">
-                            <XCircle className="h-3 w-3 mr-1" />
-                            Unknown
-                          </Badge>
+                          {odooCheckResults?.[rec.recommendedDomain] ? (
+                            odooCheckResults[rec.recommendedDomain].exists ? (
+                              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                                <CheckCircle className="h-3 w-3 mr-1" />
+                                Exists
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200">
+                                <XCircle className="h-3 w-3 mr-1" />
+                                New
+                              </Badge>
+                            )
+                          ) : (
+                            <Badge variant="outline" className="text-muted-foreground">
+                              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                              Checking...
+                            </Badge>
+                          )}
                         </TableCell>
                         <TableCell>
                           {rec.status === "pending" && <Badge variant="outline">Pending</Badge>}

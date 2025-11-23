@@ -221,4 +221,18 @@ export class OdooService {
     
     return results;
   }
+
+  async checkDomainsExist(domains: string[]): Promise<Record<string, { exists: boolean; message: string }>> {
+    const checkResults = await this.batchCheckDomains(domains);
+    const results: Record<string, { exists: boolean; message: string }> = {};
+    
+    for (const [domain, check] of checkResults.entries()) {
+      results[domain] = {
+        exists: check.existsInOdoo,
+        message: check.existsInOdoo ? 'Company exists in Odoo' : 'New company'
+      };
+    }
+    
+    return results;
+  }
 }

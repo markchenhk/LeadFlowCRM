@@ -2110,6 +2110,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Batch check domains in Odoo
+  app.post("/api/lead-finder/check-odoo-batch", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { domains } = req.body;
+
+      if (!Array.isArray(domains) || domains.length === 0) {
+        return res.status(400).json({ message: "Domains array is required" });
+      }
+
+      const odooUrl = process.env.ODOO_URL;
+      const odooDb = process.env.ODOO_DATABASE;
+      const odooUsername = process.env.ODOO_USERNAME;
+      const odooApiKey = process.env.ODOO_API_KEY;
+
+      if (!odooUrl || !odooDb || !odooUsername || !odooApiKey) {
+        return res.json({});
+      }
+
+      const { OdooService } = await import('./services/odoo');
+      const odooService = new OdooService({
+        url: odooUrl,
+        database: odooDb,
+        username: odooUsername,
+        apiKey: odooApiKey
+      });
+
+      const results = await odooService.checkDomainsExist(domains);
+      res.json(results);
+    } catch (error: any) {
+      console.error('Error checking Odoo domains:', error);
+      res.status(500).json({ message: error.message || "Failed to check domains in Odoo" });
+    }
+  });
+
   // Preview leads (LLM results without saving)
   app.post("/api/lead-finder/preview", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
