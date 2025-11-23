@@ -212,6 +212,27 @@ export default function Companies() {
     },
   });
 
+  const discoverEmailMutation = useMutation({
+    mutationFn: async (companyId: string) => {
+      const response = await apiRequest("POST", `/api/companies/${companyId}/discover-email`, {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      toast({
+        title: "Email Discovered",
+        description: `Found: ${data.email}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to discover company email.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmit = (data: ManualCompanyFormData) => {
     createCompanyMutation.mutate(data);
   };
@@ -771,6 +792,7 @@ export default function Companies() {
                   <TableRow>
                     <TableHead>Company</TableHead>
                     <TableHead>Website</TableHead>
+                    <TableHead>Email</TableHead>
                     <TableHead>Industry</TableHead>
                     <TableHead>Size</TableHead>
                     <TableHead>Location</TableHead>
@@ -803,6 +825,33 @@ export default function Companies() {
                           {company.website}
                           <Globe className="h-3 w-3" />
                         </a>
+                      </TableCell>
+                      <TableCell>
+                        {company.email ? (
+                          <a
+                            href={`mailto:${company.email}`}
+                            className="text-primary hover:underline text-sm inline-flex items-center gap-1"
+                          >
+                            <Mail size={14} />
+                            {company.email}
+                          </a>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => discoverEmailMutation.mutate(company.id)}
+                            disabled={discoverEmailMutation.isPending}
+                            className="h-7 text-xs"
+                            data-testid={`button-discover-email-${company.id}`}
+                          >
+                            {discoverEmailMutation.isPending ? (
+                              <Loader2 size={12} className="mr-1 animate-spin" />
+                            ) : (
+                              <Mail size={12} className="mr-1" />
+                            )}
+                            Discover
+                          </Button>
+                        )}
                       </TableCell>
                       <TableCell className="text-sm">
                         {company.industry || "—"}
