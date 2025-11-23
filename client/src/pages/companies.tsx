@@ -4,17 +4,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertCompanySchema } from "@shared/schema";
-import { Plus, Building, Globe, Users, Calendar, MoreHorizontal, Trash2, MapPin, User, Mail, Edit, Settings } from "lucide-react";
+import { Plus, Building, Globe, Users, Calendar, MoreHorizontal, Trash2, MapPin, User, Mail, Edit, Settings, LayoutGrid, List, RefreshCw, CheckCircle, XCircle, Loader2 } from "lucide-react";
 import type { Company, InsertCompany } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { z } from "zod";
 
 // Location options based on the domain mapping logic
@@ -47,6 +49,7 @@ export default function Companies() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -188,6 +191,27 @@ export default function Companies() {
     },
   });
 
+  const checkOdooStatusMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/companies/check-odoo", {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      toast({
+        title: "Odoo Status Updated",
+        description: `Checked ${data.checked} companies against your Odoo database.`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to check Odoo status.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmit = (data: ManualCompanyFormData) => {
     createCompanyMutation.mutate(data);
   };
@@ -242,6 +266,40 @@ export default function Companies() {
             <p className="text-muted-foreground">Manage your company database</p>
           </div>
           <div className="flex gap-2">
+            <div className="flex items-center border rounded-md">
+              <Button
+                variant={viewMode === "cards" ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("cards")}
+                className="rounded-r-none"
+                data-testid="button-view-cards"
+              >
+                <LayoutGrid size={16} />
+              </Button>
+              <Button
+                variant={viewMode === "table" ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("table")}
+                className="rounded-l-none"
+                data-testid="button-view-table"
+              >
+                <List size={16} />
+              </Button>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => checkOdooStatusMutation.mutate()}
+              disabled={checkOdooStatusMutation.isPending}
+              data-testid="button-check-odoo"
+            >
+              {checkOdooStatusMutation.isPending ? (
+                <Loader2 size={16} className="mr-2 animate-spin" />
+              ) : (
+                <RefreshCw size={16} className="mr-2" />
+              )}
+              Check Odoo
+            </Button>
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogTrigger asChild>
                 <Button data-testid="button-add-company">
@@ -558,7 +616,7 @@ export default function Companies() {
               </Button>
             </CardContent>
           </Card>
-        ) : (
+        ) : viewMode === "cards" ? (
           <div className="space-y-8">
             {Object.entries(groupedCompanies).map(([country, countryCompanies]) => (
               <div key={country} className="space-y-4">
@@ -705,6 +763,110 @@ export default function Companies() {
         </div>
       ))}
     </div>
+        ) : (
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Company</TableHead>
+                    <TableHead>Website</TableHead>
+                    <TableHead>Industry</TableHead>
+                    <TableHead>Size</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Contacts</TableHead>
+                    <TableHead>Odoo Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {companies?.map((company) => (
+                    <TableRow key={company.id} data-testid={`company-row-${company.id}`}>
+                      <TableCell>
+                        <div className="flex items-center space-x-3">
+                          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                            <Building className="text-primary-foreground" size={14} />
+                          </div>
+                          <div>
+                            <p className="font-medium">{company.name}</p>
+                            <p className="text-sm text-muted-foreground">{company.domain}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <a
+                          href={company.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline inline-flex items-center gap-1 text-sm"
+                        >
+                          {company.website}
+                          <Globe className="h-3 w-3" />
+                        </a>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {company.industry || "—"}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {company.size || "—"}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {company.location || "—"}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center space-x-2">
+                          <Users size={14} className="text-muted-foreground" />
+                          <span className="text-sm">{company.contactCount}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {company.odooStatus === 'exists' ? (
+                          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                            <CheckCircle className="h-3 w-3 mr-1" />
+                            Exists
+                          </Badge>
+                        ) : company.odooStatus === 'new' ? (
+                          <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200">
+                            <XCircle className="h-3 w-3 mr-1" />
+                            New
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-muted-foreground">
+                            <span className="text-xs">Not Checked</span>
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex gap-1 justify-end">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleEditCompany(company)}
+                            data-testid={`button-edit-table-${company.id}`}
+                          >
+                            <Edit size={14} />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              if (window.confirm(`Are you sure you want to delete ${company.name}?`)) {
+                                deleteCompanyMutation.mutate(company.id);
+                              }
+                            }}
+                            disabled={deleteCompanyMutation.isPending}
+                            data-testid={`button-delete-table-${company.id}`}
+                          >
+                            <Trash2 size={14} />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>
