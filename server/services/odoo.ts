@@ -26,21 +26,28 @@ export class OdooService {
       // Normalize URL (ensure no trailing slash)
       const baseUrl = this.config.url.replace(/\/$/, '');
       
-      console.log(`🔐 Attempting Odoo authentication...`);
+      console.log(`🔐 Attempting Odoo authentication via XML-RPC...`);
       console.log(`   URL: ${baseUrl}`);
       console.log(`   Database: ${this.config.database}`);
       console.log(`   Username: ${this.config.username}`);
       console.log(`   Password length: ${this.config.apiKey?.length || 0} chars`);
       
-      // Use JSON-RPC web session authenticate endpoint
+      // Use XML-RPC common endpoint for authentication (official API method)
+      // Reference: https://www.odoo.com/documentation/17.0/developer/reference/external_api.html
       const response = await axios.post(
-        `${baseUrl}/web/session/authenticate`,
+        `${baseUrl}/xmlrpc/2/common`,
         {
           jsonrpc: '2.0',
+          method: 'call',
           params: {
-            db: this.config.database,
-            login: this.config.username,
-            password: this.config.apiKey
+            service: 'common',
+            method: 'authenticate',
+            args: [
+              this.config.database,
+              this.config.username,
+              this.config.apiKey,
+              {}
+            ]
           }
         },
         {
@@ -58,27 +65,17 @@ export class OdooService {
         throw new Error(`Odoo authentication failed: ${errorMsg}`);
       }
 
-      const result = response.data.result;
+      const uid = response.data.result;
       
-      if (!result || !result.uid) {
-        throw new Error('Odoo authentication failed: No UID in response');
+      if (!uid || typeof uid !== 'number') {
+        throw new Error(`Odoo authentication failed: Invalid UID returned (${uid})`);
       }
 
-      // Extract session_id from cookies
-      const cookies = response.headers['set-cookie'] || [];
-      let sessionId = '';
-      for (const cookie of cookies) {
-        if (cookie.startsWith('session_id=')) {
-          sessionId = cookie.split(';')[0].split('=')[1];
-          break;
-        }
-      }
-
-      console.log(`✓ Odoo authenticated successfully: UID ${result.uid}, Database: ${this.config.database}, User: ${this.config.username}`);
+      console.log(`✓ Odoo authenticated successfully: UID ${uid}, Database: ${this.config.database}, User: ${this.config.username}`);
 
       return { 
-        uid: result.uid,
-        session_id: sessionId
+        uid: uid,
+        session_id: ''
       };
     } catch (error: any) {
       console.error('❌ Odoo authentication error:', error.message);
@@ -112,7 +109,7 @@ export class OdooService {
 
   async checkDomainExists(domain: string): Promise<OdooPartnerCheck> {
     try {
-      const { uid, session_id } = await this.authenticate();
+      const { uid } = await this.authenticate();
       
       const normalizedDomain = this.normalizeDomain(domain);
       
@@ -123,29 +120,38 @@ export class OdooService {
         };
       }
 
-      // Search for companies (is_company = True) with matching website using JSON-RPC
+      // Normalize URL (ensure no trailing slash)
+      const baseUrl = this.config.url.replace(/\/$/, '');
+
+      // Search for companies (is_company = True) with matching website using XML-RPC object endpoint
       const response = await axios.post(
-        `${this.config.url}/web/dataset/call_kw`,
+        `${baseUrl}/xmlrpc/2/object`,
         {
           jsonrpc: '2.0',
           method: 'call',
           params: {
-            model: 'res.partner',
-            method: 'search_read',
-            args: [[
-              ['is_company', '=', true],
-              ['website', '!=', false]
-            ]],
-            kwargs: {
-              fields: ['id', 'name', 'website'],
-              limit: 1000
-            }
+            service: 'object',
+            method: 'execute_kw',
+            args: [
+              this.config.database,
+              uid,
+              this.config.apiKey,
+              'res.partner',
+              'search_read',
+              [[
+                ['is_company', '=', true],
+                ['website', '!=', false]
+              ]],
+              {
+                fields: ['id', 'name', 'website'],
+                limit: 1000
+              }
+            ]
           }
         },
         {
           headers: {
-            'Content-Type': 'application/json',
-            'Cookie': session_id ? `session_id=${session_id}` : ''
+            'Content-Type': 'application/json'
           }
         }
       );
