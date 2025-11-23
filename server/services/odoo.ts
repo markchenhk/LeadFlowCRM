@@ -23,22 +23,28 @@ export class OdooService {
 
   private async authenticate(): Promise<{ uid: number; session_id: string }> {
     try {
+      // Use XML-RPC common endpoint for authentication
       const response = await axios.post(
-        `${this.config.url}/web/session/authenticate`,
+        `${this.config.url}/xmlrpc/2/common`,
         {
           jsonrpc: '2.0',
           method: 'call',
           params: {
-            db: this.config.database,
-            login: this.config.username,
-            password: this.config.apiKey
-          }
+            service: 'common',
+            method: 'authenticate',
+            args: [
+              this.config.database,
+              this.config.username,
+              this.config.apiKey,
+              {}
+            ]
+          },
+          id: Math.floor(Math.random() * 1000000)
         },
         {
           headers: {
             'Content-Type': 'application/json',
-          },
-          withCredentials: true
+          }
         }
       );
 
@@ -46,15 +52,17 @@ export class OdooService {
         throw new Error(`Odoo authentication failed: ${JSON.stringify(response.data.error)}`);
       }
 
-      if (!response.data.result || !response.data.result.uid) {
-        throw new Error('Odoo authentication failed: No UID returned');
+      const uid = response.data.result;
+      
+      if (!uid || typeof uid !== 'number') {
+        throw new Error('Odoo authentication failed: Invalid UID returned');
       }
 
-      const sessionId = response.headers['set-cookie']?.find((c: string) => c.startsWith('session_id'))?.split(';')[0]?.split('=')[1] || '';
+      console.log(`✓ Odoo authenticated successfully: UID ${uid}, Database: ${this.config.database}`);
 
       return { 
-        uid: response.data.result.uid,
-        session_id: sessionId
+        uid: uid,
+        session_id: ''
       };
     } catch (error: any) {
       console.error('Odoo authentication error:', error.message);
@@ -88,7 +96,7 @@ export class OdooService {
 
   async checkDomainExists(domain: string): Promise<OdooPartnerCheck> {
     try {
-      const { uid, session_id } = await this.authenticate();
+      const { uid } = await this.authenticate();
       
       const normalizedDomain = this.normalizeDomain(domain);
       
@@ -99,30 +107,36 @@ export class OdooService {
         };
       }
 
-      // Search for companies (is_company = True) with matching website
+      // Search for companies (is_company = True) with matching website using XML-RPC
       const response = await axios.post(
-        `${this.config.url}/web/dataset/call_kw`,
+        `${this.config.url}/xmlrpc/2/object`,
         {
           jsonrpc: '2.0',
           method: 'call',
           params: {
-            model: 'res.partner',
-            method: 'search_read',
-            args: [[
-              ['is_company', '=', true],
-              ['website', '!=', false]
-            ]],
-            kwargs: {
-              fields: ['id', 'name', 'website'],
-              limit: 1000
-            }
+            service: 'object',
+            method: 'execute_kw',
+            args: [
+              this.config.database,
+              uid,
+              this.config.apiKey,
+              'res.partner',
+              'search_read',
+              [[
+                ['is_company', '=', true],
+                ['website', '!=', false]
+              ]],
+              {
+                fields: ['id', 'name', 'website'],
+                limit: 1000
+              }
+            ]
           },
           id: Math.floor(Math.random() * 1000000)
         },
         {
           headers: {
-            'Content-Type': 'application/json',
-            'Cookie': session_id ? `session_id=${session_id}` : ''
+            'Content-Type': 'application/json'
           }
         }
       );
