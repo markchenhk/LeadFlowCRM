@@ -86,7 +86,8 @@ export default function AILeadFinder() {
           matchScore: rec.matchScore,
           matchingAttributes: rec.matchingAttributes,
           reason: rec.reason,
-          verificationStatus: "pending" as const
+          verificationStatus: "pending" as const,
+          odooCheck: rec.odooCheck
         }));
         setPreviewLeads(leads);
         // Dialog is already open, just update the data
