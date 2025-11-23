@@ -252,4 +252,104 @@ export class OdooService {
     
     return results;
   }
+
+  async createPartner(companyData: { name: string; website: string; email?: string }): Promise<{ success: boolean; partnerId?: number; error?: string }> {
+    try {
+      const { uid } = await this.authenticate();
+      
+      return new Promise((resolve) => {
+        try {
+          const baseUrl = this.config.url.replace(/\/$/, '');
+          const urlObj = new URL(baseUrl);
+          const secure = urlObj.protocol === 'https:';
+          
+          const client = secure
+            ? xmlrpc.createSecureClient({
+                host: urlObj.hostname,
+                port: urlObj.port ? parseInt(urlObj.port) : 443,
+                path: '/xmlrpc/2/object'
+              })
+            : xmlrpc.createClient({
+                host: urlObj.hostname,
+                port: urlObj.port ? parseInt(urlObj.port) : 80,
+                path: '/xmlrpc/2/object'
+              });
+
+          const partnerData: any = {
+            name: companyData.name,
+            is_company: true,
+            website: companyData.website,
+          };
+
+          if (companyData.email) {
+            partnerData.email = companyData.email;
+          }
+
+          client.methodCall(
+            'execute_kw',
+            [
+              this.config.database,
+              uid,
+              this.config.apiKey,
+              'res.partner',
+              'create',
+              [partnerData]
+            ],
+            (error, partnerId) => {
+              if (error) {
+                console.error(`Error creating partner ${companyData.name} in Odoo:`, error.message);
+                resolve({
+                  success: false,
+                  error: error.message
+                });
+                return;
+              }
+
+              console.log(`✓ Created partner in Odoo: ${companyData.name} (ID: ${partnerId})`);
+              resolve({
+                success: true,
+                partnerId: partnerId as number
+              });
+            }
+          );
+        } catch (error: any) {
+          console.error(`Error creating partner ${companyData.name} in Odoo:`, error.message);
+          resolve({
+            success: false,
+            error: error.message
+          });
+        }
+      });
+    } catch (error: any) {
+      console.error(`Error authenticating for partner creation:`, error.message);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  async batchCreatePartners(companies: Array<{ name: string; website: string; email?: string }>): Promise<{ created: number; failed: number; results: Array<{ name: string; success: boolean; partnerId?: number; error?: string }> }> {
+    const results: Array<{ name: string; success: boolean; partnerId?: number; error?: string }> = [];
+    let created = 0;
+    let failed = 0;
+
+    for (const company of companies) {
+      const result = await this.createPartner(company);
+      results.push({
+        name: company.name,
+        ...result
+      });
+
+      if (result.success) {
+        created++;
+      } else {
+        failed++;
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+
+    return { created, failed, results };
+  }
 }

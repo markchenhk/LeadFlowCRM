@@ -488,6 +488,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk import companies to Odoo
+  app.post("/api/companies/import-to-odoo", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { companyIds } = req.body;
+
+      if (!Array.isArray(companyIds) || companyIds.length === 0) {
+        return res.status(400).json({ message: "Company IDs array is required" });
+      }
+
+      const odooUrl = process.env.ODOO_URL;
+      const odooDb = process.env.ODOO_DATABASE;
+      const odooUsername = process.env.ODOO_USERNAME;
+      const odooApiKey = process.env.ODOO_API_KEY;
+
+      if (!odooUrl || !odooDb || !odooUsername || !odooApiKey) {
+        return res.status(400).json({ message: "Odoo credentials not configured" });
+      }
+
+      // Get companies by IDs
+      const companies = [];
+      for (const id of companyIds) {
+        const company = await storage.getCompany(id);
+        if (company) {
+          companies.push(company);
+        }
+      }
+
+      if (companies.length === 0) {
+        return res.status(404).json({ message: "No companies found" });
+      }
+
+      const { OdooService } = await import('./services/odoo');
+      const odooService = new OdooService({
+        url: odooUrl,
+        database: odooDb,
+        username: odooUsername,
+        apiKey: odooApiKey
+      });
+
+      // Prepare company data for Odoo
+      const companiesToImport = companies.map(company => ({
+        name: company.name,
+        website: company.website || company.domain,
+        email: company.email || undefined
+      }));
+
+      // Batch create partners in Odoo
+      const result = await odooService.batchCreatePartners(companiesToImport);
+
+      // Update companies with Odoo status
+      for (let i = 0; i < companies.length; i++) {
+        const company = companies[i];
+        const importResult = result.results[i];
+        
+        if (importResult && importResult.success) {
+          await storage.updateCompany(company.id, {
+            odooStatus: 'exists',
+            odooCheckedAt: new Date()
+          });
+        }
+      }
+
+      res.json({
+        created: result.created,
+        failed: result.failed,
+        results: result.results
+      });
+    } catch (error: any) {
+      console.error('Error importing companies to Odoo:', error);
+      res.status(500).json({ message: error.message || "Failed to import companies to Odoo" });
+    }
+  });
+
   // Enrich companies with location data from domain TLD  
   app.post("/api/companies/enrich-locations", async (req, res) => {
     try {
