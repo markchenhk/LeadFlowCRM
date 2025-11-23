@@ -47,7 +47,7 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 37847
+localPort = 35895
 externalPort = 3001
 
 [userenv]

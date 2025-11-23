@@ -1,4 +1,4 @@
-import * as xmlrpc from 'xmlrpc';
+import xmlrpc from 'xmlrpc';
 
 export interface OdooConfig {
   url: string;
