@@ -655,7 +655,14 @@ export default function Contacts() {
                         <Building className="text-primary" size={20} />
                       </div>
                       <div>
-                        <h3 className="font-semibold text-lg">{domainContacts[0].company.name}</h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold text-lg">{domainContacts[0].company.name}</h3>
+                          {domainContacts[0].company.odooId && (
+                            <Badge variant="outline" className="text-xs font-mono">
+                              ID: {domainContacts[0].company.odooId}
+                            </Badge>
+                          )}
+                        </div>
                         <p className="text-sm text-muted-foreground flex items-center">
                           <Globe size={14} className="mr-1" />
                           {domain} • {domainContacts.length} contact{domainContacts.length > 1 ? 's' : ''}
