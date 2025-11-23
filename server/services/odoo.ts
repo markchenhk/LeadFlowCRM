@@ -1,4 +1,4 @@
-import axios from 'axios';
+import * as xmlrpc from 'xmlrpc';
 
 export interface OdooConfig {
   url: string;
@@ -22,68 +22,55 @@ export class OdooService {
   }
 
   private async authenticate(): Promise<{ uid: number; session_id: string }> {
-    try {
-      // Normalize URL (ensure no trailing slash)
-      const baseUrl = this.config.url.replace(/\/$/, '');
-      
-      console.log(`🔐 Attempting Odoo authentication via XML-RPC...`);
-      console.log(`   URL: ${baseUrl}`);
-      console.log(`   Database: ${this.config.database}`);
-      console.log(`   Username: ${this.config.username}`);
-      console.log(`   Password length: ${this.config.apiKey?.length || 0} chars`);
-      
-      // Use XML-RPC common endpoint for authentication (official API method)
-      // Reference: https://www.odoo.com/documentation/17.0/developer/reference/external_api.html
-      const response = await axios.post(
-        `${baseUrl}/xmlrpc/2/common`,
-        {
-          jsonrpc: '2.0',
-          method: 'call',
-          params: {
-            service: 'common',
-            method: 'authenticate',
-            args: [
-              this.config.database,
-              this.config.username,
-              this.config.apiKey,
-              {}
-            ]
+    return new Promise((resolve, reject) => {
+      try {
+        const baseUrl = this.config.url.replace(/\/$/, '');
+        const urlObj = new URL(baseUrl);
+        
+        console.log(`🔐 Attempting Odoo authentication via XML-RPC...`);
+        console.log(`   URL: ${baseUrl}`);
+        console.log(`   Database: ${this.config.database}`);
+        console.log(`   Username: ${this.config.username}`);
+        console.log(`   Password length: ${this.config.apiKey?.length || 0} chars`);
+
+        const secure = urlObj.protocol === 'https:';
+        const client = secure
+          ? xmlrpc.createSecureClient({
+              host: urlObj.hostname,
+              port: urlObj.port ? parseInt(urlObj.port) : 443,
+              path: '/xmlrpc/2/common'
+            })
+          : xmlrpc.createClient({
+              host: urlObj.hostname,
+              port: urlObj.port ? parseInt(urlObj.port) : 80,
+              path: '/xmlrpc/2/common'
+            });
+
+        client.methodCall(
+          'authenticate',
+          [this.config.database, this.config.username, this.config.apiKey, {}],
+          (error, uid) => {
+            if (error) {
+              console.error('❌ Odoo authentication error:', error.message);
+              reject(new Error(`Odoo authentication failed: ${error.message}`));
+              return;
+            }
+
+            if (!uid || typeof uid !== 'number') {
+              console.error('❌ Invalid UID returned:', uid);
+              reject(new Error(`Odoo authentication failed: Invalid UID returned (${uid})`));
+              return;
+            }
+
+            console.log(`✓ Odoo authenticated successfully: UID ${uid}, Database: ${this.config.database}, User: ${this.config.username}`);
+            resolve({ uid, session_id: '' });
           }
-        },
-        {
-          headers: {
-            'Content-Type': 'application/json',
-          }
-        }
-      );
-
-      console.log(`📥 Odoo response status: ${response.status}`);
-      console.log(`📥 Odoo response data:`, JSON.stringify(response.data));
-
-      if (response.data.error) {
-        const errorMsg = response.data.error.data?.message || response.data.error.message || 'Unknown error';
-        throw new Error(`Odoo authentication failed: ${errorMsg}`);
+        );
+      } catch (error: any) {
+        console.error('❌ Odoo authentication setup error:', error.message);
+        reject(error);
       }
-
-      const uid = response.data.result;
-      
-      if (!uid || typeof uid !== 'number') {
-        throw new Error(`Odoo authentication failed: Invalid UID returned (${uid})`);
-      }
-
-      console.log(`✓ Odoo authenticated successfully: UID ${uid}, Database: ${this.config.database}, User: ${this.config.username}`);
-
-      return { 
-        uid: uid,
-        session_id: ''
-      };
-    } catch (error: any) {
-      console.error('❌ Odoo authentication error:', error.message);
-      if (error.response?.data) {
-        console.error('❌ Odoo error response:', JSON.stringify(error.response.data));
-      }
-      throw error;
-    }
+    });
   }
 
   private normalizeDomain(url: string): string {
@@ -91,16 +78,9 @@ export class OdooService {
     
     let normalized = url.toLowerCase().trim();
     
-    // Remove protocol
     normalized = normalized.replace(/^https?:\/\//, '');
-    
-    // Remove www.
     normalized = normalized.replace(/^www\./, '');
-    
-    // Remove trailing slash
     normalized = normalized.replace(/\/$/, '');
-    
-    // Remove any path or query string, keep only domain
     normalized = normalized.split('/')[0];
     normalized = normalized.split('?')[0];
     
@@ -108,98 +88,100 @@ export class OdooService {
   }
 
   async checkDomainExists(domain: string): Promise<OdooPartnerCheck> {
-    try {
-      const { uid } = await this.authenticate();
-      
-      const normalizedDomain = this.normalizeDomain(domain);
-      
-      if (!normalizedDomain) {
-        return {
-          domain,
-          existsInOdoo: false
-        };
-      }
-
-      // Normalize URL (ensure no trailing slash)
-      const baseUrl = this.config.url.replace(/\/$/, '');
-
-      // Search for companies (is_company = True) with matching website using XML-RPC object endpoint
-      const response = await axios.post(
-        `${baseUrl}/xmlrpc/2/object`,
-        {
-          jsonrpc: '2.0',
-          method: 'call',
-          params: {
-            service: 'object',
-            method: 'execute_kw',
-            args: [
-              this.config.database,
-              uid,
-              this.config.apiKey,
-              'res.partner',
-              'search_read',
-              [[
-                ['is_company', '=', true],
-                ['website', '!=', false]
-              ]],
-              {
-                fields: ['id', 'name', 'website'],
-                limit: 1000
-              }
-            ]
-          }
-        },
-        {
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
-      );
-
-      if (response.data.error) {
-        console.error('Odoo search error:', JSON.stringify(response.data.error));
-        return {
-          domain,
-          existsInOdoo: false
-        };
-      }
-
-      const partners = response.data.result;
-      
-      if (partners && partners.length > 0) {
-        // Check if any partner's normalized website matches the normalized domain
-        const matchingPartner = partners.find((partner: any) => {
-          if (!partner.website) return false;
-          const partnerDomain = this.normalizeDomain(partner.website);
-          const matches = partnerDomain === normalizedDomain;
-          if (matches) {
-            console.log(`✓ Found match in Odoo: ${domain} matches partner #${partner.id} "${partner.name}" (${partner.website})`);
-          }
-          return matches;
-        });
+    return new Promise(async (resolve) => {
+      try {
+        const { uid } = await this.authenticate();
         
-        if (matchingPartner) {
-          return {
+        const normalizedDomain = this.normalizeDomain(domain);
+        
+        if (!normalizedDomain) {
+          resolve({
             domain,
-            existsInOdoo: true,
-            partnerId: matchingPartner.id,
-            partnerName: matchingPartner.name
-          };
+            existsInOdoo: false
+          });
+          return;
         }
-      }
 
-      console.log(`ℹ No match found in Odoo for: ${domain} (normalized: ${normalizedDomain})`);
-      return {
-        domain,
-        existsInOdoo: false
-      };
-    } catch (error: any) {
-      console.error(`Error checking domain ${domain} in Odoo:`, error.message);
-      return {
-        domain,
-        existsInOdoo: false
-      };
-    }
+        const baseUrl = this.config.url.replace(/\/$/, '');
+        const urlObj = new URL(baseUrl);
+        const secure = urlObj.protocol === 'https:';
+        
+        const client = secure
+          ? xmlrpc.createSecureClient({
+              host: urlObj.hostname,
+              port: urlObj.port ? parseInt(urlObj.port) : 443,
+              path: '/xmlrpc/2/object'
+            })
+          : xmlrpc.createClient({
+              host: urlObj.hostname,
+              port: urlObj.port ? parseInt(urlObj.port) : 80,
+              path: '/xmlrpc/2/object'
+            });
+
+        client.methodCall(
+          'execute_kw',
+          [
+            this.config.database,
+            uid,
+            this.config.apiKey,
+            'res.partner',
+            'search_read',
+            [[
+              ['is_company', '=', true],
+              ['website', '!=', false]
+            ]],
+            {
+              fields: ['id', 'name', 'website'],
+              limit: 1000
+            }
+          ],
+          (error, partners) => {
+            if (error) {
+              console.error(`Error checking domain ${domain} in Odoo:`, error.message);
+              resolve({
+                domain,
+                existsInOdoo: false
+              });
+              return;
+            }
+
+            if (partners && partners.length > 0) {
+              const matchingPartner = partners.find((partner: any) => {
+                if (!partner.website) return false;
+                const partnerDomain = this.normalizeDomain(partner.website);
+                const matches = partnerDomain === normalizedDomain;
+                if (matches) {
+                  console.log(`✓ Found match in Odoo: ${domain} matches partner #${partner.id} "${partner.name}" (${partner.website})`);
+                }
+                return matches;
+              });
+              
+              if (matchingPartner) {
+                resolve({
+                  domain,
+                  existsInOdoo: true,
+                  partnerId: matchingPartner.id,
+                  partnerName: matchingPartner.name
+                });
+                return;
+              }
+            }
+
+            console.log(`ℹ No match found in Odoo for: ${domain} (normalized: ${normalizedDomain})`);
+            resolve({
+              domain,
+              existsInOdoo: false
+            });
+          }
+        );
+      } catch (error: any) {
+        console.error(`Error checking domain ${domain} in Odoo:`, error.message);
+        resolve({
+          domain,
+          existsInOdoo: false
+        });
+      }
+    });
   }
 
   async batchCheckDomains(domains: string[]): Promise<Map<string, OdooPartnerCheck>> {
