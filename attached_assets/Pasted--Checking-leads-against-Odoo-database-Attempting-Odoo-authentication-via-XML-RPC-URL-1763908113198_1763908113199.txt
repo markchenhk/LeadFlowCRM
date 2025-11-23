@@ -1,0 +1,168 @@
+🔍 Checking leads against Odoo database...
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+Auth middleware - Headers: { authorization: 'missing', cookie: 'present' }
+Auth middleware - Cookies: {
+  visitor_session: 'bcff1e02-7f35-47e1-9eb3-53b8bc4cac8a',
+  authToken: '1f90353ff90360020d4f09de26925665e0dbd0ea3c1ee393fdcd20f71b95e758'
+}
+Auth middleware - Token found: yes
+Auth middleware - User validation: valid
+2:25:31 PM [express] GET /api/auth/me 304 in 62ms :: {"user":{"id":"default-user","username":"admin"…
+Auth middleware - Headers: { authorization: 'missing', cookie: 'present' }
+Auth middleware - Cookies: {
+  visitor_session: 'bcff1e02-7f35-47e1-9eb3-53b8bc4cac8a',
+  authToken: '1f90353ff90360020d4f09de26925665e0dbd0ea3c1ee393fdcd20f71b95e758'
+}
+Auth middleware - Token found: yes
+Auth middleware - Headers: { authorization: 'missing', cookie: 'present' }
+Auth middleware - Cookies: {
+  visitor_session: 'bcff1e02-7f35-47e1-9eb3-53b8bc4cac8a',
+  authToken: '1f90353ff90360020d4f09de26925665e0dbd0ea3c1ee393fdcd20f71b95e758'
+}
+Auth middleware - Token found: yes
+Auth middleware - Headers: { authorization: 'missing', cookie: 'present' }
+Auth middleware - Cookies: {
+  visitor_session: 'bcff1e02-7f35-47e1-9eb3-53b8bc4cac8a',
+  authToken: '1f90353ff90360020d4f09de26925665e0dbd0ea3c1ee393fdcd20f71b95e758'
+}
+Auth middleware - Token found: yes
+Auth middleware - Headers: { authorization: 'missing', cookie: 'present' }
+Auth middleware - Cookies: {
+  visitor_session: 'bcff1e02-7f35-47e1-9eb3-53b8bc4cac8a',
+  authToken: '1f90353ff90360020d4f09de26925665e0dbd0ea3c1ee393fdcd20f71b95e758'
+}
+Auth middleware - Token found: yes
+Auth middleware - User validation: valid
+Auth middleware - User validation: valid
+Auth middleware - User validation: valid
+2:25:31 PM [express] GET /api/companies 304 in 178ms :: [{"id":"33ef6cc9-3edd-454d-97b4-dc0c5bff3331…
+2:25:31 PM [express] GET /api/account/subscription 304 in 179ms :: {"user":{"id":"default-user","use…
+2:25:31 PM [express] GET /api/contacts 304 in 304ms :: [{"id":"825850de-9884-46d9-aff7-27b23d629840"…
+Auth middleware - User validation: valid
+2:25:32 PM [express] GET /api/stats 304 in 640ms :: {"totalContacts":242,"totalCompanies":44,"active…
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+ℹ No match found in Odoo for: ibm.com/watson/iot (normalized: ibm.com)
+✓ Found match in Odoo: advantech.com matches partner #47593 "Advantech" (http://advantech.com)
+ℹ No match found in Odoo for: sierrawireless.com (normalized: sierrawireless.com)
+ℹ No match found in Odoo for: cisco.com (normalized: cisco.com)
+ℹ No match found in Odoo for: capgemini.com (normalized: capgemini.com)
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+ℹ No match found in Odoo for: ptc.com (normalized: ptc.com)
+ℹ No match found in Odoo for: kaaiot.com (normalized: kaaiot.com)
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+ℹ No match found in Odoo for: lairdconnect.com (normalized: lairdconnect.com)
+ℹ No match found in Odoo for: telit.com (normalized: telit.com)
+ℹ No match found in Odoo for: thingstream.io (normalized: thingstream.io)
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+ℹ No match found in Odoo for: iotsolutionsgroup.com (normalized: iotsolutionsgroup.com)
+✓ Found match in Odoo: aylanetworks.com matches partner #26591 "Ayla Networks" (http://aylanetworks.com)
+ℹ No match found in Odoo for: siemens.com/mindsphere (normalized: siemens.com)
+✓ Found match in Odoo: digi.com matches partner #26860 "Digi International" (http://digi.com)
+ℹ No match found in Odoo for: blynk.io (normalized: blynk.io)
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+🔐 Attempting Odoo authentication via XML-RPC...
+   URL: https://qvisionhk.com
+   Database: atomsenses
+   Username: admin
+   Password length: 40 chars
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+✓ Odoo authenticated successfully: UID 2, Database: atomsenses, User: admin
+ℹ No match found in Odoo for: semtech.com (normalized: semtech.com)
+ℹ No match found in Odoo for: zebra.com (normalized: zebra.com)
+ℹ No match found in Odoo for: infinera.com (normalized: infinera.com)
+✓ Odoo verification complete: 3/18 leads already exist in Odoo

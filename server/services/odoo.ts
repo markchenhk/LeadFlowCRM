@@ -87,11 +87,9 @@ export class OdooService {
     return normalized;
   }
 
-  async checkDomainExists(domain: string): Promise<OdooPartnerCheck> {
-    return new Promise(async (resolve) => {
+  private async checkDomainExistsWithUid(domain: string, uid: number): Promise<OdooPartnerCheck> {
+    return new Promise((resolve) => {
       try {
-        const { uid } = await this.authenticate();
-        
         const normalizedDomain = this.normalizeDomain(domain);
         
         if (!normalizedDomain) {
@@ -184,22 +182,41 @@ export class OdooService {
     });
   }
 
+  async checkDomainExists(domain: string): Promise<OdooPartnerCheck> {
+    try {
+      const { uid } = await this.authenticate();
+      return await this.checkDomainExistsWithUid(domain, uid);
+    } catch (error: any) {
+      console.error(`Error checking domain ${domain} in Odoo:`, error.message);
+      return {
+        domain,
+        existsInOdoo: false
+      };
+    }
+  }
+
   async batchCheckDomains(domains: string[]): Promise<Map<string, OdooPartnerCheck>> {
     const results = new Map<string, OdooPartnerCheck>();
     
-    const batchSize = 5;
-    for (let i = 0; i < domains.length; i += batchSize) {
-      const batch = domains.slice(i, i + batchSize);
-      const batchPromises = batch.map(domain => this.checkDomainExists(domain));
+    try {
+      const { uid } = await this.authenticate();
       
-      const batchResults = await Promise.all(batchPromises);
-      batchResults.forEach(result => {
-        results.set(result.domain, result);
-      });
-      
-      if (i + batchSize < domains.length) {
-        await new Promise(resolve => setTimeout(resolve, 200));
+      const batchSize = 5;
+      for (let i = 0; i < domains.length; i += batchSize) {
+        const batch = domains.slice(i, i + batchSize);
+        const batchPromises = batch.map(domain => this.checkDomainExistsWithUid(domain, uid));
+        
+        const batchResults = await Promise.all(batchPromises);
+        batchResults.forEach(result => {
+          results.set(result.domain, result);
+        });
+        
+        if (i + batchSize < domains.length) {
+          await new Promise(resolve => setTimeout(resolve, 200));
+        }
       }
+    } catch (error: any) {
+      console.error('Error in batch domain check:', error.message);
     }
     
     return results;
