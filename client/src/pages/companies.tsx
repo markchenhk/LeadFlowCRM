@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertCompanySchema } from "@shared/schema";
-import { Plus, Building, Globe, Users, Calendar, MoreHorizontal, Trash2, MapPin, User, Mail, Edit, Settings, LayoutGrid, List, RefreshCw, CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { Plus, Building, Globe, Users, Calendar, MoreHorizontal, Trash2, MapPin, User, Mail, Edit, Settings, LayoutGrid, List, RefreshCw, CheckCircle, XCircle, Loader2, Upload } from "lucide-react";
 import type { Company, InsertCompany } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -50,6 +51,7 @@ export default function Companies() {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+  const [selectedCompanyIds, setSelectedCompanyIds] = useState<Set<string>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -232,6 +234,61 @@ export default function Companies() {
       });
     },
   });
+
+  const importToOdooMutation = useMutation({
+    mutationFn: async (companyIds: string[]) => {
+      const response = await apiRequest("POST", "/api/companies/import-to-odoo", { companyIds });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      setSelectedCompanyIds(new Set());
+      toast({
+        title: "Import Complete",
+        description: `Successfully imported ${data.created} companies to Odoo. ${data.failed > 0 ? `${data.failed} failed.` : ''}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to import companies to Odoo.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSelectAll = () => {
+    if (!companies) return;
+    
+    if (selectedCompanyIds.size === companies.length) {
+      setSelectedCompanyIds(new Set());
+    } else {
+      setSelectedCompanyIds(new Set(companies.map(c => c.id)));
+    }
+  };
+
+  const handleSelectCompany = (companyId: string) => {
+    const newSelected = new Set(selectedCompanyIds);
+    if (newSelected.has(companyId)) {
+      newSelected.delete(companyId);
+    } else {
+      newSelected.add(companyId);
+    }
+    setSelectedCompanyIds(newSelected);
+  };
+
+  const handleImportSelected = () => {
+    if (selectedCompanyIds.size === 0) {
+      toast({
+        title: "No Selection",
+        description: "Please select companies to import.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    importToOdooMutation.mutate(Array.from(selectedCompanyIds));
+  };
 
   const onSubmit = (data: ManualCompanyFormData) => {
     createCompanyMutation.mutate(data);
@@ -785,26 +842,41 @@ export default function Companies() {
       ))}
     </div>
         ) : (
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Company</TableHead>
-                    <TableHead>Website</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Industry</TableHead>
-                    <TableHead>Size</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Contacts</TableHead>
-                    <TableHead>Odoo Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {companies?.map((company) => (
-                    <TableRow key={company.id} data-testid={`company-row-${company.id}`}>
-                      <TableCell>
+          <div className="space-y-4">
+            <Card>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-12">
+                        <Checkbox
+                          checked={companies ? (companies.length > 0 && selectedCompanyIds.size === companies.length) : false}
+                          onCheckedChange={handleSelectAll}
+                          data-testid="checkbox-select-all"
+                        />
+                      </TableHead>
+                      <TableHead>Company</TableHead>
+                      <TableHead>Website</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Industry</TableHead>
+                      <TableHead>Size</TableHead>
+                      <TableHead>Location</TableHead>
+                      <TableHead>Contacts</TableHead>
+                      <TableHead>Odoo Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {companies?.map((company) => (
+                      <TableRow key={company.id} data-testid={`company-row-${company.id}`}>
+                        <TableCell>
+                          <Checkbox
+                            checked={selectedCompanyIds.has(company.id)}
+                            onCheckedChange={() => handleSelectCompany(company.id)}
+                            data-testid={`checkbox-company-${company.id}`}
+                          />
+                        </TableCell>
+                        <TableCell>
                         <div className="flex items-center space-x-3">
                           <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                             <Building className="text-primary-foreground" size={14} />
@@ -916,6 +988,29 @@ export default function Companies() {
               </Table>
             </CardContent>
           </Card>
+
+          {selectedCompanyIds.size > 0 && (
+            <div className="flex items-center justify-between p-4 bg-card border border-border rounded-lg">
+              <div className="flex items-center space-x-2">
+                <span className="text-sm font-medium" data-testid="text-selection-count">
+                  {selectedCompanyIds.size} selected
+                </span>
+              </div>
+              <Button
+                onClick={handleImportSelected}
+                disabled={importToOdooMutation.isPending}
+                data-testid="button-import-to-odoo"
+              >
+                {importToOdooMutation.isPending ? (
+                  <Loader2 size={16} className="mr-2 animate-spin" />
+                ) : (
+                  <Upload size={16} className="mr-2" />
+                )}
+                Import into Odoo
+              </Button>
+            </div>
+          )}
+        </div>
         )}
       </div>
     </div>
