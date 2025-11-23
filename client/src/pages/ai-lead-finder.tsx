@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ export default function AILeadFinder() {
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [selectedRecommendations, setSelectedRecommendations] = useState<Set<string>>(new Set());
+  const [odooFilter, setOdooFilter] = useState<"all" | "not-in-odoo">("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
   const [customPrompt, setCustomPrompt] = useState<string>("");
@@ -50,7 +52,7 @@ export default function AILeadFinder() {
   } | null>(null);
 
   // Fetch recommendations
-  const { data: recommendations = [], isLoading, refetch: refetchRecommendations } = useQuery<RecommendationWithCompany[]>({
+  const { data: allRecommendations = [], isLoading, refetch: refetchRecommendations } = useQuery<RecommendationWithCompany[]>({
     queryKey: ["/api/lead-finder/recommendations"],
   });
 
@@ -74,17 +76,25 @@ export default function AILeadFinder() {
 
   // Fetch Odoo check results for all recommendations
   const { data: odooCheckResults } = useQuery<Record<string, { exists: boolean; message: string }>>({
-    queryKey: ["/api/lead-finder/check-odoo-batch", recommendations.map(r => r.recommendedDomain)],
+    queryKey: ["/api/lead-finder/check-odoo-batch", allRecommendations.map(r => r.recommendedDomain)],
     queryFn: async () => {
-      if (recommendations.length === 0 || odooStatus?.status !== 'connected') {
+      if (allRecommendations.length === 0 || odooStatus?.status !== 'connected') {
         return {};
       }
-      const domains = recommendations.map(r => r.recommendedDomain);
+      const domains = allRecommendations.map(r => r.recommendedDomain);
       const res = await apiRequest("POST", "/api/lead-finder/check-odoo-batch", { domains });
       return await res.json();
     },
-    enabled: recommendations.length > 0 && odooStatus?.status === 'connected',
+    enabled: allRecommendations.length > 0 && odooStatus?.status === 'connected',
   });
+
+  // Filter recommendations based on Odoo filter
+  const recommendations = odooFilter === "not-in-odoo"
+    ? allRecommendations.filter(r => {
+        const odooCheck = odooCheckResults?.[r.recommendedDomain];
+        return !odooCheck || !odooCheck.exists;
+      })
+    : allRecommendations;
 
   // Preview leads (LLM results without saving)
   const previewMutation = useMutation({
@@ -927,8 +937,20 @@ export default function AILeadFinder() {
 
             {/* Table View */}
             {viewMode === "table" && (
-              <div className="border rounded-lg overflow-hidden">
-                <Table>
+              <div className="space-y-4">
+                <Tabs value={odooFilter} onValueChange={(value) => setOdooFilter(value as "all" | "not-in-odoo")}>
+                  <TabsList>
+                    <TabsTrigger value="all" data-testid="tab-all-recommendations">
+                      All
+                    </TabsTrigger>
+                    <TabsTrigger value="not-in-odoo" data-testid="tab-not-in-odoo-recommendations">
+                      Not in Odoo
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
+
+                <div className="border rounded-lg overflow-hidden">
+                  <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-[50px]">
@@ -1050,6 +1072,7 @@ export default function AILeadFinder() {
                   </TableBody>
                 </Table>
               </div>
+            </div>
             )}
           </>
         )}
