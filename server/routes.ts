@@ -428,6 +428,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check and update Odoo status for companies
+  app.post("/api/companies/check-odoo", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const odooUrl = process.env.ODOO_URL;
+      const odooDb = process.env.ODOO_DATABASE;
+      const odooUsername = process.env.ODOO_USERNAME;
+      const odooApiKey = process.env.ODOO_API_KEY;
+
+      if (!odooUrl || !odooDb || !odooUsername || !odooApiKey) {
+        return res.status(400).json({ message: "Odoo credentials not configured" });
+      }
+
+      // Get all companies for the user
+      const companies = await storage.getCompaniesByUser(req.user.id);
+      
+      if (companies.length === 0) {
+        return res.json({ checked: 0, companies: [] });
+      }
+
+      const { OdooService } = await import('./services/odoo');
+      const odooService = new OdooService({
+        url: odooUrl,
+        database: odooDb,
+        username: odooUsername,
+        apiKey: odooApiKey
+      });
+
+      // Get all domains
+      const domains = companies.map(c => c.domain);
+      
+      // Batch check domains in Odoo
+      const results = await odooService.checkDomainsExist(domains);
+
+      // Update each company with Odoo status
+      const updatedCompanies = [];
+      for (const company of companies) {
+        const odooCheck = results[company.domain];
+        if (odooCheck) {
+          const updated = await storage.updateCompany(company.id, {
+            odooStatus: odooCheck.exists ? 'exists' : 'new',
+            odooCheckedAt: new Date()
+          });
+          updatedCompanies.push(updated);
+        }
+      }
+
+      res.json({ 
+        checked: updatedCompanies.length, 
+        companies: updatedCompanies 
+      });
+    } catch (error: any) {
+      console.error('Error checking Odoo status:', error);
+      res.status(500).json({ message: error.message || "Failed to check Odoo status" });
+    }
+  });
+
   // Enrich companies with location data from domain TLD  
   app.post("/api/companies/enrich-locations", async (req, res) => {
     try {
