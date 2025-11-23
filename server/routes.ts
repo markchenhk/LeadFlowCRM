@@ -536,7 +536,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user!.id;
 
       // Get company
-      const company = await storage.getCompanyById(id);
+      const company = await storage.getCompany(id);
       if (!company) {
         return res.status(404).json({ message: "Company not found" });
       }
