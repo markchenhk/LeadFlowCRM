@@ -880,6 +880,7 @@ export default function Companies() {
                       <TableHead>Location</TableHead>
                       <TableHead>Contacts</TableHead>
                       <TableHead>Odoo Status</TableHead>
+                      <TableHead>Odoo ID</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -972,6 +973,13 @@ export default function Companies() {
                           <Badge variant="outline" className="text-muted-foreground">
                             <span className="text-xs">Not Checked</span>
                           </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm" data-testid={`table-odoo-id-${company.id}`}>
+                        {company.odooId ? (
+                          <span className="font-mono">{company.odooId}</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
                       <TableCell className="text-right">
