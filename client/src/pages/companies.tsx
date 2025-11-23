@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -52,12 +53,17 @@ export default function Companies() {
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [selectedCompanyIds, setSelectedCompanyIds] = useState<Set<string>>(new Set());
+  const [odooFilter, setOdooFilter] = useState<"all" | "not-in-odoo">("all");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: companies, isLoading } = useQuery<Company[]>({
+  const { data: allCompanies, isLoading } = useQuery<Company[]>({
     queryKey: ["/api/companies"],
   });
+
+  const companies = odooFilter === "not-in-odoo" 
+    ? allCompanies?.filter(c => c.odooStatus === 'new')
+    : allCompanies;
 
   const form = useForm<ManualCompanyFormData>({
     resolver: zodResolver(manualCompanySchema),
@@ -843,6 +849,17 @@ export default function Companies() {
     </div>
         ) : (
           <div className="space-y-4">
+            <Tabs value={odooFilter} onValueChange={(value) => setOdooFilter(value as "all" | "not-in-odoo")}>
+              <TabsList>
+                <TabsTrigger value="all" data-testid="tab-all-companies">
+                  All
+                </TabsTrigger>
+                <TabsTrigger value="not-in-odoo" data-testid="tab-not-in-odoo">
+                  Not in Odoo
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+
             <Card>
               <CardContent className="p-0">
                 <Table>
