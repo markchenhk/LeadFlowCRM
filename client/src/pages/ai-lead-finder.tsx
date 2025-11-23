@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X, Trash2, AlertTriangle, Globe, RefreshCw } from "lucide-react";
+import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X, Trash2, AlertTriangle, Globe, RefreshCw, LayoutGrid, List } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { LeadRecommendation, Company } from "@shared/schema";
@@ -34,6 +34,8 @@ interface PreviewLead {
 export default function AILeadFinder() {
   const { toast } = useToast();
   const [activeFilter, setActiveFilter] = useState<string>("all");
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+  const [selectedRecommendations, setSelectedRecommendations] = useState<Set<string>>(new Set());
   const [dialogOpen, setDialogOpen] = useState(false);
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
   const [customPrompt, setCustomPrompt] = useState<string>("");
@@ -288,6 +290,7 @@ export default function AILeadFinder() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
       await refetchRecommendations();
+      setSelectedRecommendations(new Set());
       toast({
         title: "All Pending Cleared",
         description: "All pending recommendations have been removed.",
@@ -297,6 +300,75 @@ export default function AILeadFinder() {
       toast({
         title: "Failed to Clear",
         description: error.message || "An error occurred while clearing recommendations",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Bulk accept selected recommendations
+  const bulkAcceptMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) {
+        const rec = recommendations.find(r => r.id === id);
+        if (!rec) continue;
+        
+        const newCompany: any = await apiRequest("POST", "/api/companies", {
+          name: rec.recommendedCompanyName,
+          domain: rec.recommendedDomain,
+          website: `https://${rec.recommendedDomain}`,
+          industry: rec.industry,
+          companySize: rec.companySize,
+          location: rec.location,
+          source: 'ai_lead_finder'
+        });
+
+        await apiRequest("PATCH", `/api/lead-finder/recommendations/${id}`, {
+          status: "accepted",
+          acceptedAsCompanyId: newCompany.id,
+        });
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      await refetchRecommendations();
+      setSelectedRecommendations(new Set());
+      toast({
+        title: "Leads Accepted!",
+        description: `${selectedRecommendations.size} companies have been added to your CRM.`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Accept Leads",
+        description: error.message || "An error occurred while accepting leads",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Bulk reject selected recommendations
+  const bulkRejectMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) {
+        await apiRequest("PATCH", `/api/lead-finder/recommendations/${id}`, {
+          status: "rejected"
+        });
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/lead-finder/recommendations"] });
+      await refetchRecommendations();
+      setSelectedRecommendations(new Set());
+      toast({
+        title: "Leads Rejected",
+        description: `${selectedRecommendations.size} leads have been rejected.`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Reject Leads",
+        description: error.message || "An error occurred while rejecting leads",
         variant: "destructive",
       });
     },
@@ -375,6 +447,35 @@ export default function AILeadFinder() {
   const handleConfirmGeneration = () => {
     if (selectedLeads.size === 0) return;
     generateMutation.mutate(Array.from(selectedLeads));
+  };
+
+  // Recommendation selection helpers
+  const toggleRecommendationSelection = (id: string) => {
+    const newSelected = new Set(selectedRecommendations);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedRecommendations(newSelected);
+  };
+
+  const toggleSelectAllRecommendations = () => {
+    if (selectedRecommendations.size === filteredRecommendations.length) {
+      setSelectedRecommendations(new Set());
+    } else {
+      setSelectedRecommendations(new Set(filteredRecommendations.map(r => r.id)));
+    }
+  };
+
+  const handleBulkAccept = () => {
+    if (selectedRecommendations.size === 0) return;
+    bulkAcceptMutation.mutate(Array.from(selectedRecommendations));
+  };
+
+  const handleBulkReject = () => {
+    if (selectedRecommendations.size === 0) return;
+    bulkRejectMutation.mutate(Array.from(selectedRecommendations));
   };
 
   return (
@@ -487,19 +588,20 @@ export default function AILeadFinder() {
           </div>
         )}
 
-        {/* Filter Pills */}
-        <div className="flex gap-3 py-6">
-          <button
-            data-testid="filter-all"
-            onClick={() => setActiveFilter("all")}
-            className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-              activeFilter === "all"
-                ? "bg-primary text-primary-foreground"
-                : "border border-border bg-background text-foreground hover:bg-accent"
-            }`}
-          >
-            All Leads
-          </button>
+        {/* Filter Pills and View Toggle */}
+        <div className="flex items-center justify-between py-6">
+          <div className="flex gap-3">
+            <button
+              data-testid="filter-all"
+              onClick={() => setActiveFilter("all")}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                activeFilter === "all"
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border bg-background text-foreground hover:bg-accent"
+              }`}
+            >
+              All Leads
+            </button>
           <button
             data-testid="filter-pending"
             onClick={() => setActiveFilter("pending")}
@@ -522,18 +624,70 @@ export default function AILeadFinder() {
           >
             Accepted {acceptedCount > 0 && `(${acceptedCount})`}
           </button>
-          <button
-            data-testid="filter-rejected"
-            onClick={() => setActiveFilter("rejected")}
-            className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-              activeFilter === "rejected"
-                ? "bg-primary text-primary-foreground"
-                : "border border-border bg-background text-foreground hover:bg-accent"
-            }`}
-          >
-            Rejected {rejectedCount > 0 && `(${rejectedCount})`}
-          </button>
+            <button
+              data-testid="filter-rejected"
+              onClick={() => setActiveFilter("rejected")}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                activeFilter === "rejected"
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border bg-background text-foreground hover:bg-accent"
+              }`}
+            >
+              Rejected {rejectedCount > 0 && `(${rejectedCount})`}
+            </button>
+          </div>
+
+          {/* View Toggle */}
+          <div className="flex gap-2">
+            <Button
+              variant={viewMode === "cards" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setViewMode("cards")}
+              data-testid="button-view-cards"
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === "table" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setViewMode("table")}
+              data-testid="button-view-table"
+            >
+              <List className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
+
+        {/* Bulk Actions */}
+        {viewMode === "table" && selectedRecommendations.size > 0 && (
+          <div className="flex items-center gap-2 mb-4 p-3 border rounded-lg bg-muted/30">
+            <span className="text-sm font-medium">{selectedRecommendations.size} selected</span>
+            <div className="flex gap-2 ml-auto">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleBulkAccept}
+                disabled={bulkAcceptMutation.isPending}
+                data-testid="button-bulk-accept"
+                className="gap-1"
+              >
+                <ThumbsUp className="h-4 w-4" />
+                Accept Selected
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleBulkReject}
+                disabled={bulkRejectMutation.isPending}
+                data-testid="button-bulk-reject"
+                className="gap-1"
+              >
+                <ThumbsDown className="h-4 w-4" />
+                Reject Selected
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Loading State */}
         {isLoading && (
@@ -577,10 +731,13 @@ export default function AILeadFinder() {
           </div>
         )}
 
-        {/* Recommendations Grid */}
+        {/* Recommendations Grid/Table */}
         {!isLoading && filteredRecommendations.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredRecommendations.map((recommendation) => (
+          <>
+            {/* Card View */}
+            {viewMode === "cards" && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredRecommendations.map((recommendation) => (
               <Card
                 key={recommendation.id}
                 data-testid={`card-recommendation-${recommendation.id}`}
@@ -750,8 +907,123 @@ export default function AILeadFinder() {
                   </div>
                 )}
               </Card>
-            ))}
-          </div>
+                ))}
+              </div>
+            )}
+
+            {/* Table View */}
+            {viewMode === "table" && (
+              <div className="border rounded-lg overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[50px]">
+                        <Checkbox
+                          checked={selectedRecommendations.size === filteredRecommendations.length && filteredRecommendations.length > 0}
+                          onCheckedChange={toggleSelectAllRecommendations}
+                          data-testid="checkbox-select-all-recommendations"
+                        />
+                      </TableHead>
+                      <TableHead>Company</TableHead>
+                      <TableHead>Domain</TableHead>
+                      <TableHead>Industry</TableHead>
+                      <TableHead>Size</TableHead>
+                      <TableHead>Location</TableHead>
+                      <TableHead className="text-center">Match</TableHead>
+                      <TableHead>Odoo</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredRecommendations.map((rec) => (
+                      <TableRow key={rec.id} data-testid={`table-row-${rec.id}`}>
+                        <TableCell>
+                          <Checkbox
+                            checked={selectedRecommendations.has(rec.id)}
+                            onCheckedChange={() => toggleRecommendationSelection(rec.id)}
+                            data-testid={`checkbox-rec-${rec.id}`}
+                          />
+                        </TableCell>
+                        <TableCell className="font-medium">{rec.recommendedCompanyName}</TableCell>
+                        <TableCell>
+                          <a
+                            href={`https://${rec.recommendedDomain}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary hover:underline inline-flex items-center gap-1"
+                          >
+                            {rec.recommendedDomain}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </TableCell>
+                        <TableCell className="text-sm">{rec.industry || "—"}</TableCell>
+                        <TableCell className="text-sm">{rec.companySize || "—"}</TableCell>
+                        <TableCell className="text-sm">{rec.location || "—"}</TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant="outline">{rec.matchScore}%</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="text-muted-foreground">
+                            <XCircle className="h-3 w-3 mr-1" />
+                            Unknown
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {rec.status === "pending" && <Badge variant="outline">Pending</Badge>}
+                          {rec.status === "accepted" && (
+                            <Badge className="bg-green-100 text-green-700 border-green-200">
+                              <CheckCircle className="h-3 w-3 mr-1" />
+                              Accepted
+                            </Badge>
+                          )}
+                          {rec.status === "rejected" && (
+                            <Badge className="bg-red-100 text-red-700 border-red-200">
+                              <XCircle className="h-3 w-3 mr-1" />
+                              Rejected
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {rec.status === "pending" && (
+                            <div className="flex gap-1 justify-end">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => acceptLeadMutation.mutate({ id: rec.id, recommendation: rec })}
+                                disabled={acceptLeadMutation.isPending}
+                                data-testid={`button-accept-table-${rec.id}`}
+                              >
+                                <ThumbsUp className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => updateStatusMutation.mutate({ id: rec.id, status: "rejected" })}
+                                disabled={updateStatusMutation.isPending}
+                                data-testid={`button-reject-table-${rec.id}`}
+                              >
+                                <ThumbsDown className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => deleteRecommendationMutation.mutate(rec.id)}
+                                disabled={deleteRecommendationMutation.isPending}
+                                data-testid={`button-delete-table-${rec.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </>
         )}
 
         {/* Generate Leads Dialog */}
