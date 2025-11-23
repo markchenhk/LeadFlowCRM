@@ -529,7 +529,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Discover company general email
+  // Discover company general email from existing contacts
   app.post("/api/companies/:id/discover-email", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const { id } = req.params;
@@ -541,45 +541,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Company not found" });
       }
 
-      // Get enabled API service settings
-      const serviceSettings = await storage.getAdminApiServiceSettings();
-      const enabledServices = serviceSettings.filter(s => s.isEnabled && (s.serviceName === 'hunter' || s.serviceName === 'apollo'));
-
-      if (enabledServices.length === 0) {
-        return res.status(400).json({ 
-          message: "No email discovery services enabled. Please configure Hunter.io or Apollo.io in Settings." 
-        });
+      // Get all contacts for this company
+      const contacts = await storage.getContactsByCompany(id);
+      
+      if (contacts.length === 0) {
+        return res.status(404).json({ message: "No contacts found for this company" });
       }
 
-      // Use Hunter.io or Apollo.io to find company emails
-      const discoveryManager = new EmailDiscoveryManager();
-      const results = await discoveryManager.discoverEmailsWithFilters(
-        { company_domain: company.domain }, 
-        enabledServices
-      );
-
-      // Find a general company email (prefer info@, contact@, hello@, or first email found)
+      // Find a general company email (prefer info@, contact@, hello@, etc.)
       let companyEmail = null;
       const generalPrefixes = ['info', 'contact', 'hello', 'support', 'sales', 'admin', 'general'];
 
-      for (const result of results) {
-        if (result.success && result.contacts.length > 0) {
-          // First try to find a general email
-          const generalEmail = result.contacts.find(contact => {
-            const emailPrefix = contact.email.split('@')[0].toLowerCase();
-            return generalPrefixes.some(prefix => emailPrefix.includes(prefix));
-          });
+      // First try to find a general email
+      const generalContact = contacts.find(contact => {
+        const emailPrefix = contact.email.split('@')[0].toLowerCase();
+        return generalPrefixes.some(prefix => emailPrefix.includes(prefix));
+      });
 
-          if (generalEmail) {
-            companyEmail = generalEmail.email;
-            break;
-          }
-
-          // If no general email found, use the first email
-          if (!companyEmail && result.contacts[0]) {
-            companyEmail = result.contacts[0].email;
-          }
-        }
+      if (generalContact) {
+        companyEmail = generalContact.email;
+      } else if (contacts[0]) {
+        // If no general email found, use the first contact's email
+        companyEmail = contacts[0].email;
       }
 
       if (!companyEmail) {
