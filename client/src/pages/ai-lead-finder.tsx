@@ -761,6 +761,7 @@ export default function AILeadFinder() {
                       <TableHead className="w-[120px]">Size</TableHead>
                       <TableHead className="w-[150px]">Location</TableHead>
                       <TableHead className="w-[80px] text-center">Match</TableHead>
+                      <TableHead className="w-[100px]">Odoo</TableHead>
                       <TableHead className="w-[150px]">Status</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -786,6 +787,19 @@ export default function AILeadFinder() {
                         <Badge variant="outline" className="font-semibold">
                           {lead.matchScore}%
                         </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {(lead as any).odooCheck?.existsInOdoo ? (
+                          <Badge className="gap-1 bg-blue-100 text-blue-700 border-blue-200" title={(lead as any).odooCheck?.partnerName || 'Exists in Odoo'}>
+                            <CheckCircle className="h-3 w-3" />
+                            Exists
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="gap-1 text-muted-foreground">
+                            <XCircle className="h-3 w-3" />
+                            New
+                          </Badge>
+                        )}
                       </TableCell>
                       <TableCell>
                         {lead.verificationStatus === "checking" && (
