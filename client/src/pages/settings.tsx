@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, CheckCircle, Settings as SettingsIcon, ExternalLink, Key, Shield, Search, Mail, Sparkles, Building2 } from "lucide-react";
+import { AlertCircle, CheckCircle, Settings as SettingsIcon, ExternalLink, Key, Shield, Search, Mail, Sparkles, Building2, Database } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { ApiServiceSettings } from "@shared/schema";
@@ -45,6 +45,11 @@ const serviceCategories: Record<string, ServiceCategory> = {
     title: "AI & LLM Services",
     description: "Large Language Model services for AI-powered lead recommendations and analysis",
     icon: "sparkles"
+  },
+  integration: {
+    title: "CRM & Database Integrations",
+    description: "Connect with your existing CRM and database systems to avoid duplicates",
+    icon: "database"
   }
 };
 
@@ -138,6 +143,21 @@ const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo; cate
         "Multiple LLM model support (GPT-4, Claude, Gemini, etc.)"
       ]
     }
+  },
+  odoo: {
+    baseUrl: "",
+    category: "integration",
+    info: {
+      name: "Odoo",
+      description: "Connect to your Odoo CRM to check for duplicate companies and verify leads against existing partners",
+      website: "https://www.odoo.com",
+      features: [
+        "Duplicate company detection",
+        "Partner database verification",
+        "Company website matching",
+        "Real-time lead verification"
+      ]
+    }
   }
 };
 
@@ -174,9 +194,13 @@ function ServiceCard({
   const [apiKey, setApiKey] = useState(setting?.apiKey || "");
   const [isEnabled, setIsEnabled] = useState(setting?.isEnabled || false);
   const [isEditing, setIsEditing] = useState(!setting);
+  const [odooStatus, setOdooStatus] = useState<any>(null);
+  const [isTestingConnection, setIsTestingConnection] = useState(false);
   
   // OpenRouter-specific state
   const isOpenRouter = service.name === "OpenRouter";
+  const isOdoo = service.name === "Odoo";
+  
   const [selectedModel, setSelectedModel] = useState(
     (setting?.settings as any)?.model || "openai/gpt-4o-mini"
   );
@@ -186,10 +210,24 @@ function ServiceCard({
     (selectedModel && !OPENROUTER_MODELS.find(m => m.id === selectedModel))
   );
 
+  // Test Odoo connection
+  const testOdooConnection = async () => {
+    setIsTestingConnection(true);
+    try {
+      const res = await apiRequest("GET", "/api/lead-finder/odoo-status");
+      const data = await res.json();
+      setOdooStatus(data);
+    } catch (error) {
+      setOdooStatus({ status: 'error', message: 'Failed to test connection' });
+    } finally {
+      setIsTestingConnection(false);
+    }
+  };
+
   const handleSave = () => {
     const settingsData: Partial<ApiServiceSettings> = {
       serviceName: serviceKey,
-      apiKey,
+      apiKey: isOdoo ? "env-configured" : apiKey,
       isEnabled,
       baseUrl: serviceDefaults[serviceKey]?.baseUrl
     };
@@ -204,6 +242,22 @@ function ServiceCard({
     setIsEditing(false);
   };
 
+  const handleToggle = () => {
+    if (isOdoo) {
+      // For Odoo, save immediately when toggling
+      const settingsData: Partial<ApiServiceSettings> = {
+        serviceName: serviceKey,
+        apiKey: "env-configured",
+        isEnabled: !isEnabled,
+        baseUrl: ""
+      };
+      onSave(settingsData);
+      setIsEnabled(!isEnabled);
+    } else {
+      setIsEnabled(!isEnabled);
+    }
+  };
+
   const formatServiceName = (name: string) => {
     return name.charAt(0).toUpperCase() + name.slice(1);
   };
@@ -214,7 +268,7 @@ function ServiceCard({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-primary/10 rounded-lg">
-              <Key className="h-5 w-5" />
+              {isOdoo ? <Database className="h-5 w-5" /> : <Key className="h-5 w-5" />}
             </div>
             <div>
               <CardTitle className="flex items-center gap-2">
@@ -270,20 +324,72 @@ function ServiceCard({
 
         {isEditing ? (
           <div className="space-y-4 border-t pt-4">
-            <div className="space-y-2">
-              <Label htmlFor={`apikey-${service.name}`}>API Key</Label>
-              <Input
-                id={`apikey-${service.name}`}
-                type="password"
-                placeholder="Enter your API key"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                data-testid={`input-apikey-${service.name.toLowerCase()}`}
-              />
-              <p className="text-xs text-muted-foreground">
-                Get your API key from <a href={service.website} target="_blank" rel="noopener noreferrer" className="underline">{service.website}</a>
-              </p>
-            </div>
+            {!isOdoo ? (
+              <div className="space-y-2">
+                <Label htmlFor={`apikey-${service.name}`}>API Key</Label>
+                <Input
+                  id={`apikey-${service.name}`}
+                  type="password"
+                  placeholder="Enter your API key"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  data-testid={`input-apikey-${service.name.toLowerCase()}`}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Get your API key from <a href={service.website} target="_blank" rel="noopener noreferrer" className="underline">{service.website}</a>
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+                <div className="flex items-center gap-2 mb-2">
+                  <Database className="h-5 w-5 text-primary" />
+                  <h4 className="font-medium">Environment Configuration Required</h4>
+                </div>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Odoo integration uses environment variables for security. Configure these in your Replit Secrets:
+                </p>
+                <div className="space-y-2 text-sm font-mono bg-background p-3 rounded border">
+                  <div><span className="text-primary">ODOO_URL</span> = Your Odoo instance URL</div>
+                  <div><span className="text-primary">ODOO_DATABASE</span> = Your Odoo database name</div>
+                  <div><span className="text-primary">ODOO_USERNAME</span> = Your Odoo username</div>
+                  <div><span className="text-primary">ODOO_API_KEY</span> = Your Odoo password/API key</div>
+                </div>
+                
+                {odooStatus && (
+                  <Alert className={`mt-3 ${odooStatus.status === 'connected' ? 'border-green-500' : odooStatus.status === 'error' ? 'border-red-500' : 'border-yellow-500'}`}>
+                    <AlertDescription className="flex items-center gap-2">
+                      {odooStatus.status === 'connected' ? (
+                        <CheckCircle className="h-4 w-4 text-green-600" />
+                      ) : odooStatus.status === 'error' ? (
+                        <AlertCircle className="h-4 w-4 text-red-600" />
+                      ) : (
+                        <AlertCircle className="h-4 w-4 text-yellow-600" />
+                      )}
+                      <div>
+                        <div className="font-medium">{odooStatus.message}</div>
+                        {odooStatus.error && (
+                          <div className="text-xs mt-1 text-red-600">{odooStatus.error}</div>
+                        )}
+                        {odooStatus.database && (
+                          <div className="text-xs mt-1">Database: {odooStatus.database} | User: {odooStatus.username}</div>
+                        )}
+                      </div>
+                    </AlertDescription>
+                  </Alert>
+                )}
+                
+                <Button
+                  onClick={testOdooConnection}
+                  disabled={isTestingConnection}
+                  variant="outline"
+                  size="sm"
+                  className="w-full mt-2"
+                  data-testid="button-test-odoo-connection"
+                >
+                  {isTestingConnection ? "Testing..." : "Test Connection"}
+                </Button>
+              </div>
+            )}
 
             {/* OpenRouter Model Selection */}
             {isOpenRouter && (
@@ -358,31 +464,35 @@ function ServiceCard({
                 <Switch
                   id={`enabled-${service.name}`}
                   checked={isEnabled}
-                  onCheckedChange={setIsEnabled}
+                  onCheckedChange={isOdoo ? handleToggle : setIsEnabled}
                   data-testid={`switch-enabled-${service.name.toLowerCase()}`}
                 />
-                <Label htmlFor={`enabled-${service.name}`}>Enable this service</Label>
+                <Label htmlFor={`enabled-${service.name}`}>
+                  {isOdoo ? "Enable Odoo duplicate checking" : "Enable this service"}
+                </Label>
               </div>
             </div>
 
-            <div className="flex gap-2">
-              <Button 
-                onClick={handleSave} 
-                disabled={!apiKey || isSaving || (isOpenRouter && showCustomModel && !customModel)}
-                data-testid={`button-save-${service.name.toLowerCase()}`}
-              >
-                {isSaving ? "Saving..." : "Save Settings"}
-              </Button>
-              {setting && (
+            {!isOdoo && (
+              <div className="flex gap-2">
                 <Button 
-                  variant="outline" 
-                  onClick={() => setIsEditing(false)}
-                  data-testid={`button-cancel-${service.name.toLowerCase()}`}
+                  onClick={handleSave} 
+                  disabled={!apiKey || isSaving || (isOpenRouter && showCustomModel && !customModel)}
+                  data-testid={`button-save-${service.name.toLowerCase()}`}
                 >
-                  Cancel
+                  {isSaving ? "Saving..." : "Save Settings"}
                 </Button>
-              )}
-            </div>
+                {setting && (
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setIsEditing(false)}
+                    data-testid={`button-cancel-${service.name.toLowerCase()}`}
+                  >
+                    Cancel
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div className="border-t pt-4 space-y-3">

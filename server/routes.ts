@@ -2155,8 +2155,11 @@ Please analyze the reference company and find similar businesses based on their 
 
       let recommendations = result.recommendations || [];
 
-      // Check against Odoo database if credentials are configured
-      if (process.env.ODOO_URL && process.env.ODOO_DATABASE && process.env.ODOO_USERNAME && process.env.ODOO_API_KEY) {
+      // Check against Odoo database if enabled and credentials are configured
+      const odooSettings = await storage.getApiServiceSetting(req.user.id, 'odoo');
+      const isOdooEnabled = odooSettings?.isEnabled || false;
+      
+      if (isOdooEnabled && process.env.ODOO_URL && process.env.ODOO_DATABASE && process.env.ODOO_USERNAME && process.env.ODOO_API_KEY) {
         console.log('🔍 Checking leads against Odoo database...');
         const { OdooService } = await import('./services/odoo');
         const odooService = new OdooService({
@@ -2188,6 +2191,8 @@ Please analyze the reference company and find similar businesses based on their 
           console.error('Error checking Odoo database:', error);
           // Continue without Odoo check if it fails
         }
+      } else if (!isOdooEnabled) {
+        console.log('⚠️ Odoo integration disabled in settings, skipping verification');
       } else {
         console.log('⚠️ Odoo credentials not configured, skipping Odoo verification');
       }
