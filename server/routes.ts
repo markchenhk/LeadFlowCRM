@@ -2087,7 +2087,44 @@ Please analyze the reference company and find similar businesses based on their 
         count
       });
 
-      const recommendations = result.recommendations || [];
+      let recommendations = result.recommendations || [];
+
+      // Check against Odoo database if credentials are configured
+      if (process.env.ODOO_URL && process.env.ODOO_DATABASE && process.env.ODOO_USERNAME && process.env.ODOO_API_KEY) {
+        console.log('🔍 Checking leads against Odoo database...');
+        const { OdooService } = await import('./services/odoo');
+        const odooService = new OdooService({
+          url: process.env.ODOO_URL,
+          database: process.env.ODOO_DATABASE,
+          username: process.env.ODOO_USERNAME,
+          apiKey: process.env.ODOO_API_KEY
+        });
+
+        try {
+          const domains = recommendations.map((rec: any) => rec.domain);
+          const odooChecks = await odooService.batchCheckDomains(domains);
+          
+          recommendations = recommendations.map((rec: any) => {
+            const odooCheck = odooChecks.get(rec.domain);
+            return {
+              ...rec,
+              odooCheck: odooCheck ? {
+                existsInOdoo: odooCheck.existsInOdoo,
+                partnerId: odooCheck.partnerId,
+                partnerName: odooCheck.partnerName
+              } : { existsInOdoo: false }
+            };
+          });
+
+          const existingInOdoo = recommendations.filter((r: any) => r.odooCheck?.existsInOdoo).length;
+          console.log(`✓ Odoo verification complete: ${existingInOdoo}/${recommendations.length} leads already exist in Odoo`);
+        } catch (error) {
+          console.error('Error checking Odoo database:', error);
+          // Continue without Odoo check if it fails
+        }
+      } else {
+        console.log('⚠️ Odoo credentials not configured, skipping Odoo verification');
+      }
 
       res.json({ 
         recommendations,
