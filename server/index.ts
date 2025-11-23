@@ -151,22 +151,54 @@ app.use((req, res, next) => {
   next();
 });
 
+// Ensure default admin user exists
+async function ensureDefaultAdminUser() {
+  try {
+    // Check if admin user exists
+    const [existingAdmin] = await db.select().from(users).where(eq(users.role, 'admin')).limit(1);
+    
+    if (!existingAdmin) {
+      console.log('No admin user found. Creating default admin user...');
+      const { hashPassword } = await import('./auth');
+      const hashedPassword = await hashPassword('password');
+      
+      const [newAdmin] = await db.insert(users).values({
+        username: 'admin',
+        password: hashedPassword,
+        role: 'admin',
+        credits: 1000,
+        subscriptionPlan: 'premium',
+        authProvider: 'local',
+        isActive: true
+      }).returning();
+      
+      console.log(`✓ Default admin user created: username='admin', password='password'`);
+      return newAdmin;
+    } else {
+      console.log(`✓ Admin user exists: ${existingAdmin.username}`);
+      return existingAdmin;
+    }
+  } catch (error) {
+    console.error('Error ensuring default admin user:', error);
+    return null;
+  }
+}
+
 // Initialize API services from environment variables
 async function initializeApiServices() {
   try {
     console.log('Initializing API services from environment variables...');
     
-    // Get admin user
-    const [adminUser] = await db.select().from(users).where(eq(users.role, 'admin')).limit(1);
+    // Ensure admin user exists first
+    const adminUser = await ensureDefaultAdminUser();
     
     let adminUserId: string;
     if (!adminUser) {
-      console.log('No admin user found, email discovery services cannot be initialized automatically.');
-      console.log('Please create an admin user and configure API services through the settings page.');
+      console.log('Failed to create or find admin user, email discovery services cannot be initialized.');
       return;
     } else {
       adminUserId = adminUser.id;
-      console.log(`Found admin user: ${adminUser.id}`);
+      console.log(`Using admin user: ${adminUser.id}`);
     }
     
     // Check for Hunter.io API key
