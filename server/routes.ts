@@ -2044,6 +2044,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check Odoo connection status
+  app.get("/api/lead-finder/odoo-status", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const odooUrl = process.env.ODOO_URL;
+      const odooDb = process.env.ODOO_DATABASE;
+      const odooUsername = process.env.ODOO_USERNAME;
+      const odooApiKey = process.env.ODOO_API_KEY;
+
+      if (!odooUrl || !odooDb || !odooUsername || !odooApiKey) {
+        return res.json({
+          status: 'not_configured',
+          message: 'Odoo credentials not configured in environment variables',
+          configured: false
+        });
+      }
+
+      // Try to authenticate with Odoo
+      const { OdooService } = await import('./services/odoo');
+      const odooService = new OdooService({
+        url: odooUrl,
+        database: odooDb,
+        username: odooUsername,
+        apiKey: odooApiKey
+      });
+
+      try {
+        const authResult = await odooService['authenticate']();
+        
+        if (authResult && authResult.uid) {
+          return res.json({
+            status: 'connected',
+            message: `Successfully connected to Odoo database "${odooDb}"`,
+            configured: true,
+            database: odooDb,
+            url: odooUrl,
+            username: odooUsername
+          });
+        } else {
+          return res.json({
+            status: 'error',
+            message: 'Odoo authentication failed - no user ID returned',
+            configured: true,
+            database: odooDb,
+            url: odooUrl
+          });
+        }
+      } catch (authError: any) {
+        return res.json({
+          status: 'error',
+          message: authError.message || 'Odoo authentication failed',
+          configured: true,
+          database: odooDb,
+          url: odooUrl,
+          error: authError.message
+        });
+      }
+    } catch (error: any) {
+      console.error('Error checking Odoo status:', error);
+      return res.json({
+        status: 'error',
+        message: error.message || 'Failed to check Odoo status',
+        configured: false
+      });
+    }
+  });
+
   // Preview leads (LLM results without saving)
   app.post("/api/lead-finder/preview", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {

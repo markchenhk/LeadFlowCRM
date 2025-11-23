@@ -56,6 +56,19 @@ export default function AILeadFinder() {
     queryKey: ["/api/companies"],
   });
 
+  // Fetch Odoo status
+  const { data: odooStatus, refetch: refetchOdooStatus } = useQuery<{
+    status: 'connected' | 'error' | 'not_configured';
+    message: string;
+    configured: boolean;
+    database?: string;
+    url?: string;
+    username?: string;
+    error?: string;
+  }>({
+    queryKey: ["/api/lead-finder/odoo-status"],
+  });
+
   // Preview leads (LLM results without saving)
   const previewMutation = useMutation({
     mutationFn: async ({ count, referenceUrl, description }: { count: number; referenceUrl: string; description?: string }) => {
@@ -390,6 +403,70 @@ export default function AILeadFinder() {
             </Button>
           </div>
         </div>
+
+        {/* Odoo Integration Status */}
+        {odooStatus && (
+          <div className="mt-4 p-4 border rounded-lg bg-muted/20">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`p-2 rounded-full ${
+                  odooStatus.status === 'connected' 
+                    ? 'bg-green-100 text-green-700' 
+                    : odooStatus.status === 'error'
+                    ? 'bg-red-100 text-red-700'
+                    : 'bg-yellow-100 text-yellow-700'
+                }`}>
+                  {odooStatus.status === 'connected' ? (
+                    <CheckCircle className="h-5 w-5" />
+                  ) : odooStatus.status === 'error' ? (
+                    <XCircle className="h-5 w-5" />
+                  ) : (
+                    <AlertTriangle className="h-5 w-5" />
+                  )}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-sm">Odoo Integration</span>
+                    <Badge variant={
+                      odooStatus.status === 'connected' 
+                        ? 'default' 
+                        : odooStatus.status === 'error' 
+                        ? 'destructive' 
+                        : 'secondary'
+                    }>
+                      {odooStatus.status === 'connected' 
+                        ? 'Connected' 
+                        : odooStatus.status === 'error' 
+                        ? 'Error' 
+                        : 'Not Configured'}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {odooStatus.message}
+                  </p>
+                  {odooStatus.status === 'connected' && odooStatus.database && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Database: {odooStatus.database} | User: {odooStatus.username}
+                    </p>
+                  )}
+                  {odooStatus.status === 'error' && odooStatus.error && (
+                    <p className="text-xs text-red-600 mt-1">
+                      Error: {odooStatus.error}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => refetchOdooStatus()}
+                data-testid="button-refresh-odoo-status"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Filter Pills */}
         <div className="flex gap-3 py-6">
