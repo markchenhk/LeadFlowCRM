@@ -37,16 +37,13 @@ export default function AILeadFinder() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
   const [customPrompt, setCustomPrompt] = useState<string>("");
-  const [customKeywords, setCustomKeywords] = useState<string[]>([]);
   const [keywordInput, setKeywordInput] = useState("");
-  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
   const [previewLeads, setPreviewLeads] = useState<PreviewLead[]>([]);
   const [isVerifying, setIsVerifying] = useState(false);
   const [lastGenerationParams, setLastGenerationParams] = useState<{
     count: number;
-    customPrompt?: string;
-    keywords?: string[];
-    locations?: string[];
+    referenceUrl: string;
+    description?: string;
   } | null>(null);
 
   // Fetch recommendations
@@ -61,8 +58,8 @@ export default function AILeadFinder() {
 
   // Preview leads (LLM results without saving)
   const previewMutation = useMutation({
-    mutationFn: async ({ count, customPrompt, keywords, locations }: { count: number; customPrompt?: string; keywords?: string[]; locations?: string[] }) => {
-      const res = await apiRequest("POST", "/api/lead-finder/preview", { count, customPrompt, keywords, locations });
+    mutationFn: async ({ count, referenceUrl, description }: { count: number; referenceUrl: string; description?: string }) => {
+      const res = await apiRequest("POST", "/api/lead-finder/preview", { count, referenceUrl, description });
       return await res.json();
     },
     onSuccess: async (data: any) => {
@@ -93,8 +90,8 @@ export default function AILeadFinder() {
 
   // Generate new leads mutation (after preview confirmation)
   const generateMutation = useMutation({
-    mutationFn: async ({ count, customPrompt, keywords, locations }: { count: number; customPrompt?: string; keywords?: string[]; locations?: string[] }) => {
-      const res = await apiRequest("POST", "/api/lead-finder/generate", { count, customPrompt, keywords, locations });
+    mutationFn: async ({ count, referenceUrl, description }: { count: number; referenceUrl: string; description?: string }) => {
+      const res = await apiRequest("POST", "/api/lead-finder/generate", { count, referenceUrl, description });
       return await res.json();
     },
     onSuccess: async (data: any) => {
@@ -106,8 +103,7 @@ export default function AILeadFinder() {
       setPreviewDialogOpen(false);
       setPreviewLeads([]);
       setCustomPrompt("");
-      setCustomKeywords([]);
-      setSelectedLocations([]);
+      setKeywordInput("");
       
       toast({
         title: "Leads Generated!",
@@ -298,32 +294,21 @@ export default function AILeadFinder() {
   const acceptedCount = recommendations.filter((r) => r.status === "accepted").length;
   const rejectedCount = recommendations.filter((r) => r.status === "rejected").length;
 
-  const handleAddKeyword = () => {
-    if (keywordInput.trim() && !customKeywords.includes(keywordInput.trim())) {
-      setCustomKeywords([...customKeywords, keywordInput.trim()]);
-      setKeywordInput("");
-    }
-  };
-
-  const handleRemoveKeyword = (keyword: string) => {
-    setCustomKeywords(customKeywords.filter(k => k !== keyword));
-  };
-
-  const handleToggleLocation = (location: string) => {
-    setSelectedLocations(prev => 
-      prev.includes(location) 
-        ? prev.filter(loc => loc !== location)
-        : [...prev, location]
-    );
-  };
-
   const handleGenerate = () => {
+    if (!customPrompt.trim()) {
+      toast({
+        title: "Reference URL Required",
+        description: "Please enter a reference company URL",
+        variant: "destructive",
+      });
+      return;
+    }
+
     // Save generation parameters for potential regeneration
     const params = {
       count: 20,
-      customPrompt: customPrompt.trim() || undefined,
-      keywords: customKeywords.length > 0 ? customKeywords : undefined,
-      locations: selectedLocations.length > 0 ? selectedLocations : undefined
+      referenceUrl: customPrompt.trim(),
+      description: keywordInput.trim() || undefined
     };
     setLastGenerationParams(params);
     
@@ -352,20 +337,13 @@ export default function AILeadFinder() {
   };
 
   const handleConfirmGeneration = () => {
+    if (!customPrompt.trim()) return;
     generateMutation.mutate({
       count: 20,
-      customPrompt: customPrompt.trim() || undefined,
-      keywords: customKeywords.length > 0 ? customKeywords : undefined,
-      locations: selectedLocations.length > 0 ? selectedLocations : undefined
+      referenceUrl: customPrompt.trim(),
+      description: keywordInput.trim() || undefined
     });
   };
-
-  // Get unique locations from companies
-  const uniqueLocations = Array.from(new Set(
-    companies
-      .map(c => c.location)
-      .filter((loc): loc is string => !!loc)
-  )).sort();
 
   return (
     <>
@@ -684,127 +662,42 @@ export default function AILeadFinder() {
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent className="max-w-2xl h-[85vh] flex flex-col">
             <DialogHeader className="flex-shrink-0">
-              <DialogTitle>Customize Lead Generation</DialogTitle>
+              <DialogTitle>Find Similar Companies</DialogTitle>
               <DialogDescription>
-                Describe what type of companies you're looking for and add optional keywords and location filters.
+                Enter a reference company URL and the AI will find similar companies based on business nature and characteristics.
               </DialogDescription>
             </DialogHeader>
 
             <ScrollArea className="flex-1 overflow-auto pr-4 -mr-4">
               <div className="space-y-6 py-2 pr-4">
-              {/* Custom Prompt */}
+              {/* Reference Company URL */}
               <div className="space-y-3">
-                <Label className="text-sm font-semibold">What Are You Looking For?</Label>
+                <Label className="text-sm font-semibold">Reference Company URL</Label>
                 <p className="text-xs text-muted-foreground">
-                  Describe the type of companies you want to find. Be specific about industry, size, business model, or any other criteria.
+                  Enter the website URL of a company similar to what you're looking for. The AI will analyze it and find similar companies.
                 </p>
-                <Textarea
-                  data-testid="textarea-custom-prompt"
-                  placeholder="e.g., B2B SaaS companies in the HR tech space with 50-200 employees, focusing on employee engagement and performance management tools..."
+                <Input
+                  data-testid="input-reference-url"
+                  placeholder="https://example.com"
                   value={customPrompt}
                   onChange={(e) => setCustomPrompt(e.target.value)}
-                  className="min-h-[120px] resize-none"
+                  type="url"
                 />
               </div>
 
-              {/* Geographic Filter */}
+              {/* Optional Description */}
               <div className="space-y-3">
-                <Label className="text-sm font-semibold">Target Geography (Optional)</Label>
+                <Label className="text-sm font-semibold">Business Description (Optional)</Label>
                 <p className="text-xs text-muted-foreground">
-                  Focus recommendations on specific regions.
+                  Optionally describe the business nature or specific aspects you want to match.
                 </p>
-                <ScrollArea className="h-28 border rounded-md p-3">
-                  {uniqueLocations.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">
-                      No location data available in your companies.
-                    </p>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-2">
-                      {uniqueLocations.map((location) => {
-                        const companiesInLocation = companies.filter(c => c.location === location).length;
-                        return (
-                          <div
-                            key={location}
-                            className="flex items-center space-x-2 p-2 hover:bg-accent rounded-md"
-                            data-testid={`location-select-${location}`}
-                          >
-                            <Checkbox
-                              id={`location-${location}`}
-                              checked={selectedLocations.includes(location)}
-                              onCheckedChange={() => handleToggleLocation(location)}
-                            />
-                            <label
-                              htmlFor={`location-${location}`}
-                              className="flex-1 cursor-pointer text-sm"
-                            >
-                              {location}
-                              <span className="text-xs text-muted-foreground ml-1">
-                                ({companiesInLocation})
-                              </span>
-                            </label>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </ScrollArea>
-                {selectedLocations.length > 0 && (
-                  <p className="text-xs text-primary">
-                    {selectedLocations.length} {selectedLocations.length === 1 ? 'location' : 'locations'} selected
-                  </p>
-                )}
-              </div>
-
-              {/* Keyword Input */}
-              <div className="space-y-3">
-                <Label className="text-sm font-semibold">Custom Keywords (Optional)</Label>
-                <p className="text-xs text-muted-foreground">
-                  Add keywords to find companies in specific niches or technologies.
-                </p>
-                <div className="flex gap-2">
-                  <Input
-                    data-testid="input-keyword"
-                    placeholder="e.g., SaaS, FinTech, AI, Remote"
-                    value={keywordInput}
-                    onChange={(e) => setKeywordInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleAddKeyword();
-                      }
-                    }}
-                  />
-                  <Button
-                    data-testid="button-add-keyword"
-                    type="button"
-                    onClick={handleAddKeyword}
-                    disabled={!keywordInput.trim()}
-                  >
-                    Add
-                  </Button>
-                </div>
-                {customKeywords.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    {customKeywords.map((keyword, idx) => (
-                      <Badge
-                        key={idx}
-                        variant="secondary"
-                        className="px-3 py-1.5 gap-2"
-                        data-testid={`badge-keyword-${idx}`}
-                      >
-                        <Tag className="h-3 w-3" />
-                        {keyword}
-                        <button
-                          onClick={() => handleRemoveKeyword(keyword)}
-                          className="ml-1 hover:text-destructive"
-                          data-testid={`button-remove-keyword-${idx}`}
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </Badge>
-                    ))}
-                  </div>
-                )}
+                <Textarea
+                  data-testid="textarea-description"
+                  placeholder="e.g., Focus on B2B SaaS in HR tech space, employee engagement tools..."
+                  value={keywordInput}
+                  onChange={(e) => setKeywordInput(e.target.value)}
+                  className="min-h-[100px] resize-none"
+                />
               </div>
               </div>
             </ScrollArea>
