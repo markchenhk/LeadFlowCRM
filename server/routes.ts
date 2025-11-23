@@ -2051,7 +2051,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const { count = 20, customPrompt, keywords: customKeywordsFromRequest, locations } = req.body;
+      const { count = 20, referenceUrl, description } = req.body;
+      
+      if (!referenceUrl) {
+        return res.status(400).json({ message: "Reference company URL is required" });
+      }
 
       // Get OpenRouter API settings
       const apiSettings = await storage.getApiServiceSetting(req.user.id, 'openrouter');
@@ -2059,50 +2063,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "OpenRouter API key not configured" });
       }
 
-      // Get lead finder configuration
-      const config = await storage.getLeadFinderConfig(req.user.id);
-      if (!config || !config.standardAttributes) {
-        return res.status(400).json({ message: "Lead finder not configured. Please configure attributes first." });
-      }
-
-      // Merge custom keywords
-      let keywordsToUse = (config.keywords as any[]) || [];
-      if (customKeywordsFromRequest && Array.isArray(customKeywordsFromRequest) && customKeywordsFromRequest.length > 0) {
-        const customKeywordObjects = customKeywordsFromRequest.map((kw: string) => ({
-          keyword: kw,
-          weight: 50,
-          enabled: true
-        }));
-        keywordsToUse = [...keywordsToUse, ...customKeywordObjects];
-      }
-
       // Initialize OpenRouter service
       const model = (apiSettings.settings as any)?.model || "openai/gpt-4o-mini";
       const openrouter = new OpenRouterService(apiSettings.apiKey, model);
 
-      // Generate recommendations (preview only - no saving)
+      // Build the custom prompt using reference URL and optional description
+      const customPrompt = `Find companies similar to the company at: ${referenceUrl}
+${description ? `\nAdditional criteria: ${description}` : ''}
+
+Please analyze the reference company and find similar businesses based on their industry, business model, target market, and other relevant characteristics.`;
+
+      console.log(`🔍 AI Lead Finder - Reference URL: ${referenceUrl}`);
+      if (description) {
+        console.log(`📝 Additional description: ${description}`);
+      }
+
+      // Generate recommendations using the custom prompt
       const result = await openrouter.generateLeadRecommendations({
-        customPrompt: customPrompt || undefined,
-        attributes: config.standardAttributes as any,
-        customAttributes: (config.customAttributes as any[]) || [],
-        keywords: keywordsToUse,
-        targetLocations: locations && Array.isArray(locations) && locations.length > 0 ? locations : undefined,
+        customPrompt,
+        attributes: {} as any,
+        customAttributes: [],
+        keywords: [],
         count
       });
 
-      let recommendations = result.recommendations || [];
-
-      // STRICT Post-generation geographic validation (if locations specified)
-      if (locations && Array.isArray(locations) && locations.length > 0) {
-        recommendations = recommendations.filter((rec: any) => {
-          if (!rec.location) return false;
-          const recLocationLower = rec.location.toLowerCase().trim();
-          return locations.some(targetLoc => {
-            const targetLower = targetLoc.toLowerCase().trim();
-            return recLocationLower === targetLower || recLocationLower.startsWith(targetLower);
-          });
-        });
-      }
+      const recommendations = result.recommendations || [];
 
       res.json({ 
         recommendations,
@@ -2174,7 +2159,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const { count = 20, customPrompt, keywords: customKeywordsFromRequest, locations } = req.body;
+      const { count = 20, referenceUrl, description } = req.body;
+
+      if (!referenceUrl) {
+        return res.status(400).json({ message: "Reference company URL is required" });
+      }
 
       // Check for sufficient credits (5 credits per batch)
       const hasCredits = await storage.hasEnoughCredits(req.user.id, 5);
@@ -2188,92 +2177,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "OpenRouter API key not configured" });
       }
 
-      // Get lead finder configuration
-      const config = await storage.getLeadFinderConfig(req.user.id);
-      if (!config || !config.standardAttributes) {
-        return res.status(400).json({ message: "Lead finder not configured. Please configure attributes first." });
-      }
-
-      // Merge custom keywords from request with config keywords
-      let keywordsToUse = (config.keywords as any[]) || [];
-      if (customKeywordsFromRequest && Array.isArray(customKeywordsFromRequest) && customKeywordsFromRequest.length > 0) {
-        // Add custom keywords with default weight and enabled status
-        const customKeywordObjects = customKeywordsFromRequest.map((kw: string) => ({
-          keyword: kw,
-          weight: 50,
-          enabled: true
-        }));
-        keywordsToUse = [...keywordsToUse, ...customKeywordObjects];
-        console.log(`🏷️ Added ${customKeywordsFromRequest.length} custom keywords from request`);
-      }
-
       // Initialize OpenRouter service
       const model = (apiSettings.settings as any)?.model || "openai/gpt-4o-mini";
       const openrouter = new OpenRouterService(apiSettings.apiKey, model);
 
-      // Generate recommendations
-      console.log('🔍 Lead Finder Configuration:', {
-        customPrompt: customPrompt ? `"${customPrompt.substring(0, 100)}..."` : 'none',
-        standardAttributes: config.standardAttributes,
-        customAttributes: config.customAttributes,
-        keywords: keywordsToUse,
-        targetLocations: locations || 'all'
-      });
+      // Build the custom prompt using reference URL and optional description
+      const customPrompt = `Find companies similar to the company at: ${referenceUrl}
+${description ? `\nAdditional criteria: ${description}` : ''}
 
+Please analyze the reference company and find similar businesses based on their industry, business model, target market, and other relevant characteristics.`;
+
+      console.log(`🔍 AI Lead Finder - Reference URL: ${referenceUrl}`);
+      if (description) {
+        console.log(`📝 Additional description: ${description}`);
+      }
+
+      // Generate recommendations
       const result = await openrouter.generateLeadRecommendations({
-        customPrompt: customPrompt || undefined,
-        attributes: config.standardAttributes as any,
-        customAttributes: (config.customAttributes as any[]) || [],
-        keywords: keywordsToUse,
-        targetLocations: locations && Array.isArray(locations) && locations.length > 0 ? locations : undefined,
+        customPrompt,
+        attributes: {} as any,
+        customAttributes: [],
+        keywords: [],
         count
       });
 
       // Verify recommendations
       let recommendations = result.recommendations || [];
-      
-      // STRICT Post-generation geographic validation
-      if (locations && Array.isArray(locations) && locations.length > 0) {
-        const beforeFilter = recommendations.length;
-        recommendations = recommendations.filter((rec: any) => {
-          if (!rec.location) {
-            console.log(`❌ Rejected ${rec.name} - no location specified`);
-            return false;
-          }
-          
-          const recLocationLower = rec.location.toLowerCase().trim();
-          
-          // STRICT MATCH: recommendation must start with target location or be exactly the target
-          const matches = locations.some(targetLoc => {
-            const targetLower = targetLoc.toLowerCase().trim();
-            
-            // Exact match
-            if (recLocationLower === targetLower) return true;
-            
-            // Recommendation starts with target (e.g., "London, UK" matches "London")
-            if (recLocationLower.startsWith(targetLower + ',') || 
-                recLocationLower.startsWith(targetLower + ' ')) return true;
-            
-            // Target is a complete word/phrase at the start (e.g., "UK" in "UK, London")
-            const recParts = recLocationLower.split(/[,\s]+/);
-            const targetParts = targetLower.split(/[,\s]+/);
-            
-            // Check if target location parts are ALL present at the beginning
-            return targetParts.every((part, idx) => recParts[idx] === part);
-          });
-          
-          if (!matches) {
-            console.log(`❌ LOCATION MISMATCH: ${rec.name} is in "${rec.location}" but target is "${locations.join(' OR ')}"`);
-          }
-          
-          return matches;
-        });
-        
-        const filtered = beforeFilter - recommendations.length;
-        if (filtered > 0) {
-          console.log(`🌍 STRICT FILTER: Removed ${filtered}/${beforeFilter} companies that didn't match selected location(s): ${locations.join(', ')}`);
-        }
-      }
       
       const verificationResults = await verificationService.batchVerifyRecommendations(
         recommendations.map((rec: any) => ({
