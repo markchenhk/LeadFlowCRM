@@ -549,7 +549,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (importResult && importResult.success) {
           await storage.updateCompany(company.id, {
             odooStatus: 'exists',
-            odooCheckedAt: new Date()
+            odooCheckedAt: new Date(),
+            odooId: importResult.partnerId
           });
         }
       }
