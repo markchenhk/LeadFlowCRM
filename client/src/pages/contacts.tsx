@@ -49,6 +49,7 @@ export default function Contacts() {
   const [manualContactDialog, setManualContactDialog] = useState(false);
   const [processingEmailContacts, setProcessingEmailContacts] = useState<Set<string>>(new Set());
   const [processingVerifyContacts, setProcessingVerifyContacts] = useState<Set<string>>(new Set());
+  const [selectedContactIds, setSelectedContactIds] = useState<Set<string>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -275,6 +276,64 @@ export default function Contacts() {
       case "qualified": return "default";
       default: return "default";
     }
+  };
+
+  const importToOdooMutation = useMutation({
+    mutationFn: async (contactIds: string[]) => {
+      const response = await apiRequest("POST", "/api/contacts/import-to-odoo", { contactIds });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      setSelectedContactIds(new Set());
+      toast({
+        title: "Import Complete",
+        description: `Successfully imported ${data.created} contacts to Odoo. ${data.failed > 0 ? `${data.failed} failed.` : ''}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to import contacts to Odoo.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSelectAllForCompany = (domainContacts: (Contact & { company: Company })[]) => {
+    const contactIdsInDomain = domainContacts.map(c => c.id);
+    const allSelected = contactIdsInDomain.every(id => selectedContactIds.has(id));
+    
+    const newSelected = new Set(selectedContactIds);
+    if (allSelected) {
+      contactIdsInDomain.forEach(id => newSelected.delete(id));
+    } else {
+      contactIdsInDomain.forEach(id => newSelected.add(id));
+    }
+    setSelectedContactIds(newSelected);
+  };
+
+  const handleSelectContact = (contactId: string) => {
+    const newSelected = new Set(selectedContactIds);
+    if (newSelected.has(contactId)) {
+      newSelected.delete(contactId);
+    } else {
+      newSelected.add(contactId);
+    }
+    setSelectedContactIds(newSelected);
+  };
+
+  const handleImportSelected = () => {
+    if (selectedContactIds.size === 0) {
+      toast({
+        title: "No Selection",
+        description: "Please select contacts to import.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    importToOdooMutation.mutate(Array.from(selectedContactIds));
   };
 
   const getInitials = (contact: Contact & { company: Company }) => {
@@ -675,6 +734,13 @@ export default function Contacts() {
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead className="w-12">
+                          <Checkbox
+                            checked={domainContacts.every(c => selectedContactIds.has(c.id)) && domainContacts.length > 0}
+                            onCheckedChange={() => handleSelectAllForCompany(domainContacts)}
+                            data-testid={`checkbox-select-all-${domain}`}
+                          />
+                        </TableHead>
                         <TableHead>Contact</TableHead>
                         <TableHead>Email</TableHead>
                         <TableHead>Title</TableHead>
@@ -689,6 +755,13 @@ export default function Contacts() {
                     <TableBody>
                       {domainContacts.map((contact: Contact & { company: Company }) => (
                   <TableRow key={contact.id} data-testid={`contact-row-${contact.id}`}>
+                    <TableCell>
+                      <Checkbox
+                        checked={selectedContactIds.has(contact.id)}
+                        onCheckedChange={() => handleSelectContact(contact.id)}
+                        data-testid={`checkbox-contact-${contact.id}`}
+                      />
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-3">
                         <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
