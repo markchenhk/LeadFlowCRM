@@ -21,25 +21,46 @@ export class OdooService {
     this.config = config;
   }
 
-  private async authenticate(): Promise<number> {
+  private async authenticate(): Promise<{ uid: number; session_id: string }> {
     try {
-      const response = await axios.post(`${this.config.url}/web/session/authenticate`, {
-        jsonrpc: '2.0',
-        method: 'call',
-        params: {
-          db: this.config.database,
-          login: this.config.username,
-          password: this.config.apiKey
+      const response = await axios.post(
+        `${this.config.url}/web/session/authenticate`,
+        {
+          jsonrpc: '2.0',
+          method: 'call',
+          params: {
+            db: this.config.database,
+            login: this.config.username,
+            password: this.config.apiKey
+          }
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          withCredentials: true
         }
-      });
+      );
 
       if (response.data.error) {
-        throw new Error(`Odoo authentication failed: ${response.data.error.message}`);
+        throw new Error(`Odoo authentication failed: ${JSON.stringify(response.data.error)}`);
       }
 
-      return response.data.result.uid;
-    } catch (error) {
-      console.error('Odoo authentication error:', error);
+      if (!response.data.result || !response.data.result.uid) {
+        throw new Error('Odoo authentication failed: No UID returned');
+      }
+
+      const sessionId = response.headers['set-cookie']?.find((c: string) => c.startsWith('session_id'))?.split(';')[0]?.split('=')[1] || '';
+
+      return { 
+        uid: response.data.result.uid,
+        session_id: sessionId
+      };
+    } catch (error: any) {
+      console.error('Odoo authentication error:', error.message);
+      if (error.response?.data) {
+        console.error('Odoo error response:', JSON.stringify(error.response.data));
+      }
       throw error;
     }
   }
@@ -67,7 +88,7 @@ export class OdooService {
 
   async checkDomainExists(domain: string): Promise<OdooPartnerCheck> {
     try {
-      const uid = await this.authenticate();
+      const { uid, session_id } = await this.authenticate();
       
       const normalizedDomain = this.normalizeDomain(domain);
       
@@ -79,25 +100,35 @@ export class OdooService {
       }
 
       // Search for companies (is_company = True) with matching website
-      const response = await axios.post(`${this.config.url}/web/dataset/call_kw`, {
-        jsonrpc: '2.0',
-        method: 'call',
-        params: {
-          model: 'res.partner',
-          method: 'search_read',
-          args: [[
-            ['is_company', '=', true],
-            ['website', '!=', false]
-          ]],
-          kwargs: {
-            fields: ['id', 'name', 'website'],
-            limit: 1000
+      const response = await axios.post(
+        `${this.config.url}/web/dataset/call_kw`,
+        {
+          jsonrpc: '2.0',
+          method: 'call',
+          params: {
+            model: 'res.partner',
+            method: 'search_read',
+            args: [[
+              ['is_company', '=', true],
+              ['website', '!=', false]
+            ]],
+            kwargs: {
+              fields: ['id', 'name', 'website'],
+              limit: 1000
+            }
+          },
+          id: Math.floor(Math.random() * 1000000)
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'Cookie': session_id ? `session_id=${session_id}` : ''
           }
         }
-      });
+      );
 
       if (response.data.error) {
-        console.error('Odoo search error:', response.data.error);
+        console.error('Odoo search error:', JSON.stringify(response.data.error));
         return {
           domain,
           existsInOdoo: false
@@ -111,7 +142,11 @@ export class OdooService {
         const matchingPartner = partners.find((partner: any) => {
           if (!partner.website) return false;
           const partnerDomain = this.normalizeDomain(partner.website);
-          return partnerDomain === normalizedDomain;
+          const matches = partnerDomain === normalizedDomain;
+          if (matches) {
+            console.log(`✓ Found match in Odoo: ${domain} matches partner #${partner.id} "${partner.name}" (${partner.website})`);
+          }
+          return matches;
         });
         
         if (matchingPartner) {
@@ -124,12 +159,13 @@ export class OdooService {
         }
       }
 
+      console.log(`ℹ No match found in Odoo for: ${domain} (normalized: ${normalizedDomain})`);
       return {
         domain,
         existsInOdoo: false
       };
-    } catch (error) {
-      console.error(`Error checking domain ${domain} in Odoo:`, error);
+    } catch (error: any) {
+      console.error(`Error checking domain ${domain} in Odoo:`, error.message);
       return {
         domain,
         existsInOdoo: false
