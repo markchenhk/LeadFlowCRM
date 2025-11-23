@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Select, 
   SelectContent, 
@@ -31,6 +32,7 @@ export default function Contacts() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+  const [odooFilter, setOdooFilter] = useState<"all" | "not-in-odoo">("all");
   const [alternativesDialog, setAlternativesDialog] = useState<{
     isOpen: boolean;
     contactId: string;
@@ -50,9 +52,13 @@ export default function Contacts() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: contacts, isLoading } = useQuery<(Contact & { company: Company })[]>({
+  const { data: allContacts, isLoading } = useQuery<(Contact & { company: Company })[]>({
     queryKey: ["/api/contacts"],
   });
+
+  const contacts = odooFilter === "not-in-odoo"
+    ? allContacts?.filter(c => c.company && c.company.odooStatus === 'new')
+    : allContacts;
 
   const updateContactMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Contact> }) => {
@@ -627,9 +633,21 @@ export default function Contacts() {
             ))}
           </div>
         ) : (
-          <div className="space-y-6">
-            {Object.entries(groupedContacts).map(([domain, domainContacts]) => (
-              <Card key={domain}>
+          <div className="space-y-4">
+            <Tabs value={odooFilter} onValueChange={(value) => setOdooFilter(value as "all" | "not-in-odoo")}>
+              <TabsList>
+                <TabsTrigger value="all" data-testid="tab-all-contacts">
+                  All
+                </TabsTrigger>
+                <TabsTrigger value="not-in-odoo" data-testid="tab-not-in-odoo-contacts">
+                  Not in Odoo
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+
+            <div className="space-y-6">
+              {Object.entries(groupedContacts).map(([domain, domainContacts]) => (
+                <Card key={domain}>
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
@@ -841,6 +859,7 @@ export default function Contacts() {
                 </CardContent>
               </Card>
             ))}
+            </div>
           </div>
         )}
       </div>
