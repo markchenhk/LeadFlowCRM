@@ -352,4 +352,112 @@ export class OdooService {
 
     return { created, failed, results };
   }
+
+  async createContactPartner(contactData: { name: string; email: string; parentId?: number; title?: string; phone?: string }): Promise<{ success: boolean; partnerId?: number; error?: string }> {
+    try {
+      const { uid } = await this.authenticate();
+      
+      return new Promise((resolve) => {
+        try {
+          const baseUrl = this.config.url.replace(/\/$/, '');
+          const urlObj = new URL(baseUrl);
+          const secure = urlObj.protocol === 'https:';
+          
+          const client = secure
+            ? xmlrpc.createSecureClient({
+                host: urlObj.hostname,
+                port: urlObj.port ? parseInt(urlObj.port) : 443,
+                path: '/xmlrpc/2/object'
+              })
+            : xmlrpc.createClient({
+                host: urlObj.hostname,
+                port: urlObj.port ? parseInt(urlObj.port) : 80,
+                path: '/xmlrpc/2/object'
+              });
+
+          const partnerData: any = {
+            name: contactData.name,
+            is_company: false,
+            email: contactData.email,
+          };
+
+          if (contactData.parentId) {
+            partnerData.parent_id = contactData.parentId;
+          }
+
+          if (contactData.title) {
+            partnerData.function = contactData.title;
+          }
+
+          if (contactData.phone) {
+            partnerData.phone = contactData.phone;
+          }
+
+          client.methodCall(
+            'execute_kw',
+            [
+              this.config.database,
+              uid,
+              this.config.apiKey,
+              'res.partner',
+              'create',
+              [partnerData]
+            ],
+            (error, partnerId) => {
+              if (error) {
+                console.error(`Error creating contact ${contactData.name} in Odoo:`, error.message);
+                resolve({
+                  success: false,
+                  error: error.message
+                });
+                return;
+              }
+
+              console.log(`✓ Created contact in Odoo: ${contactData.name} (ID: ${partnerId})`);
+              resolve({
+                success: true,
+                partnerId: partnerId as number
+              });
+            }
+          );
+        } catch (error: any) {
+          console.error(`Error in createContactPartner for ${contactData.name}:`, error.message);
+          resolve({
+            success: false,
+            error: error.message
+          });
+        }
+      });
+    } catch (error: any) {
+      console.error(`Auth error in createContactPartner:`, error.message);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  async batchCreateContactPartners(contacts: Array<{ name: string; email: string; parentId?: number; title?: string; phone?: string }>): Promise<{ created: number; failed: number; results: Array<{ name: string; success: boolean; partnerId?: number; error?: string }> }> {
+    const results: Array<{ name: string; success: boolean; partnerId?: number; error?: string }> = [];
+    let created = 0;
+    let failed = 0;
+
+    for (const contact of contacts) {
+      const result = await this.createContactPartner(contact);
+      results.push({
+        name: contact.name,
+        ...result
+      });
+
+      if (result.success) {
+        created++;
+      } else {
+        failed++;
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+
+    return { created, failed, results };
+  }
 }
