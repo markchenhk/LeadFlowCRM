@@ -23,9 +23,18 @@ export class OdooService {
 
   private async authenticate(): Promise<{ uid: number; session_id: string }> {
     try {
+      // Normalize URL (ensure no trailing slash)
+      const baseUrl = this.config.url.replace(/\/$/, '');
+      
+      console.log(`🔐 Attempting Odoo authentication...`);
+      console.log(`   URL: ${baseUrl}`);
+      console.log(`   Database: ${this.config.database}`);
+      console.log(`   Username: ${this.config.username}`);
+      console.log(`   Password length: ${this.config.apiKey?.length || 0} chars`);
+      
       // Use JSON-RPC web session authenticate endpoint
       const response = await axios.post(
-        `${this.config.url}/web/session/authenticate`,
+        `${baseUrl}/web/session/authenticate`,
         {
           jsonrpc: '2.0',
           params: {
@@ -41,8 +50,12 @@ export class OdooService {
         }
       );
 
+      console.log(`📥 Odoo response status: ${response.status}`);
+      console.log(`📥 Odoo response data:`, JSON.stringify(response.data));
+
       if (response.data.error) {
-        throw new Error(`Odoo authentication failed: ${JSON.stringify(response.data.error)}`);
+        const errorMsg = response.data.error.data?.message || response.data.error.message || 'Unknown error';
+        throw new Error(`Odoo authentication failed: ${errorMsg}`);
       }
 
       const result = response.data.result;
@@ -68,9 +81,9 @@ export class OdooService {
         session_id: sessionId
       };
     } catch (error: any) {
-      console.error('Odoo authentication error:', error.message);
+      console.error('❌ Odoo authentication error:', error.message);
       if (error.response?.data) {
-        console.error('Odoo error response:', JSON.stringify(error.response.data));
+        console.error('❌ Odoo error response:', JSON.stringify(error.response.data));
       }
       throw error;
     }
