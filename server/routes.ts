@@ -566,6 +566,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk import contacts to Odoo
+  app.post("/api/contacts/import-to-odoo", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { contactIds } = req.body;
+
+      if (!Array.isArray(contactIds) || contactIds.length === 0) {
+        return res.status(400).json({ message: "Contact IDs array is required" });
+      }
+
+      const odooUrl = process.env.ODOO_URL;
+      const odooDb = process.env.ODOO_DATABASE;
+      const odooUsername = process.env.ODOO_USERNAME;
+      const odooApiKey = process.env.ODOO_API_KEY;
+
+      if (!odooUrl || !odooDb || !odooUsername || !odooApiKey) {
+        return res.status(400).json({ message: "Odoo credentials not configured" });
+      }
+
+      // Get contacts by IDs
+      const contacts = [];
+      for (const id of contactIds) {
+        const contact = await storage.getContact(id);
+        if (contact) {
+          // Get the company to access odooId
+          const company = await storage.getCompany(contact.companyId);
+          if (company) {
+            contacts.push({ ...contact, company });
+          }
+        }
+      }
+
+      if (contacts.length === 0) {
+        return res.status(404).json({ message: "No contacts found" });
+      }
+
+      const { OdooService } = await import('./services/odoo');
+      const odooService = new OdooService({
+        url: odooUrl,
+        database: odooDb,
+        username: odooUsername,
+        apiKey: odooApiKey
+      });
+
+      // Prepare contact data for Odoo
+      const contactsToImport = contacts.map(contact => ({
+        name: contact.name || contact.email.split('@')[0],
+        email: contact.email,
+        parentId: contact.company.odooId || undefined, // Related Company External ID
+        title: contact.title || undefined,
+        phone: contact.phone || undefined
+      }));
+
+      // Batch create contact partners in Odoo
+      const result = await odooService.batchCreateContactPartners(contactsToImport);
+
+      res.json({
+        created: result.created,
+        failed: result.failed,
+        results: result.results
+      });
+    } catch (error: any) {
+      console.error('Error importing contacts to Odoo:', error);
+      res.status(500).json({ message: error.message || "Failed to import contacts to Odoo" });
+    }
+  });
+
   // Enrich companies with location data from domain TLD  
   app.post("/api/companies/enrich-locations", async (req, res) => {
     try {
