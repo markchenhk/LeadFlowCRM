@@ -23,23 +23,16 @@ export class OdooService {
 
   private async authenticate(): Promise<{ uid: number; session_id: string }> {
     try {
-      // Use XML-RPC common endpoint for authentication
+      // Use JSON-RPC web session authenticate endpoint
       const response = await axios.post(
-        `${this.config.url}/xmlrpc/2/common`,
+        `${this.config.url}/web/session/authenticate`,
         {
           jsonrpc: '2.0',
-          method: 'call',
           params: {
-            service: 'common',
-            method: 'authenticate',
-            args: [
-              this.config.database,
-              this.config.username,
-              this.config.apiKey,
-              {}
-            ]
-          },
-          id: Math.floor(Math.random() * 1000000)
+            db: this.config.database,
+            login: this.config.username,
+            password: this.config.apiKey
+          }
         },
         {
           headers: {
@@ -52,17 +45,27 @@ export class OdooService {
         throw new Error(`Odoo authentication failed: ${JSON.stringify(response.data.error)}`);
       }
 
-      const uid = response.data.result;
+      const result = response.data.result;
       
-      if (!uid || typeof uid !== 'number') {
-        throw new Error('Odoo authentication failed: Invalid UID returned');
+      if (!result || !result.uid) {
+        throw new Error('Odoo authentication failed: No UID in response');
       }
 
-      console.log(`✓ Odoo authenticated successfully: UID ${uid}, Database: ${this.config.database}`);
+      // Extract session_id from cookies
+      const cookies = response.headers['set-cookie'] || [];
+      let sessionId = '';
+      for (const cookie of cookies) {
+        if (cookie.startsWith('session_id=')) {
+          sessionId = cookie.split(';')[0].split('=')[1];
+          break;
+        }
+      }
+
+      console.log(`✓ Odoo authenticated successfully: UID ${result.uid}, Database: ${this.config.database}, User: ${this.config.username}`);
 
       return { 
-        uid: uid,
-        session_id: ''
+        uid: result.uid,
+        session_id: sessionId
       };
     } catch (error: any) {
       console.error('Odoo authentication error:', error.message);
@@ -96,7 +99,7 @@ export class OdooService {
 
   async checkDomainExists(domain: string): Promise<OdooPartnerCheck> {
     try {
-      const { uid } = await this.authenticate();
+      const { uid, session_id } = await this.authenticate();
       
       const normalizedDomain = this.normalizeDomain(domain);
       
@@ -107,36 +110,29 @@ export class OdooService {
         };
       }
 
-      // Search for companies (is_company = True) with matching website using XML-RPC
+      // Search for companies (is_company = True) with matching website using JSON-RPC
       const response = await axios.post(
-        `${this.config.url}/xmlrpc/2/object`,
+        `${this.config.url}/web/dataset/call_kw`,
         {
           jsonrpc: '2.0',
           method: 'call',
           params: {
-            service: 'object',
-            method: 'execute_kw',
-            args: [
-              this.config.database,
-              uid,
-              this.config.apiKey,
-              'res.partner',
-              'search_read',
-              [[
-                ['is_company', '=', true],
-                ['website', '!=', false]
-              ]],
-              {
-                fields: ['id', 'name', 'website'],
-                limit: 1000
-              }
-            ]
-          },
-          id: Math.floor(Math.random() * 1000000)
+            model: 'res.partner',
+            method: 'search_read',
+            args: [[
+              ['is_company', '=', true],
+              ['website', '!=', false]
+            ]],
+            kwargs: {
+              fields: ['id', 'name', 'website'],
+              limit: 1000
+            }
+          }
         },
         {
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'Cookie': session_id ? `session_id=${session_id}` : ''
           }
         }
       );
