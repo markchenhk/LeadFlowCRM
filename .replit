@@ -46,8 +46,10 @@ externalPort = 3000
 localPort = 5000
 externalPort = 80
 
+[[ports]]
+localPort = 38449
+externalPort = 3001
+
 [userenv]
 
 [userenv.shared]
-ODOO_URL = "http://qvisionhk.com"
-ODOO_DATABASE = "atomsenses"
