@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink, Target, CheckCircle, XCircle, Loader2, Download, UserPlus } from "lucide-react";
+import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink, Target, CheckCircle, XCircle, Loader2, Download, UserPlus, RefreshCw } from "lucide-react";
 import EmailAlternativesDialog from "@/components/crm/email-alternatives-dialog";
 import ManualContactDialog from "@/components/crm/manual-contact-dialog";
 import type { Contact, Company } from "@shared/schema";
@@ -91,6 +91,28 @@ export default function Contacts() {
       toast({
         title: "Error",
         description: "Failed to delete contact.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const checkOdooStatusMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/companies/check-odoo", {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      toast({
+        title: "Odoo Status Updated",
+        description: `Checked ${data.checked} companies against your Odoo database.`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to check Odoo status.",
         variant: "destructive",
       });
     },
@@ -397,6 +419,21 @@ export default function Contacts() {
             <Button
               variant="outline"
               size="sm"
+              onClick={() => checkOdooStatusMutation.mutate()}
+              disabled={checkOdooStatusMutation.isPending}
+              data-testid="button-refresh-odoo"
+              className="flex items-center space-x-2"
+            >
+              {checkOdooStatusMutation.isPending ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <RefreshCw size={16} />
+              )}
+              <span>Check Odoo</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={exportToExcel}
               disabled={!filteredContacts.length}
               data-testid="button-export-excel"
@@ -620,6 +657,7 @@ export default function Contacts() {
                         <TableHead>LinkedIn</TableHead>
                         <TableHead>Source</TableHead>
                         <TableHead>Status</TableHead>
+                        <TableHead>Odoo</TableHead>
                         <TableHead>Actions</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -726,6 +764,23 @@ export default function Contacts() {
                           <SelectItem value="qualified">Qualified</SelectItem>
                         </SelectContent>
                       </Select>
+                    </TableCell>
+                    <TableCell>
+                      {contact.company.odooStatus === 'exists' ? (
+                        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                          <CheckCircle className="h-3 w-3 mr-1" />
+                          Exists
+                        </Badge>
+                      ) : contact.company.odooStatus === 'new' ? (
+                        <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200">
+                          <XCircle className="h-3 w-3 mr-1" />
+                          New
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-muted-foreground">
+                          <span className="text-xs">Not Checked</span>
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell>
                       <div className="flex space-x-1">
