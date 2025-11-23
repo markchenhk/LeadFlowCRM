@@ -45,6 +45,8 @@ export const companies = pgTable("companies", {
   location: text("location"),
   lastCrawledAt: timestamp("last_crawled_at"),
   contactCount: integer("contact_count").default(0),
+  odooStatus: text("odoo_status"), // 'exists', 'new', or null if not checked
+  odooCheckedAt: timestamp("odoo_checked_at"), // when the Odoo status was last verified
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
