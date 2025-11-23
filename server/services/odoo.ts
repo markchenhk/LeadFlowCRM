@@ -116,6 +116,28 @@ export class OdooService {
               path: '/xmlrpc/2/object'
             });
 
+        // Build search patterns to match various formats Odoo might store
+        const searchPatterns = [
+          normalizedDomain,
+          `www.${normalizedDomain}`,
+          `http://${normalizedDomain}`,
+          `https://${normalizedDomain}`,
+          `http://www.${normalizedDomain}`,
+          `https://www.${normalizedDomain}`
+        ];
+
+        // Use ilike (case-insensitive LIKE) to search for any of these patterns
+        const searchDomain = [
+          ['is_company', '=', true],
+          '|', '|', '|', '|', '|',
+          ['website', 'ilike', normalizedDomain],
+          ['website', 'ilike', `www.${normalizedDomain}`],
+          ['website', 'ilike', `http://${normalizedDomain}`],
+          ['website', 'ilike', `https://${normalizedDomain}`],
+          ['website', 'ilike', `http://www.${normalizedDomain}`],
+          ['website', 'ilike', `https://www.${normalizedDomain}`]
+        ];
+
         client.methodCall(
           'execute_kw',
           [
@@ -124,13 +146,10 @@ export class OdooService {
             this.config.apiKey,
             'res.partner',
             'search_read',
-            [[
-              ['is_company', '=', true],
-              ['website', '!=', false]
-            ]],
+            [searchDomain],
             {
               fields: ['id', 'name', 'website'],
-              limit: 1000
+              limit: 100
             }
           ],
           (error, partners) => {
@@ -144,17 +163,15 @@ export class OdooService {
             }
 
             if (partners && partners.length > 0) {
+              // Find the best matching partner by normalizing their website
               const matchingPartner = partners.find((partner: any) => {
                 if (!partner.website) return false;
                 const partnerDomain = this.normalizeDomain(partner.website);
-                const matches = partnerDomain === normalizedDomain;
-                if (matches) {
-                  console.log(`✓ Found match in Odoo: ${domain} matches partner #${partner.id} "${partner.name}" (${partner.website})`);
-                }
-                return matches;
+                return partnerDomain === normalizedDomain;
               });
               
               if (matchingPartner) {
+                console.log(`✓ Found match in Odoo: ${domain} matches partner #${matchingPartner.id} "${matchingPartner.name}" (${matchingPartner.website})`);
                 resolve({
                   domain,
                   existsInOdoo: true,
