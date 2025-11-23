@@ -39,6 +39,7 @@ export default function AILeadFinder() {
   const [customPrompt, setCustomPrompt] = useState<string>("");
   const [keywordInput, setKeywordInput] = useState("");
   const [previewLeads, setPreviewLeads] = useState<PreviewLead[]>([]);
+  const [selectedLeads, setSelectedLeads] = useState<Set<string>>(new Set());
   const [isVerifying, setIsVerifying] = useState(false);
   const [lastGenerationParams, setLastGenerationParams] = useState<{
     count: number;
@@ -90,7 +91,8 @@ export default function AILeadFinder() {
           odooCheck: rec.odooCheck
         }));
         setPreviewLeads(leads);
-        // Dialog is already open, just update the data
+        // Select all leads by default
+        setSelectedLeads(new Set(leads.map(l => l.domain)));
       }
     },
     onError: (error: any) => {
@@ -102,10 +104,11 @@ export default function AILeadFinder() {
     },
   });
 
-  // Generate new leads mutation (after preview confirmation)
+  // Save selected preview leads mutation
   const generateMutation = useMutation({
-    mutationFn: async ({ count, referenceUrl, description }: { count: number; referenceUrl: string; description?: string }) => {
-      const res = await apiRequest("POST", "/api/lead-finder/generate", { count, referenceUrl, description });
+    mutationFn: async (selectedLeadDomains: string[]) => {
+      const leadsToSave = previewLeads.filter(lead => selectedLeadDomains.includes(lead.domain));
+      const res = await apiRequest("POST", "/api/lead-finder/save-selected", { leads: leadsToSave });
       return await res.json();
     },
     onSuccess: async (data: any) => {
@@ -116,6 +119,7 @@ export default function AILeadFinder() {
       
       setPreviewDialogOpen(false);
       setPreviewLeads([]);
+      setSelectedLeads(new Set());
       setCustomPrompt("");
       setKeywordInput("");
       
@@ -350,13 +354,27 @@ export default function AILeadFinder() {
     verifyAllUrls(previewLeads);
   };
 
+  const toggleLeadSelection = (domain: string) => {
+    const newSelected = new Set(selectedLeads);
+    if (newSelected.has(domain)) {
+      newSelected.delete(domain);
+    } else {
+      newSelected.add(domain);
+    }
+    setSelectedLeads(newSelected);
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedLeads.size === previewLeads.length) {
+      setSelectedLeads(new Set());
+    } else {
+      setSelectedLeads(new Set(previewLeads.map(l => l.domain)));
+    }
+  };
+
   const handleConfirmGeneration = () => {
-    if (!customPrompt.trim()) return;
-    generateMutation.mutate({
-      count: 20,
-      referenceUrl: customPrompt.trim(),
-      description: keywordInput.trim() || undefined
-    });
+    if (selectedLeads.size === 0) return;
+    generateMutation.mutate(Array.from(selectedLeads));
   };
 
   return (
@@ -833,6 +851,13 @@ export default function AILeadFinder() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-[50px]">
+                        <Checkbox
+                          checked={selectedLeads.size === previewLeads.length && previewLeads.length > 0}
+                          onCheckedChange={toggleSelectAll}
+                          data-testid="checkbox-select-all"
+                        />
+                      </TableHead>
                       <TableHead className="w-[200px]">Company Name</TableHead>
                       <TableHead className="w-[180px]">Domain</TableHead>
                       <TableHead className="w-[140px]">Industry</TableHead>
@@ -846,6 +871,13 @@ export default function AILeadFinder() {
                   <TableBody>
                     {previewLeads.map((lead, idx) => (
                     <TableRow key={idx} data-testid={`preview-row-${idx}`}>
+                      <TableCell>
+                        <Checkbox
+                          checked={selectedLeads.has(lead.domain)}
+                          onCheckedChange={() => toggleLeadSelection(lead.domain)}
+                          data-testid={`checkbox-lead-${idx}`}
+                        />
+                      </TableCell>
                       <TableCell className="font-medium">{lead.name}</TableCell>
                       <TableCell>
                         <a
@@ -941,6 +973,7 @@ export default function AILeadFinder() {
                   )}
                   {!isVerifying && previewLeads.length > 0 && (
                     <span>
+                      {selectedLeads.size} selected • {" "}
                       {previewLeads.filter(l => l.verificationStatus === "valid").length} valid, {" "}
                       {previewLeads.filter(l => l.verificationStatus === "warning").length} warnings, {" "}
                       {previewLeads.filter(l => l.verificationStatus === "invalid").length} invalid
@@ -980,7 +1013,7 @@ export default function AILeadFinder() {
                   )}
                   <Button
                     onClick={handleConfirmGeneration}
-                    disabled={generateMutation.isPending || isVerifying || previewMutation.isPending || previewLeads.length === 0}
+                    disabled={generateMutation.isPending || isVerifying || previewMutation.isPending || selectedLeads.size === 0}
                     data-testid="button-confirm-preview"
                   >
                     {generateMutation.isPending ? (
@@ -991,7 +1024,7 @@ export default function AILeadFinder() {
                     ) : (
                       <>
                         <CheckCircle className="h-4 w-4 mr-2" />
-                        Confirm & Save (5 credits)
+                        Confirm & Save {selectedLeads.size > 0 ? `(${selectedLeads.size}) ` : ''}(5 credits)
                       </>
                     )}
                   </Button>

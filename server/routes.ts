@@ -2365,6 +2365,63 @@ Please analyze the reference company and find similar businesses based on their 
     }
   });
 
+  // Save selected preview leads
+  app.post("/api/lead-finder/save-selected", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { leads } = req.body;
+
+      if (!leads || !Array.isArray(leads) || leads.length === 0) {
+        return res.status(400).json({ message: "No leads provided" });
+      }
+
+      // Check for sufficient credits (5 credits per batch)
+      const hasCredits = await storage.hasEnoughCredits(req.user.id, 5);
+      if (!hasCredits) {
+        return res.status(402).json({ message: "Insufficient credits for lead generation" });
+      }
+
+      // Prepare leads for saving
+      const leadsToSave = leads.map((lead: any) => ({
+        userId: req.user!.id,
+        recommendedCompanyName: lead.name,
+        recommendedDomain: lead.domain,
+        industry: lead.industry,
+        companySize: lead.companySize,
+        location: lead.location,
+        matchScore: lead.matchScore,
+        matchingAttributes: lead.matchingAttributes,
+        llmReasoning: lead.reason,
+        verificationDetails: lead.verificationMessage ? { message: lead.verificationMessage } : {},
+        status: 'pending'
+      }));
+
+      // Save recommendations to database
+      const savedRecommendations = await storage.createLeadRecommendations(leadsToSave);
+
+      // Consume credits
+      await storage.consumeCredits(
+        req.user.id,
+        5,
+        'lead_generation',
+        `Saved ${savedRecommendations.length} AI lead recommendations`
+      );
+
+      res.json({
+        success: true,
+        count: savedRecommendations.length,
+        creditsUsed: 5,
+        recommendations: savedRecommendations
+      });
+    } catch (error) {
+      console.error('Error saving selected leads:', error);
+      res.status(500).json({ message: "Failed to save selected leads" });
+    }
+  });
+
   app.get("/api/lead-finder/recommendations", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       if (!req.user) {
