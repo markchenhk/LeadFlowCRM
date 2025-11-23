@@ -43,6 +43,7 @@ export const companies = pgTable("companies", {
   industry: text("industry"),
   size: text("size"),
   location: text("location"),
+  email: text("email"), // company general/contact email
   lastCrawledAt: timestamp("last_crawled_at"),
   contactCount: integer("contact_count").default(0),
   odooStatus: text("odoo_status"), // 'exists', 'new', or null if not checked
