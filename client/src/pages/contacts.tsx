@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink, Target, CheckCircle, XCircle, Loader2, Download, UserPlus, RefreshCw } from "lucide-react";
+import { Search, Mail, Building, User, Phone, Linkedin, MoreHorizontal, Globe, X, Grid3X3, List, ExternalLink, Target, CheckCircle, XCircle, Loader2, Download, UserPlus, RefreshCw, Upload } from "lucide-react";
 import EmailAlternativesDialog from "@/components/crm/email-alternatives-dialog";
 import ManualContactDialog from "@/components/crm/manual-contact-dialog";
 import type { Contact, Company } from "@shared/schema";
@@ -940,6 +940,31 @@ export default function Contacts() {
               </Card>
             ))}
             </div>
+          </div>
+        )}
+
+        {/* Selection Count and Import Button (Table View Only) */}
+        {viewMode === "table" && selectedContactIds.size > 0 && (
+          <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-primary text-primary-foreground rounded-lg shadow-lg px-6 py-3 flex items-center gap-6 z-50">
+            <div className="flex items-center gap-2">
+              <CheckCircle size={20} />
+              <span className="text-sm font-medium" data-testid="text-selection-count">
+                {selectedContactIds.size} selected
+              </span>
+            </div>
+            <Button
+              onClick={handleImportSelected}
+              disabled={importToOdooMutation.isPending}
+              variant="secondary"
+              data-testid="button-import-to-odoo"
+            >
+              {importToOdooMutation.isPending ? (
+                <Loader2 size={16} className="mr-2 animate-spin" />
+              ) : (
+                <Upload size={16} className="mr-2" />
+              )}
+              Import into Odoo
+            </Button>
           </div>
         )}
       </div>
