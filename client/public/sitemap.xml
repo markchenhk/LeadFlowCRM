@@ -6,7 +6,7 @@
   
   <!-- Homepage / Landing Page -->
   <url>
-    <loc>https://easyleadflow.repl.co/</loc>
+    <loc>https://easyleadflow.net/</loc>
     <lastmod>2025-01-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
@@ -14,7 +14,7 @@
   
   <!-- Features Page -->
   <url>
-    <loc>https://easyleadflow.repl.co/features</loc>
+    <loc>https://easyleadflow.net/features</loc>
     <lastmod>2025-01-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -22,7 +22,7 @@
   
   <!-- Pricing Page -->
   <url>
-    <loc>https://easyleadflow.repl.co/pricing</loc>
+    <loc>https://easyleadflow.net/pricing</loc>
     <lastmod>2025-01-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
@@ -30,7 +30,7 @@
   
   <!-- About Page -->
   <url>
-    <loc>https://easyleadflow.repl.co/about</loc>
+    <loc>https://easyleadflow.net/about</loc>
     <lastmod>2025-01-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
