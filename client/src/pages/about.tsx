@@ -28,9 +28,26 @@ export default function AboutPage() {
     "@type": "Organization",
     "name": "EasyLeadFlow",
     "description": "AI-powered B2B lead generation and email discovery platform helping sales teams generate qualified leads efficiently.",
-    "url": "https://easyleadflow.repl.co",
+    "url": "https://easyleadflow.net",
     "foundingDate": "2024",
-    "email": "contact@easyleadflow.com"
+    "email": "contact@easyleadflow.com",
+    "logo": "https://easyleadflow.net/logo.png",
+    "address": {
+      "@type": "PostalAddress",
+      "addressCountry": "US"
+    },
+    "sameAs": [
+      "https://www.linkedin.com/company/easyleadflow",
+      "https://twitter.com/easyleadflow"
+    ],
+    "knowsAbout": [
+      "B2B Lead Generation",
+      "Email Discovery",
+      "Sales Automation",
+      "CRM Integration",
+      "Contact Enrichment",
+      "AI-Powered Prospecting"
+    ]
   };
 
   return (

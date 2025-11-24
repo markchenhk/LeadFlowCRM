@@ -17,11 +17,11 @@ export default function SEO({
   keywords = "B2B lead generation, email discovery, AI prospecting, contact enrichment, sales leads, email finder, CRM, sales automation, lead discovery platform",
   canonical,
   ogType = "website",
-  ogImage = "https://easyleadflow.repl.co/og-image.jpg",
+  ogImage = "https://easyleadflow.net/og-image.jpg",
   noindex = false,
   structuredData,
 }: SEOProps) {
-  const baseUrl = "https://easyleadflow.repl.co";
+  const baseUrl = "https://easyleadflow.net";
   const fullCanonical = canonical ? `${baseUrl}${canonical}` : baseUrl;
 
   return (

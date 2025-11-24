@@ -88,13 +88,53 @@ export default function FeaturesPage() {
     }
   ];
 
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    "name": "Features - EasyLeadFlow",
-    "description": "Discover EasyLeadFlow's powerful features for AI-powered lead generation, email discovery, and sales automation.",
-    "url": "https://easyleadflow.repl.co/features"
-  };
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "Features - EasyLeadFlow",
+      "description": "Discover EasyLeadFlow's powerful features for AI-powered lead generation, email discovery, and sales automation.",
+      "url": "https://easyleadflow.net/features"
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is AI-powered lead discovery?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "AI-powered lead discovery uses machine learning algorithms to analyze millions of data points and automatically identify your ideal customer profiles, score prospects, and prioritize outreach based on conversion probability."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does email verification work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Our email verification uses multi-source verification, real-time deliverability checking, and catch-all detection to ensure 99.7% accuracy in email discovery."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is contact enrichment?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Contact enrichment automatically completes prospect profiles with job titles, company firmographic data, social media profiles, and buying signals for more targeted and effective outreach."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I automate my lead generation workflow?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes! EasyLeadFlow offers automated AI workflows with a custom workflow builder, scheduled discovery campaigns, and automatic CRM synchronization that runs 24/7."
+          }
+        }
+      ]
+    }
+  ];
 
   return (
     <>

@@ -22,7 +22,7 @@ Disallow: /api/
 Disallow: /rest/
 
 # Sitemap location
-Sitemap: https://easyleadflow.repl.co/sitemap.xml
+Sitemap: https://easyleadflow.net/sitemap.xml
 
 # Crawl delay (be respectful to search engines)
 Crawl-delay: 1

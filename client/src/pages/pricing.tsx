@@ -88,7 +88,7 @@ export default function PricingPage() {
     "@type": "WebPage",
     "name": "Pricing - EasyLeadFlow",
     "description": "Transparent pricing for EasyLeadFlow's B2B lead generation platform. Plans starting from free with flexible credit-based system.",
-    "url": "https://easyleadflow.repl.co/pricing"
+    "url": "https://easyleadflow.net/pricing"
   };
 
   return (

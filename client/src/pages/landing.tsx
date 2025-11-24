@@ -11,29 +11,109 @@ interface LandingPageProps {
 }
 
 export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps) {
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "EasyLeadFlow",
-    "description": "AI-powered B2B lead generation and email discovery platform",
-    "url": "https://easyleadflow.repl.co",
-    "applicationCategory": "BusinessApplication",
-    "operatingSystem": "Web",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "author": {
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
       "@type": "Organization",
-      "name": "EasyLeadFlow"
+      "name": "EasyLeadFlow",
+      "description": "AI-powered B2B lead generation and email discovery platform helping sales teams generate qualified leads efficiently",
+      "url": "https://easyleadflow.net",
+      "logo": "https://easyleadflow.net/logo.png",
+      "foundingDate": "2024",
+      "email": "contact@easyleadflow.com",
+      "address": {
+        "@type": "PostalAddress",
+        "addressCountry": "US"
+      },
+      "sameAs": [
+        "https://www.linkedin.com/company/easyleadflow",
+        "https://twitter.com/easyleadflow"
+      ]
     },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.8",
-      "reviewCount": "150"
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "EasyLeadFlow",
+      "url": "https://easyleadflow.net",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": {
+          "@type": "EntryPoint",
+          "urlTemplate": "https://easyleadflow.net/search?q={search_term_string}"
+        },
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "EasyLeadFlow",
+      "description": "AI-powered B2B lead generation and email discovery platform",
+      "url": "https://easyleadflow.net",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@type": "Organization",
+        "name": "EasyLeadFlow"
+      },
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": "4.8",
+        "reviewCount": "150"
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How accurate is EasyLeadFlow's email discovery?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "EasyLeadFlow provides 99.7% email accuracy through multi-source verification and AI-powered validation, ensuring you get valid, deliverable email addresses."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does AI-powered lead discovery work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Our AI algorithms analyze millions of data points including company information, job titles, and industry patterns to identify and prioritize your ideal prospects automatically."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I try EasyLeadFlow for free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes! We offer a free plan with 50 email discovery credits per month. No credit card required to get started."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What integrations does EasyLeadFlow support?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "EasyLeadFlow integrates with popular CRMs including Odoo, and offers API access for custom integrations. We support CSV import/export for data portability."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is my data secure with EasyLeadFlow?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Absolutely. We use bank-level encryption, are SOC 2 Type II compliant, and follow GDPR and CCPA guidelines to protect your business data."
+          }
+        }
+      ]
     }
-  };
+  ];
 
   const scrollToPricing = () => {
     const pricingSection = document.getElementById('pricing');
