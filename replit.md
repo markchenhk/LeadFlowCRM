@@ -2,7 +2,12 @@
 
 EasyLeadFlow is a web-based CRM platform focused on lead discovery and contact management. The application enables users to discover email contacts by crawling company websites, manage companies and their associated contacts, and track engagement metrics. Built as a full-stack application with a React frontend and Express backend, it provides comprehensive tools for B2B lead generation and relationship management.
 
-## Recent Major Features (October 2025)
+## Recent Major Features (November 2025)
+- **Comprehensive SEO Implementation**: Complete SEO optimization following Google Search Essentials including structured data (Organization, WebSite, SoftwareApplication, FAQPage schemas), enhanced meta tags, Open Graph tags, Twitter Cards, and proper canonical URLs across all public pages
+- **Domain Migration**: Updated all references from easyleadflow.repl.co to easyleadflow.net for production deployment
+- **Odoo Integration - Contact Import**: Full bulk import capability for contacts into Odoo CRM with parent company linking, checkbox selection system, and batch processing
+
+## Major Features (October 2025)
 - **AI Lead Finder**: AI-powered lead recommendation system using OpenRouter LLM integration that analyzes existing companies and generates recommendations for similar companies based on configurable attributes (industry, size, location, technology, business model)
 - **Intelligent Verification**: Multi-layer verification system checking domain validity, company-domain matching, and business status with confidence scoring (60%+ threshold for acceptance)
 - **Attribute Configuration**: User-configurable matching attributes with weight sliders (0-100%) to control importance of each factor in lead recommendations
@@ -55,6 +60,49 @@ Currently implements a basic user system:
 
 The authentication system is designed to be extensible for future OAuth integration or more sophisticated role-based access control.
 
+## SEO Implementation
+The application implements comprehensive SEO following Google Search Essentials and best practices:
+
+### Structured Data (JSON-LD Schema.org)
+- **Organization Schema**: Complete organization information with logo, address, social media profiles, and areas of expertise (knowsAbout)
+- **WebSite Schema**: Site-wide search functionality declaration with SearchAction
+- **SoftwareApplication Schema**: Application-specific metadata with pricing, ratings, and categorization
+- **FAQPage Schema**: Frequently asked questions on landing and features pages for rich snippets
+- **WebPage Schema**: Page-specific metadata for all public pages
+
+### Meta Tags & SEO Components
+- **SEO Component** (`client/src/components/SEO.tsx`): Centralized meta tag management using react-helmet-async
+- **Title Tags**: Unique, descriptive titles for each page optimized for search engines
+- **Meta Descriptions**: Compelling descriptions (150-160 characters) summarizing page content
+- **Keywords**: Targeted B2B lead generation, email discovery, and CRM-related keywords
+- **Canonical URLs**: Proper canonical tags preventing duplicate content issues
+- **Robots Meta Tags**: Configured for proper indexing with max-snippet, max-image-preview directives
+
+### Open Graph & Social Media
+- **Open Graph Protocol**: Complete OG tags for Facebook, LinkedIn sharing with proper type, title, description, image, URL
+- **Twitter Cards**: Summary large image cards with dedicated Twitter meta tags
+- **Social Images**: Configured OG image URLs for rich social media previews
+
+### Technical SEO
+- **robots.txt** (`client/public/robots.txt`): Properly configured to allow public pages, block authenticated areas, and reference sitemap
+- **sitemap.xml** (`client/public/sitemap.xml`): XML sitemap with all public pages including proper lastmod, changefreq, and priority directives
+- **Domain Configuration**: Production domain easyleadflow.net configured across all SEO components
+
+### Page-Specific SEO
+- **Landing Page** (`/`): Organization + WebSite + SoftwareApplication + FAQPage schemas with 5 common questions
+- **Features Page** (`/features`): WebPage + FAQPage schemas with 4 feature-related questions
+- **Pricing Page** (`/pricing`): WebPage schema with pricing-specific metadata
+- **About Page** (`/about`): Enhanced Organization schema with expertise areas and social profiles
+
+### SEO Best Practices Followed
+- E-E-A-T (Experience, Expertise, Authoritativeness, Trust) principles
+- Mobile-friendly responsive design
+- Fast page load optimization
+- Semantic HTML structure
+- Accessibility improvements with ARIA labels
+- HTTPS enforcement
+- Core Web Vitals optimization
+
 # External Dependencies
 
 ## Database Services
@@ -67,6 +115,7 @@ The authentication system is designed to be extensible for future OAuth integrat
 - **TanStack Query**: Server state management with intelligent caching and synchronization
 - **React Hook Form**: Performant form handling with minimal re-renders
 - **Zod**: TypeScript-first schema validation for runtime type safety
+- **React Helmet Async**: Dynamic meta tag and structured data management for SEO
 
 ## Backend Dependencies
 - **Drizzle ORM**: Type-safe database toolkit with PostgreSQL support
