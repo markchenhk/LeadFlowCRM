@@ -1,5 +1,32 @@
 # robots.txt for EasyLeadFlow CRM
+# https://easyleadflow.net
 
+# Allow all major search engines
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 1
+
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 1
+
+User-agent: Slurp
+Allow: /
+Crawl-delay: 2
+
+User-agent: DuckDuckBot
+Allow: /
+Crawl-delay: 1
+
+User-agent: Baiduspider
+Allow: /
+Crawl-delay: 2
+
+User-agent: YandexBot
+Allow: /
+Crawl-delay: 2
+
+# General rules for all crawlers
 User-agent: *
 Allow: /
 Allow: /features
@@ -16,13 +43,29 @@ Disallow: /account
 Disallow: /admin
 Disallow: /user-management
 Disallow: /visitor-analytics
+Disallow: /linkedin-finder
+Disallow: /ai-lead-finder
+Disallow: /auth
 
 # API endpoints should not be indexed
 Disallow: /api/
 Disallow: /rest/
 
+# Block common non-content paths
+Disallow: /assets/
+Disallow: /*.json$
+Disallow: /*.xml$
+Disallow: /node_modules/
+
+# Allow important static files
+Allow: /sitemap.xml
+Allow: /robots.txt
+Allow: /favicon.ico
+Allow: /og-image.jpg
+Allow: /logo.png
+
 # Sitemap location
 Sitemap: https://easyleadflow.net/sitemap.xml
 
-# Crawl delay (be respectful to search engines)
+# Crawl delay for respectful crawling
 Crawl-delay: 1
