@@ -94,7 +94,46 @@ export default function FeaturesPage() {
       "@type": "WebPage",
       "name": "Features - EasyLeadFlow",
       "description": "Discover EasyLeadFlow's powerful features for AI-powered lead generation, email discovery, and sales automation.",
-      "url": "https://easyleadflow.net/features"
+      "url": "https://easyleadflow.net/features",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": ["h1", "h2", ".feature-description"]
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://easyleadflow.net/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Features",
+          "item": "https://easyleadflow.net/features"
+        }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      "name": "EasyLeadFlow Features",
+      "description": "Complete list of AI-powered lead generation features",
+      "numberOfItems": 8,
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "AI-Powered Lead Discovery"},
+        {"@type": "ListItem", "position": 2, "name": "Precision Email Intelligence"},
+        {"@type": "ListItem", "position": 3, "name": "Smart Contact Enrichment"},
+        {"@type": "ListItem", "position": 4, "name": "Predictive Lead Scoring"},
+        {"@type": "ListItem", "position": 5, "name": "Automated AI Workflows"},
+        {"@type": "ListItem", "position": 6, "name": "Real-Time Intelligence"},
+        {"@type": "ListItem", "position": 7, "name": "Enterprise Security"},
+        {"@type": "ListItem", "position": 8, "name": "Global Coverage"}
+      ]
     },
     {
       "@context": "https://schema.org",

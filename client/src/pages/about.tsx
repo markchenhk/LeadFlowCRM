@@ -23,32 +23,68 @@ export default function AboutPage() {
     }
   ];
 
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "EasyLeadFlow",
-    "description": "AI-powered B2B lead generation and email discovery platform helping sales teams generate qualified leads efficiently.",
-    "url": "https://easyleadflow.net",
-    "foundingDate": "2024",
-    "email": "contact@easyleadflow.com",
-    "logo": "https://easyleadflow.net/logo.png",
-    "address": {
-      "@type": "PostalAddress",
-      "addressCountry": "US"
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "EasyLeadFlow",
+      "description": "AI-powered B2B lead generation and email discovery platform helping sales teams generate qualified leads efficiently.",
+      "url": "https://easyleadflow.net",
+      "foundingDate": "2024",
+      "email": "contact@easyleadflow.com",
+      "logo": "https://easyleadflow.net/logo.png",
+      "address": {
+        "@type": "PostalAddress",
+        "addressCountry": "US"
+      },
+      "sameAs": [
+        "https://www.linkedin.com/company/easyleadflow",
+        "https://twitter.com/easyleadflow"
+      ],
+      "knowsAbout": [
+        "B2B Lead Generation",
+        "Email Discovery",
+        "Sales Automation",
+        "CRM Integration",
+        "Contact Enrichment",
+        "AI-Powered Prospecting"
+      ],
+      "numberOfEmployees": {
+        "@type": "QuantitativeValue",
+        "value": "10-50"
+      },
+      "slogan": "AI That Never Sleeps"
     },
-    "sameAs": [
-      "https://www.linkedin.com/company/easyleadflow",
-      "https://twitter.com/easyleadflow"
-    ],
-    "knowsAbout": [
-      "B2B Lead Generation",
-      "Email Discovery",
-      "Sales Automation",
-      "CRM Integration",
-      "Contact Enrichment",
-      "AI-Powered Prospecting"
-    ]
-  };
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://easyleadflow.net/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "About",
+          "item": "https://easyleadflow.net/about"
+        }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "About EasyLeadFlow",
+      "description": "Learn about EasyLeadFlow's mission to revolutionize B2B lead generation with AI-powered tools.",
+      "url": "https://easyleadflow.net/about",
+      "mainEntity": {
+        "@type": "Organization",
+        "name": "EasyLeadFlow"
+      }
+    }
+  ];
 
   return (
     <>

@@ -83,20 +83,156 @@ export default function PricingPage() {
     }
   ];
 
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    "name": "Pricing - EasyLeadFlow",
-    "description": "Transparent pricing for EasyLeadFlow's B2B lead generation platform. Plans starting from free with flexible credit-based system.",
-    "url": "https://easyleadflow.net/pricing"
-  };
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "Pricing - EasyLeadFlow",
+      "description": "Transparent pricing for EasyLeadFlow's B2B lead generation platform. Plans starting from free with flexible credit-based system.",
+      "url": "https://easyleadflow.net/pricing",
+      "mainEntity": {
+        "@type": "ItemList",
+        "numberOfItems": 4,
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Free Plan",
+            "url": "https://easyleadflow.net/pricing#free"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Starter Plan",
+            "url": "https://easyleadflow.net/pricing#starter"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Professional Plan",
+            "url": "https://easyleadflow.net/pricing#professional"
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "name": "Enterprise Plan",
+            "url": "https://easyleadflow.net/pricing#enterprise"
+          }
+        ]
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://easyleadflow.net/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Pricing",
+          "item": "https://easyleadflow.net/pricing"
+        }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "EasyLeadFlow - Free Plan",
+      "description": "Free B2B lead generation with 50 email discovery credits per month. Perfect for getting started.",
+      "brand": {
+        "@type": "Brand",
+        "name": "EasyLeadFlow"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2026-12-31"
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "EasyLeadFlow - Starter Plan",
+      "description": "500 email discovery credits per month with advanced lead discovery and bulk operations for individual sales professionals.",
+      "brand": {
+        "@type": "Brand",
+        "name": "EasyLeadFlow"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "49",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2026-12-31",
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "price": "49",
+          "priceCurrency": "USD",
+          "billingDuration": "P1M"
+        }
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "EasyLeadFlow - Professional Plan",
+      "description": "2,000 email discovery credits per month with AI-powered lead scoring, team collaboration, and API access for growing businesses.",
+      "brand": {
+        "@type": "Brand",
+        "name": "EasyLeadFlow"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "149",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2026-12-31",
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "price": "149",
+          "priceCurrency": "USD",
+          "billingDuration": "P1M"
+        }
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "EasyLeadFlow - Enterprise Plan",
+      "description": "10,000+ email discovery credits with white-label solution, dedicated account manager, and 24/7 premium support for large teams.",
+      "brand": {
+        "@type": "Brand",
+        "name": "EasyLeadFlow"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "499",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2026-12-31",
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "price": "499",
+          "priceCurrency": "USD",
+          "billingDuration": "P1M"
+        }
+      }
+    }
+  ];
 
   return (
     <>
       <SEO
         title="Pricing Plans - Affordable B2B Lead Generation | EasyLeadFlow"
         description="Transparent pricing for AI-powered lead generation. Free plan with 50 credits/month. Paid plans from $49/month. Flexible credit system for email discovery and contact enrichment."
-        keywords="lead generation pricing, email finder cost, B2B lead pricing, sales automation pricing, CRM pricing"
+        keywords="lead generation pricing, email finder cost, B2B lead pricing, sales automation pricing, CRM pricing, email discovery cost, lead generation plans"
         canonical="/pricing"
         structuredData={structuredData}
       />
