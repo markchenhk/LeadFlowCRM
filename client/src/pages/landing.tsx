@@ -892,8 +892,8 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
             <div>
               <h3 className="font-semibold mb-4">Product</h3>
               <ul className="space-y-3 text-sm">
-                <li><Link href="/features"><a className="text-muted-foreground hover:text-foreground transition-colors">Features</a></Link></li>
-                <li><Link href="/pricing"><a className="text-muted-foreground hover:text-foreground transition-colors">Pricing</a></Link></li>
+                <li><Link href="/features" className="text-muted-foreground hover:text-foreground transition-colors">Features</Link></li>
+                <li><Link href="/pricing" className="text-muted-foreground hover:text-foreground transition-colors">Pricing</Link></li>
                 <li><a href="#how-it-works" className="text-muted-foreground hover:text-foreground transition-colors">How It Works</a></li>
                 <li><a href="#use-cases" className="text-muted-foreground hover:text-foreground transition-colors">Use Cases</a></li>
                 <li><a href="#faq" className="text-muted-foreground hover:text-foreground transition-colors">FAQ</a></li>
@@ -904,7 +904,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
             <div>
               <h3 className="font-semibold mb-4">Company</h3>
               <ul className="space-y-3 text-sm">
-                <li><Link href="/about"><a className="text-muted-foreground hover:text-foreground transition-colors">About Us</a></Link></li>
+                <li><Link href="/about" className="text-muted-foreground hover:text-foreground transition-colors">About Us</Link></li>
                 <li><a href="mailto:contact@easyleadflow.com" className="text-muted-foreground hover:text-foreground transition-colors">Contact</a></li>
                 <li><a href="mailto:careers@easyleadflow.com" className="text-muted-foreground hover:text-foreground transition-colors">Careers</a></li>
                 <li><a href="mailto:press@easyleadflow.com" className="text-muted-foreground hover:text-foreground transition-colors">Press</a></li>
