@@ -287,6 +287,96 @@ export const emailDiscoveryHistory = pgTable("email_discovery_history", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Blog Categories
+export const blogCategories = pgTable("blog_categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull().unique(),
+  slug: text("slug").notNull().unique(),
+  description: text("description"),
+  color: text("color").default("#3B82F6"),
+  icon: text("icon").default("FileText"),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Blog Posts
+export const blogPosts = pgTable("blog_posts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  slug: text("slug").notNull().unique(),
+  excerpt: text("excerpt"),
+  content: text("content").notNull(),
+  coverImage: text("cover_image"),
+  categoryId: varchar("category_id").references(() => blogCategories.id),
+  authorName: text("author_name").default("EasyLeadFlow Team"),
+  authorImage: text("author_image"),
+  authorBio: text("author_bio"),
+  status: text("status").default("draft"), // draft, published, archived
+  isFeatured: boolean("is_featured").default(false),
+  tags: text("tags").array(),
+  metaTitle: text("meta_title"),
+  metaDescription: text("meta_description"),
+  metaKeywords: text("meta_keywords"),
+  readTime: integer("read_time").default(5),
+  viewCount: integer("view_count").default(0),
+  publishedAt: timestamp("published_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Glossary Terms
+export const glossaryTerms = pgTable("glossary_terms", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  term: text("term").notNull().unique(),
+  slug: text("slug").notNull().unique(),
+  definition: text("definition").notNull(),
+  category: text("category"), // lead-generation, sales, marketing, crm
+  relatedTerms: text("related_terms").array(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Case Studies
+export const caseStudies = pgTable("case_studies", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  slug: text("slug").notNull().unique(),
+  companyName: text("company_name").notNull(),
+  companyLogo: text("company_logo"),
+  industry: text("industry"),
+  challenge: text("challenge").notNull(),
+  solution: text("solution").notNull(),
+  results: text("results").notNull(),
+  testimonial: text("testimonial"),
+  testimonialAuthor: text("testimonial_author"),
+  testimonialRole: text("testimonial_role"),
+  metrics: jsonb("metrics"), // { leadsGenerated: 500, timeSaved: "40%", roi: "320%" }
+  coverImage: text("cover_image"),
+  status: text("status").default("draft"),
+  isFeatured: boolean("is_featured").default(false),
+  publishedAt: timestamp("published_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Resources (downloadables, guides, templates)
+export const resources = pgTable("resources", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  slug: text("slug").notNull().unique(),
+  description: text("description"),
+  type: text("type").notNull(), // guide, template, checklist, ebook, infographic
+  category: text("category"), // lead-generation, sales, email-marketing
+  fileUrl: text("file_url"),
+  coverImage: text("cover_image"),
+  downloadCount: integer("download_count").default(0),
+  isGated: boolean("is_gated").default(false), // requires email to download
+  status: text("status").default("draft"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Relations
 export const companiesRelations = relations(companies, ({ many }) => ({
   contacts: many(contacts),
@@ -410,6 +500,18 @@ export const leadRecommendationsRelations = relations(leadRecommendations, ({ on
   }),
 }));
 
+// Blog relations
+export const blogCategoriesRelations = relations(blogCategories, ({ many }) => ({
+  posts: many(blogPosts),
+}));
+
+export const blogPostsRelations = relations(blogPosts, ({ one }) => ({
+  category: one(blogCategories, {
+    fields: [blogPosts.categoryId],
+    references: [blogCategories.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -513,6 +615,39 @@ export const insertEmailDiscoveryHistorySchema = createInsertSchema(emailDiscove
   createdAt: true,
 });
 
+// Blog insert schemas
+export const insertBlogCategorySchema = createInsertSchema(blogCategories).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBlogPostSchema = createInsertSchema(blogPosts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  viewCount: true,
+});
+
+export const insertGlossaryTermSchema = createInsertSchema(glossaryTerms).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCaseStudySchema = createInsertSchema(caseStudies).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertResourceSchema = createInsertSchema(resources).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  downloadCount: true,
+});
+
 // Login schemas
 export const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -578,6 +713,22 @@ export type InsertLinkedinSearchHistory = z.infer<typeof insertLinkedinSearchHis
 
 export type EmailDiscoveryHistory = typeof emailDiscoveryHistory.$inferSelect;
 export type InsertEmailDiscoveryHistory = z.infer<typeof insertEmailDiscoveryHistorySchema>;
+
+// Blog types
+export type BlogCategory = typeof blogCategories.$inferSelect;
+export type InsertBlogCategory = z.infer<typeof insertBlogCategorySchema>;
+
+export type BlogPost = typeof blogPosts.$inferSelect;
+export type InsertBlogPost = z.infer<typeof insertBlogPostSchema>;
+
+export type GlossaryTerm = typeof glossaryTerms.$inferSelect;
+export type InsertGlossaryTerm = z.infer<typeof insertGlossaryTermSchema>;
+
+export type CaseStudy = typeof caseStudies.$inferSelect;
+export type InsertCaseStudy = z.infer<typeof insertCaseStudySchema>;
+
+export type Resource = typeof resources.$inferSelect;
+export type InsertResource = z.infer<typeof insertResourceSchema>;
 
 export type LoginData = z.infer<typeof loginSchema>;
 export type RegisterData = z.infer<typeof registerSchema>;

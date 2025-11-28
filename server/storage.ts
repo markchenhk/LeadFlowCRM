@@ -2,7 +2,7 @@ import {
   users, companies, contacts, crawlSessions, apiServiceSettings, globalApiSettings,
   creditUsage, creditTransactions, subscriptionPlans, billingHistory, userPreferences,
   visitorAnalytics, leadFinderConfig, companyAnalysis, leadRecommendations, linkedinSearchHistory,
-  emailDiscoveryHistory,
+  emailDiscoveryHistory, blogCategories, blogPosts, glossaryTerms, caseStudies, resources,
   type User, type InsertUser,
   type Company, type InsertCompany,
   type Contact, type InsertContact,
@@ -19,7 +19,12 @@ import {
   type CompanyAnalysis, type InsertCompanyAnalysis,
   type LeadRecommendation, type InsertLeadRecommendation,
   type LinkedinSearchHistory, type InsertLinkedinSearchHistory,
-  type EmailDiscoveryHistory, type InsertEmailDiscoveryHistory
+  type EmailDiscoveryHistory, type InsertEmailDiscoveryHistory,
+  type BlogCategory, type InsertBlogCategory,
+  type BlogPost, type InsertBlogPost,
+  type GlossaryTerm, type InsertGlossaryTerm,
+  type CaseStudy, type InsertCaseStudy,
+  type Resource, type InsertResource
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, like, and, sql, inArray } from "drizzle-orm";
@@ -157,6 +162,51 @@ export interface IStorage {
   getEmailDiscoveryHistory(userId: string, limit?: number): Promise<EmailDiscoveryHistory[]>;
   createEmailDiscoveryHistory(history: InsertEmailDiscoveryHistory): Promise<EmailDiscoveryHistory>;
   deleteEmailDiscoveryHistory(id: string): Promise<void>;
+
+  // Blog Category methods
+  getBlogCategories(): Promise<BlogCategory[]>;
+  getBlogCategory(id: string): Promise<BlogCategory | undefined>;
+  getBlogCategoryBySlug(slug: string): Promise<BlogCategory | undefined>;
+  createBlogCategory(category: InsertBlogCategory): Promise<BlogCategory>;
+  updateBlogCategory(id: string, updates: Partial<BlogCategory>): Promise<BlogCategory>;
+  deleteBlogCategory(id: string): Promise<void>;
+
+  // Blog Post methods
+  getBlogPosts(status?: string): Promise<(BlogPost & { category?: BlogCategory })[]>;
+  getBlogPostsByCategory(categoryId: string): Promise<BlogPost[]>;
+  getBlogPost(id: string): Promise<(BlogPost & { category?: BlogCategory }) | undefined>;
+  getBlogPostBySlug(slug: string): Promise<(BlogPost & { category?: BlogCategory }) | undefined>;
+  getFeaturedBlogPosts(limit?: number): Promise<(BlogPost & { category?: BlogCategory })[]>;
+  createBlogPost(post: InsertBlogPost): Promise<BlogPost>;
+  updateBlogPost(id: string, updates: Partial<BlogPost>): Promise<BlogPost>;
+  deleteBlogPost(id: string): Promise<void>;
+  incrementBlogPostViews(id: string): Promise<void>;
+
+  // Glossary Term methods
+  getGlossaryTerms(category?: string): Promise<GlossaryTerm[]>;
+  getGlossaryTerm(id: string): Promise<GlossaryTerm | undefined>;
+  getGlossaryTermBySlug(slug: string): Promise<GlossaryTerm | undefined>;
+  createGlossaryTerm(term: InsertGlossaryTerm): Promise<GlossaryTerm>;
+  updateGlossaryTerm(id: string, updates: Partial<GlossaryTerm>): Promise<GlossaryTerm>;
+  deleteGlossaryTerm(id: string): Promise<void>;
+
+  // Case Study methods
+  getCaseStudies(status?: string): Promise<CaseStudy[]>;
+  getCaseStudy(id: string): Promise<CaseStudy | undefined>;
+  getCaseStudyBySlug(slug: string): Promise<CaseStudy | undefined>;
+  getFeaturedCaseStudies(limit?: number): Promise<CaseStudy[]>;
+  createCaseStudy(caseStudy: InsertCaseStudy): Promise<CaseStudy>;
+  updateCaseStudy(id: string, updates: Partial<CaseStudy>): Promise<CaseStudy>;
+  deleteCaseStudy(id: string): Promise<void>;
+
+  // Resource methods
+  getResources(type?: string, category?: string): Promise<Resource[]>;
+  getResource(id: string): Promise<Resource | undefined>;
+  getResourceBySlug(slug: string): Promise<Resource | undefined>;
+  createResource(resource: InsertResource): Promise<Resource>;
+  updateResource(id: string, updates: Partial<Resource>): Promise<Resource>;
+  deleteResource(id: string): Promise<void>;
+  incrementResourceDownloads(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1112,6 +1162,264 @@ export class DatabaseStorage implements IStorage {
 
   async deleteEmailDiscoveryHistory(id: string): Promise<void> {
     await db.delete(emailDiscoveryHistory).where(eq(emailDiscoveryHistory.id, id));
+  }
+
+  // Blog Category methods
+  async getBlogCategories(): Promise<BlogCategory[]> {
+    return await db.select().from(blogCategories).orderBy(blogCategories.sortOrder);
+  }
+
+  async getBlogCategory(id: string): Promise<BlogCategory | undefined> {
+    const [category] = await db.select().from(blogCategories).where(eq(blogCategories.id, id));
+    return category || undefined;
+  }
+
+  async getBlogCategoryBySlug(slug: string): Promise<BlogCategory | undefined> {
+    const [category] = await db.select().from(blogCategories).where(eq(blogCategories.slug, slug));
+    return category || undefined;
+  }
+
+  async createBlogCategory(category: InsertBlogCategory): Promise<BlogCategory> {
+    const [created] = await db.insert(blogCategories).values(category).returning();
+    return created;
+  }
+
+  async updateBlogCategory(id: string, updates: Partial<BlogCategory>): Promise<BlogCategory> {
+    const [updated] = await db
+      .update(blogCategories)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(blogCategories.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteBlogCategory(id: string): Promise<void> {
+    await db.delete(blogCategories).where(eq(blogCategories.id, id));
+  }
+
+  // Blog Post methods
+  async getBlogPosts(status?: string): Promise<(BlogPost & { category?: BlogCategory })[]> {
+    const whereCondition = status ? eq(blogPosts.status, status) : undefined;
+    const results = await db
+      .select()
+      .from(blogPosts)
+      .leftJoin(blogCategories, eq(blogPosts.categoryId, blogCategories.id))
+      .where(whereCondition)
+      .orderBy(desc(blogPosts.publishedAt), desc(blogPosts.createdAt));
+
+    return results.map(row => ({
+      ...row.blog_posts,
+      category: row.blog_categories || undefined
+    }));
+  }
+
+  async getBlogPostsByCategory(categoryId: string): Promise<BlogPost[]> {
+    return await db
+      .select()
+      .from(blogPosts)
+      .where(and(eq(blogPosts.categoryId, categoryId), eq(blogPosts.status, 'published')))
+      .orderBy(desc(blogPosts.publishedAt));
+  }
+
+  async getBlogPost(id: string): Promise<(BlogPost & { category?: BlogCategory }) | undefined> {
+    const results = await db
+      .select()
+      .from(blogPosts)
+      .leftJoin(blogCategories, eq(blogPosts.categoryId, blogCategories.id))
+      .where(eq(blogPosts.id, id));
+
+    if (results.length === 0) return undefined;
+    return {
+      ...results[0].blog_posts,
+      category: results[0].blog_categories || undefined
+    };
+  }
+
+  async getBlogPostBySlug(slug: string): Promise<(BlogPost & { category?: BlogCategory }) | undefined> {
+    const results = await db
+      .select()
+      .from(blogPosts)
+      .leftJoin(blogCategories, eq(blogPosts.categoryId, blogCategories.id))
+      .where(eq(blogPosts.slug, slug));
+
+    if (results.length === 0) return undefined;
+    return {
+      ...results[0].blog_posts,
+      category: results[0].blog_categories || undefined
+    };
+  }
+
+  async getFeaturedBlogPosts(limit: number = 5): Promise<(BlogPost & { category?: BlogCategory })[]> {
+    const results = await db
+      .select()
+      .from(blogPosts)
+      .leftJoin(blogCategories, eq(blogPosts.categoryId, blogCategories.id))
+      .where(and(eq(blogPosts.isFeatured, true), eq(blogPosts.status, 'published')))
+      .orderBy(desc(blogPosts.publishedAt))
+      .limit(limit);
+
+    return results.map(row => ({
+      ...row.blog_posts,
+      category: row.blog_categories || undefined
+    }));
+  }
+
+  async createBlogPost(post: InsertBlogPost): Promise<BlogPost> {
+    const [created] = await db.insert(blogPosts).values(post).returning();
+    return created;
+  }
+
+  async updateBlogPost(id: string, updates: Partial<BlogPost>): Promise<BlogPost> {
+    const [updated] = await db
+      .update(blogPosts)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(blogPosts.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteBlogPost(id: string): Promise<void> {
+    await db.delete(blogPosts).where(eq(blogPosts.id, id));
+  }
+
+  async incrementBlogPostViews(id: string): Promise<void> {
+    await db
+      .update(blogPosts)
+      .set({ viewCount: sql`${blogPosts.viewCount} + 1` })
+      .where(eq(blogPosts.id, id));
+  }
+
+  // Glossary Term methods
+  async getGlossaryTerms(category?: string): Promise<GlossaryTerm[]> {
+    const whereCondition = category ? eq(glossaryTerms.category, category) : undefined;
+    return await db
+      .select()
+      .from(glossaryTerms)
+      .where(whereCondition)
+      .orderBy(glossaryTerms.term);
+  }
+
+  async getGlossaryTerm(id: string): Promise<GlossaryTerm | undefined> {
+    const [term] = await db.select().from(glossaryTerms).where(eq(glossaryTerms.id, id));
+    return term || undefined;
+  }
+
+  async getGlossaryTermBySlug(slug: string): Promise<GlossaryTerm | undefined> {
+    const [term] = await db.select().from(glossaryTerms).where(eq(glossaryTerms.slug, slug));
+    return term || undefined;
+  }
+
+  async createGlossaryTerm(term: InsertGlossaryTerm): Promise<GlossaryTerm> {
+    const [created] = await db.insert(glossaryTerms).values(term).returning();
+    return created;
+  }
+
+  async updateGlossaryTerm(id: string, updates: Partial<GlossaryTerm>): Promise<GlossaryTerm> {
+    const [updated] = await db
+      .update(glossaryTerms)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(glossaryTerms.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteGlossaryTerm(id: string): Promise<void> {
+    await db.delete(glossaryTerms).where(eq(glossaryTerms.id, id));
+  }
+
+  // Case Study methods
+  async getCaseStudies(status?: string): Promise<CaseStudy[]> {
+    const whereCondition = status ? eq(caseStudies.status, status) : undefined;
+    return await db
+      .select()
+      .from(caseStudies)
+      .where(whereCondition)
+      .orderBy(desc(caseStudies.publishedAt), desc(caseStudies.createdAt));
+  }
+
+  async getCaseStudy(id: string): Promise<CaseStudy | undefined> {
+    const [study] = await db.select().from(caseStudies).where(eq(caseStudies.id, id));
+    return study || undefined;
+  }
+
+  async getCaseStudyBySlug(slug: string): Promise<CaseStudy | undefined> {
+    const [study] = await db.select().from(caseStudies).where(eq(caseStudies.slug, slug));
+    return study || undefined;
+  }
+
+  async getFeaturedCaseStudies(limit: number = 3): Promise<CaseStudy[]> {
+    return await db
+      .select()
+      .from(caseStudies)
+      .where(and(eq(caseStudies.isFeatured, true), eq(caseStudies.status, 'published')))
+      .orderBy(desc(caseStudies.publishedAt))
+      .limit(limit);
+  }
+
+  async createCaseStudy(caseStudy: InsertCaseStudy): Promise<CaseStudy> {
+    const [created] = await db.insert(caseStudies).values(caseStudy).returning();
+    return created;
+  }
+
+  async updateCaseStudy(id: string, updates: Partial<CaseStudy>): Promise<CaseStudy> {
+    const [updated] = await db
+      .update(caseStudies)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(caseStudies.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteCaseStudy(id: string): Promise<void> {
+    await db.delete(caseStudies).where(eq(caseStudies.id, id));
+  }
+
+  // Resource methods
+  async getResources(type?: string, category?: string): Promise<Resource[]> {
+    const conditions = [];
+    if (type) conditions.push(eq(resources.type, type));
+    if (category) conditions.push(eq(resources.category, category));
+    
+    return await db
+      .select()
+      .from(resources)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(resources.createdAt));
+  }
+
+  async getResource(id: string): Promise<Resource | undefined> {
+    const [resource] = await db.select().from(resources).where(eq(resources.id, id));
+    return resource || undefined;
+  }
+
+  async getResourceBySlug(slug: string): Promise<Resource | undefined> {
+    const [resource] = await db.select().from(resources).where(eq(resources.slug, slug));
+    return resource || undefined;
+  }
+
+  async createResource(resource: InsertResource): Promise<Resource> {
+    const [created] = await db.insert(resources).values(resource).returning();
+    return created;
+  }
+
+  async updateResource(id: string, updates: Partial<Resource>): Promise<Resource> {
+    const [updated] = await db
+      .update(resources)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(resources.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteResource(id: string): Promise<void> {
+    await db.delete(resources).where(eq(resources.id, id));
+  }
+
+  async incrementResourceDownloads(id: string): Promise<void> {
+    await db
+      .update(resources)
+      .set({ downloadCount: sql`${resources.downloadCount} + 1` })
+      .where(eq(resources.id, id));
   }
 }
 
