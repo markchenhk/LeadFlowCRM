@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { loginSchema, registerSchema, type LoginData, type RegisterData } from "../../../shared/schema";
 import { Search, UserPlus, LogIn, Mail, Eye, EyeOff } from "lucide-react";
+import SEO from "@/components/SEO";
 
 interface AuthPageProps {
   onLogin: () => void;
@@ -127,7 +128,33 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
     registerMutation.mutate(data);
   };
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": isLogin ? "Sign In - EasyLeadFlow" : "Create Account - EasyLeadFlow",
+    "description": isLogin 
+      ? "Sign in to EasyLeadFlow to access your B2B lead generation dashboard and discover new business opportunities."
+      : "Create your free EasyLeadFlow account to start generating B2B leads with AI-powered email discovery.",
+    "url": "https://easyleadflow.net/auth",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "EasyLeadFlow",
+      "url": "https://easyleadflow.net"
+    }
+  };
+
   return (
+    <>
+      <SEO
+        title={isLogin ? "Sign In - EasyLeadFlow B2B Lead Generation" : "Create Account - EasyLeadFlow"}
+        description={isLogin 
+          ? "Sign in to EasyLeadFlow to access your B2B lead generation dashboard. Discover emails, manage contacts, and grow your pipeline."
+          : "Create your free EasyLeadFlow account. Start generating qualified B2B leads with AI-powered email discovery."
+        }
+        keywords="login, sign in, create account, B2B leads, email discovery, sales platform"
+        canonical="/auth"
+        structuredData={structuredData}
+      />
     <div className="min-h-screen bg-gradient-to-br from-background via-accent/20 to-primary/10 flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         {/* Header */}
@@ -345,5 +372,6 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
         </div>
       </div>
     </div>
+    </>
   );
 }

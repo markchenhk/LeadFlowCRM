@@ -21,14 +21,12 @@ export default function Dashboard() {
     select: (data: (Contact & { company: Company })[]) => data.slice(0, 5),
   });
 
-  const { data: companies, isLoading: companiesLoading } = useQuery({
+  const { data: companiesData, isLoading: companiesLoading } = useQuery<Company[]>({
     queryKey: ["/api/companies"],
-    select: (data: Company[]) => data.slice(0, 3),
   });
 
-  const { data: allCompanies } = useQuery<Company[]>({
-    queryKey: ["/api/companies"],
-  });
+  const companies = companiesData?.slice(0, 3);
+  const allCompanies = companiesData;
 
   // Get real user data from auth hook  
   const { data: authData } = useQuery<{ user: UserType }>({

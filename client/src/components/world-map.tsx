@@ -111,7 +111,6 @@ export function WorldMap({ companies }: WorldMapProps) {
           onError={() => setMapError(true)}
         >
           {({ geographies }: any) => {
-            console.log('Geographies loaded:', geographies?.length || 0);
             if (!geographies || geographies.length === 0) {
               setMapError(true);
               return null;

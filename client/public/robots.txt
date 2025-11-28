@@ -32,6 +32,8 @@ Allow: /
 Allow: /features
 Allow: /pricing
 Allow: /about
+Allow: /blog
+Allow: /blog/*
 
 # Block authenticated/private areas from search engines
 Disallow: /dashboard

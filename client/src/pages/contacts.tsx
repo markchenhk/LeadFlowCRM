@@ -647,10 +647,7 @@ export default function Contacts() {
                               variant="outline" 
                               size="sm"
                               className="h-6 px-1"
-                              onClick={() => {
-                                console.log('Calling findEmailMutation for contact:', contact.id, 'email:', contact.email);
-                                findEmailMutation.mutate(contact.id);
-                              }}
+                              onClick={() => findEmailMutation.mutate(contact.id)}
                               disabled={processingEmailContacts.has(contact.id)}
                               title="Find email using Hunter.io"
                               data-testid={`button-find-email-${contact.id}`}
@@ -669,10 +666,7 @@ export default function Contacts() {
                               variant="outline" 
                               size="sm"
                               className="h-6 px-1"
-                              onClick={() => {
-                                console.log('Calling verifyEmailMutation for contact:', contact.id, 'email:', contact.email);
-                                verifyEmailMutation.mutate(contact.id);
-                              }}
+                              onClick={() => verifyEmailMutation.mutate(contact.id)}
                               disabled={processingVerifyContacts.has(contact.id)}
                               title="Verify email with Hunter.io"
                               data-testid={`button-verify-email-${contact.id}`}
