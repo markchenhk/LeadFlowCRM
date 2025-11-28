@@ -3,6 +3,17 @@
 EasyLeadFlow is a web-based CRM platform focused on lead discovery and contact management. The application enables users to discover email contacts by crawling company websites, manage companies and their associated contacts, and track engagement metrics. Built as a full-stack application with a React frontend and Express backend, it provides comprehensive tools for B2B lead generation and relationship management.
 
 ## Recent Major Features (November 2025)
+- **Blog System**: Comprehensive content marketing platform with:
+  - Database-backed blog posts with categories, tags, and featured images
+  - SEO-optimized blog listing and individual post pages with structured data
+  - 5 seed articles on B2B lead generation best practices
+  - Integrated into landing page header navigation and footer
+  - Full sitemap.xml and robots.txt configuration for search engines
+- **Code Quality & Performance Improvements**:
+  - Fixed duplicate API calls in dashboard (consolidated to single query with derived data)
+  - Removed debug console.log statements from production code
+  - Added SEO component to auth page for better indexing
+  - Improved code cleanliness across components
 - **Content-Rich Landing Page Revamp**: Major SEO-focused redesign adding 8 new content sections:
   - **How It Works**: 4-step visual process guide explaining the platform workflow
   - **Testimonials**: Customer success stories with metrics, ratings, and social proof
@@ -101,6 +112,8 @@ The application implements comprehensive SEO following Google Search Essentials 
 - **Features Page** (`/features`): WebPage + FAQPage schemas with 4 feature-related questions
 - **Pricing Page** (`/pricing`): WebPage schema with pricing-specific metadata
 - **About Page** (`/about`): Enhanced Organization schema with expertise areas and social profiles
+- **Blog Pages** (`/blog`, `/blog/:slug`): Blog + BlogPosting schemas with article metadata, authors, and categories
+- **Auth Page** (`/auth`): WebPage schema for login/registration with proper canonical URL
 
 ### SEO Best Practices Followed
 - E-E-A-T (Experience, Expertise, Authoritativeness, Trust) principles
