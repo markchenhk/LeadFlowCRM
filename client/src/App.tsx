@@ -21,6 +21,8 @@ import FeaturesPage from "@/pages/features";
 import PricingPage from "@/pages/pricing";
 import AboutPage from "@/pages/about";
 import AccountPage from "@/pages/account";
+import BlogPage from "@/pages/blog";
+import BlogPostPage from "@/pages/blog-post";
 import MainLayout from "@/components/layout/main-layout";
 import { useAuth } from "@/hooks/useAuth";
 import { useState } from "react";
@@ -77,6 +79,8 @@ function Router() {
       <Route path="/features" component={FeaturesPage} />
       <Route path="/pricing" component={PricingPage} />
       <Route path="/about" component={AboutPage} />
+      <Route path="/blog" component={BlogPage} />
+      <Route path="/blog/:slug" component={BlogPostPage} />
       <Route component={() => <LandingPage onGetStarted={() => setShowAuth(true)} />} />
     </Switch>
   );

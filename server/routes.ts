@@ -12,7 +12,7 @@ import {
   type AuthenticatedRequest 
 } from "./auth";
 import { loginSchema, registerSchema } from "../shared/schema";
-import { insertCompanySchema, insertContactSchema, insertCrawlSessionSchema, insertApiServiceSettingsSchema, insertLeadFinderConfigSchema, insertLeadRecommendationSchema } from "@shared/schema";
+import { insertCompanySchema, insertContactSchema, insertCrawlSessionSchema, insertApiServiceSettingsSchema, insertLeadFinderConfigSchema, insertLeadRecommendationSchema, insertBlogCategorySchema, insertBlogPostSchema, insertGlossaryTermSchema, insertCaseStudySchema, insertResourceSchema } from "@shared/schema";
 import { spawn } from "child_process";
 import path from "path";
 import { EmailDiscoveryManager } from "./services/email-discovery";
@@ -3186,6 +3186,392 @@ Please analyze the reference company and find similar businesses based on their 
       res.status(500).json({ 
         message: error instanceof Error ? error.message : "Failed to download results" 
       });
+    }
+  });
+
+  // ============================================
+  // BLOG & CONTENT MANAGEMENT ROUTES (PUBLIC)
+  // ============================================
+
+  // Get all blog categories (public)
+  app.get("/api/blog/categories", async (_req, res) => {
+    try {
+      const categories = await storage.getBlogCategories();
+      res.json(categories);
+    } catch (error) {
+      console.error('Error fetching blog categories:', error);
+      res.status(500).json({ message: "Failed to fetch categories" });
+    }
+  });
+
+  // Get published blog posts (public)
+  app.get("/api/blog/posts", async (req, res) => {
+    try {
+      const status = req.query.status as string || 'published';
+      const posts = await storage.getBlogPosts(status);
+      res.json(posts);
+    } catch (error) {
+      console.error('Error fetching blog posts:', error);
+      res.status(500).json({ message: "Failed to fetch posts" });
+    }
+  });
+
+  // Get featured blog posts (public)
+  app.get("/api/blog/posts/featured", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 5;
+      const posts = await storage.getFeaturedBlogPosts(limit);
+      res.json(posts);
+    } catch (error) {
+      console.error('Error fetching featured posts:', error);
+      res.status(500).json({ message: "Failed to fetch featured posts" });
+    }
+  });
+
+  // Get blog post by slug (public)
+  app.get("/api/blog/posts/slug/:slug", async (req, res) => {
+    try {
+      const { slug } = req.params;
+      const post = await storage.getBlogPostBySlug(slug);
+      if (!post) {
+        return res.status(404).json({ message: "Post not found" });
+      }
+      // Increment view count
+      await storage.incrementBlogPostViews(post.id);
+      res.json(post);
+    } catch (error) {
+      console.error('Error fetching blog post:', error);
+      res.status(500).json({ message: "Failed to fetch post" });
+    }
+  });
+
+  // Get blog posts by category (public)
+  app.get("/api/blog/categories/:categoryId/posts", async (req, res) => {
+    try {
+      const { categoryId } = req.params;
+      const posts = await storage.getBlogPostsByCategory(categoryId);
+      res.json(posts);
+    } catch (error) {
+      console.error('Error fetching posts by category:', error);
+      res.status(500).json({ message: "Failed to fetch posts" });
+    }
+  });
+
+  // Get all glossary terms (public)
+  app.get("/api/glossary", async (req, res) => {
+    try {
+      const category = req.query.category as string | undefined;
+      const terms = await storage.getGlossaryTerms(category);
+      res.json(terms);
+    } catch (error) {
+      console.error('Error fetching glossary terms:', error);
+      res.status(500).json({ message: "Failed to fetch glossary terms" });
+    }
+  });
+
+  // Get glossary term by slug (public)
+  app.get("/api/glossary/slug/:slug", async (req, res) => {
+    try {
+      const { slug } = req.params;
+      const term = await storage.getGlossaryTermBySlug(slug);
+      if (!term) {
+        return res.status(404).json({ message: "Term not found" });
+      }
+      res.json(term);
+    } catch (error) {
+      console.error('Error fetching glossary term:', error);
+      res.status(500).json({ message: "Failed to fetch term" });
+    }
+  });
+
+  // Get all case studies (public)
+  app.get("/api/case-studies", async (req, res) => {
+    try {
+      const status = req.query.status as string || 'published';
+      const caseStudies = await storage.getCaseStudies(status);
+      res.json(caseStudies);
+    } catch (error) {
+      console.error('Error fetching case studies:', error);
+      res.status(500).json({ message: "Failed to fetch case studies" });
+    }
+  });
+
+  // Get featured case studies (public)
+  app.get("/api/case-studies/featured", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 3;
+      const caseStudies = await storage.getFeaturedCaseStudies(limit);
+      res.json(caseStudies);
+    } catch (error) {
+      console.error('Error fetching featured case studies:', error);
+      res.status(500).json({ message: "Failed to fetch featured case studies" });
+    }
+  });
+
+  // Get case study by slug (public)
+  app.get("/api/case-studies/slug/:slug", async (req, res) => {
+    try {
+      const { slug } = req.params;
+      const caseStudy = await storage.getCaseStudyBySlug(slug);
+      if (!caseStudy) {
+        return res.status(404).json({ message: "Case study not found" });
+      }
+      res.json(caseStudy);
+    } catch (error) {
+      console.error('Error fetching case study:', error);
+      res.status(500).json({ message: "Failed to fetch case study" });
+    }
+  });
+
+  // Get all resources (public)
+  app.get("/api/resources", async (req, res) => {
+    try {
+      const type = req.query.type as string | undefined;
+      const category = req.query.category as string | undefined;
+      const resourcesList = await storage.getResources(type, category);
+      // Filter only published resources for public endpoint
+      const publishedResources = resourcesList.filter(r => r.status === 'published');
+      res.json(publishedResources);
+    } catch (error) {
+      console.error('Error fetching resources:', error);
+      res.status(500).json({ message: "Failed to fetch resources" });
+    }
+  });
+
+  // Get resource by slug (public)
+  app.get("/api/resources/slug/:slug", async (req, res) => {
+    try {
+      const { slug } = req.params;
+      const resource = await storage.getResourceBySlug(slug);
+      if (!resource || resource.status !== 'published') {
+        return res.status(404).json({ message: "Resource not found" });
+      }
+      res.json(resource);
+    } catch (error) {
+      console.error('Error fetching resource:', error);
+      res.status(500).json({ message: "Failed to fetch resource" });
+    }
+  });
+
+  // Download resource (increment download count)
+  app.post("/api/resources/:id/download", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const resource = await storage.getResource(id);
+      if (!resource || resource.status !== 'published') {
+        return res.status(404).json({ message: "Resource not found" });
+      }
+      await storage.incrementResourceDownloads(id);
+      res.json({ fileUrl: resource.fileUrl, message: "Download tracked" });
+    } catch (error) {
+      console.error('Error downloading resource:', error);
+      res.status(500).json({ message: "Failed to download resource" });
+    }
+  });
+
+  // ============================================
+  // BLOG & CONTENT MANAGEMENT ROUTES (ADMIN)
+  // ============================================
+
+  // Create blog category (admin only)
+  app.post("/api/admin/blog/categories", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertBlogCategorySchema.parse(req.body);
+      const category = await storage.createBlogCategory(validatedData);
+      res.status(201).json(category);
+    } catch (error) {
+      console.error('Error creating blog category:', error);
+      res.status(500).json({ message: "Failed to create category" });
+    }
+  });
+
+  // Update blog category (admin only)
+  app.patch("/api/admin/blog/categories/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const category = await storage.updateBlogCategory(id, req.body);
+      res.json(category);
+    } catch (error) {
+      console.error('Error updating blog category:', error);
+      res.status(500).json({ message: "Failed to update category" });
+    }
+  });
+
+  // Delete blog category (admin only)
+  app.delete("/api/admin/blog/categories/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteBlogCategory(id);
+      res.json({ message: "Category deleted" });
+    } catch (error) {
+      console.error('Error deleting blog category:', error);
+      res.status(500).json({ message: "Failed to delete category" });
+    }
+  });
+
+  // Get all blog posts (admin - includes drafts)
+  app.get("/api/admin/blog/posts", authenticateUser, requireAdmin, async (_req: AuthenticatedRequest, res) => {
+    try {
+      const posts = await storage.getBlogPosts();
+      res.json(posts);
+    } catch (error) {
+      console.error('Error fetching all blog posts:', error);
+      res.status(500).json({ message: "Failed to fetch posts" });
+    }
+  });
+
+  // Create blog post (admin only)
+  app.post("/api/admin/blog/posts", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertBlogPostSchema.parse(req.body);
+      const post = await storage.createBlogPost(validatedData);
+      res.status(201).json(post);
+    } catch (error) {
+      console.error('Error creating blog post:', error);
+      res.status(500).json({ message: "Failed to create post" });
+    }
+  });
+
+  // Update blog post (admin only)
+  app.patch("/api/admin/blog/posts/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const post = await storage.updateBlogPost(id, req.body);
+      res.json(post);
+    } catch (error) {
+      console.error('Error updating blog post:', error);
+      res.status(500).json({ message: "Failed to update post" });
+    }
+  });
+
+  // Delete blog post (admin only)
+  app.delete("/api/admin/blog/posts/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteBlogPost(id);
+      res.json({ message: "Post deleted" });
+    } catch (error) {
+      console.error('Error deleting blog post:', error);
+      res.status(500).json({ message: "Failed to delete post" });
+    }
+  });
+
+  // Create glossary term (admin only)
+  app.post("/api/admin/glossary", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertGlossaryTermSchema.parse(req.body);
+      const term = await storage.createGlossaryTerm(validatedData);
+      res.status(201).json(term);
+    } catch (error) {
+      console.error('Error creating glossary term:', error);
+      res.status(500).json({ message: "Failed to create term" });
+    }
+  });
+
+  // Update glossary term (admin only)
+  app.patch("/api/admin/glossary/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const term = await storage.updateGlossaryTerm(id, req.body);
+      res.json(term);
+    } catch (error) {
+      console.error('Error updating glossary term:', error);
+      res.status(500).json({ message: "Failed to update term" });
+    }
+  });
+
+  // Delete glossary term (admin only)
+  app.delete("/api/admin/glossary/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteGlossaryTerm(id);
+      res.json({ message: "Term deleted" });
+    } catch (error) {
+      console.error('Error deleting glossary term:', error);
+      res.status(500).json({ message: "Failed to delete term" });
+    }
+  });
+
+  // Create case study (admin only)
+  app.post("/api/admin/case-studies", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertCaseStudySchema.parse(req.body);
+      const caseStudy = await storage.createCaseStudy(validatedData);
+      res.status(201).json(caseStudy);
+    } catch (error) {
+      console.error('Error creating case study:', error);
+      res.status(500).json({ message: "Failed to create case study" });
+    }
+  });
+
+  // Update case study (admin only)
+  app.patch("/api/admin/case-studies/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const caseStudy = await storage.updateCaseStudy(id, req.body);
+      res.json(caseStudy);
+    } catch (error) {
+      console.error('Error updating case study:', error);
+      res.status(500).json({ message: "Failed to update case study" });
+    }
+  });
+
+  // Delete case study (admin only)
+  app.delete("/api/admin/case-studies/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteCaseStudy(id);
+      res.json({ message: "Case study deleted" });
+    } catch (error) {
+      console.error('Error deleting case study:', error);
+      res.status(500).json({ message: "Failed to delete case study" });
+    }
+  });
+
+  // Get all resources (admin - includes drafts)
+  app.get("/api/admin/resources", authenticateUser, requireAdmin, async (_req: AuthenticatedRequest, res) => {
+    try {
+      const resourcesList = await storage.getResources();
+      res.json(resourcesList);
+    } catch (error) {
+      console.error('Error fetching all resources:', error);
+      res.status(500).json({ message: "Failed to fetch resources" });
+    }
+  });
+
+  // Create resource (admin only)
+  app.post("/api/admin/resources", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertResourceSchema.parse(req.body);
+      const resource = await storage.createResource(validatedData);
+      res.status(201).json(resource);
+    } catch (error) {
+      console.error('Error creating resource:', error);
+      res.status(500).json({ message: "Failed to create resource" });
+    }
+  });
+
+  // Update resource (admin only)
+  app.patch("/api/admin/resources/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const resource = await storage.updateResource(id, req.body);
+      res.json(resource);
+    } catch (error) {
+      console.error('Error updating resource:', error);
+      res.status(500).json({ message: "Failed to update resource" });
+    }
+  });
+
+  // Delete resource (admin only)
+  app.delete("/api/admin/resources/:id", authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteResource(id);
+      res.json({ message: "Resource deleted" });
+    } catch (error) {
+      console.error('Error deleting resource:', error);
+      res.status(500).json({ message: "Failed to delete resource" });
     }
   });
 
