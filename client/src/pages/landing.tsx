@@ -444,6 +444,11 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
                   About
                 </Button>
               </Link>
+              <Link href="/blog">
+                <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-blog">
+                  Blog
+                </Button>
+              </Link>
               <Button onClick={onGetStarted} size="sm" className="hidden sm:inline-flex" data-testid="nav-login">
                 Sign In
               </Button>
@@ -905,6 +910,7 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
               <h3 className="font-semibold mb-4">Company</h3>
               <ul className="space-y-3 text-sm">
                 <li><Link href="/about" className="text-muted-foreground hover:text-foreground transition-colors">About Us</Link></li>
+                <li><Link href="/blog" className="text-muted-foreground hover:text-foreground transition-colors">Blog</Link></li>
                 <li><a href="mailto:contact@easyleadflow.com" className="text-muted-foreground hover:text-foreground transition-colors">Contact</a></li>
                 <li><a href="mailto:careers@easyleadflow.com" className="text-muted-foreground hover:text-foreground transition-colors">Careers</a></li>
                 <li><a href="mailto:press@easyleadflow.com" className="text-muted-foreground hover:text-foreground transition-colors">Press</a></li>
