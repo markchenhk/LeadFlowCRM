@@ -55,22 +55,22 @@ export default function Dashboard() {
       />
       <div className="flex flex-col h-full">
       {/* Header */}
-      <header className="bg-gradient-to-r from-card to-accent/30 border-b border-border px-8 py-6">
-        <div className="flex items-center justify-between">
+      <header className="bg-gradient-to-r from-card to-accent/30 border-b border-border px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
           <div>
-            <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+            <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
               Dashboard
             </h2>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             {/* User Info */}
-            <div className="flex items-center gap-3 px-4 py-2 bg-background/50 rounded-lg border">
-              <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+            <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 bg-background/50 rounded-lg border flex-1 sm:flex-initial">
+              <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
                 <User className="text-primary-foreground" size={16} />
               </div>
-              <div className="text-sm">
-                <p className="font-medium">{currentUser?.username || 'User'}</p>
-                <p className="text-muted-foreground capitalize">
+              <div className="text-sm min-w-0">
+                <p className="font-medium truncate">{currentUser?.username || 'User'}</p>
+                <p className="text-muted-foreground capitalize truncate">
                   {subscription?.plan ? subscription.plan.displayName : 'Free'}
                 </p>
               </div>
@@ -80,87 +80,87 @@ export default function Dashboard() {
       </header>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
           <Card className="stats-card">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Total Contacts</p>
-                  <p className="text-3xl font-bold text-foreground mt-1" data-testid="stat-total-contacts">
+            <CardContent className="p-3 sm:p-6">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-medium text-muted-foreground">Total Contacts</p>
+                  <p className="text-xl sm:text-3xl font-bold text-foreground mt-0.5 sm:mt-1" data-testid="stat-total-contacts">
                     {statsLoading ? "..." : stats?.totalContacts || 0}
                   </p>
                 </div>
-                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
-                  <Users className="text-primary" size={20} />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <Users className="text-primary w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
               </div>
-              <p className="text-xs text-green-600 mt-3 font-medium">+12% from last month</p>
+              <p className="text-xs text-green-600 mt-2 sm:mt-3 font-medium hidden sm:block">+12% from last month</p>
             </CardContent>
           </Card>
 
           <Card className="stats-card">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Companies</p>
-                  <p className="text-3xl font-bold text-foreground mt-1" data-testid="stat-total-companies">
+            <CardContent className="p-3 sm:p-6">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-medium text-muted-foreground">Companies</p>
+                  <p className="text-xl sm:text-3xl font-bold text-foreground mt-0.5 sm:mt-1" data-testid="stat-total-companies">
                     {statsLoading ? "..." : stats?.totalCompanies || 0}
                   </p>
                 </div>
-                <div className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center">
-                  <Building className="text-blue-600" size={20} />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-500/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <Building className="text-blue-600 w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
               </div>
-              <p className="text-xs text-green-600 mt-3 font-medium">+5% from last month</p>
+              <p className="text-xs text-green-600 mt-2 sm:mt-3 font-medium hidden sm:block">+5% from last month</p>
             </CardContent>
           </Card>
 
           <Card className="stats-card">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Active Leads</p>
-                  <p className="text-3xl font-bold text-foreground mt-1" data-testid="stat-active-leads">
+            <CardContent className="p-3 sm:p-6">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-medium text-muted-foreground">Active Leads</p>
+                  <p className="text-xl sm:text-3xl font-bold text-foreground mt-0.5 sm:mt-1" data-testid="stat-active-leads">
                     {statsLoading ? "..." : stats?.activeLeads || 0}
                   </p>
                 </div>
-                <div className="w-12 h-12 bg-green-500/10 rounded-xl flex items-center justify-center">
-                  <TrendingUp className="text-green-600" size={20} />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-green-500/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <TrendingUp className="text-green-600 w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
               </div>
-              <p className="text-xs text-green-600 mt-3 font-medium">+23% from last month</p>
+              <p className="text-xs text-green-600 mt-2 sm:mt-3 font-medium hidden sm:block">+23% from last month</p>
             </CardContent>
           </Card>
 
           <Card className="stats-card">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Success Rate</p>
-                  <p className="text-3xl font-bold text-foreground mt-1" data-testid="stat-success-rate">
+            <CardContent className="p-3 sm:p-6">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-medium text-muted-foreground">Success Rate</p>
+                  <p className="text-xl sm:text-3xl font-bold text-foreground mt-0.5 sm:mt-1" data-testid="stat-success-rate">
                     {statsLoading ? "..." : `${stats?.successRate || 0}%`}
                   </p>
                 </div>
-                <div className="w-12 h-12 bg-orange-500/10 rounded-xl flex items-center justify-center">
-                  <Target className="text-orange-600" size={20} />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-orange-500/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <Target className="text-orange-600 w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
               </div>
-              <p className="text-xs text-green-600 mt-3 font-medium">+3% from last month</p>
+              <p className="text-xs text-green-600 mt-2 sm:mt-3 font-medium hidden sm:block">+3% from last month</p>
             </CardContent>
           </Card>
         </div>
 
         {/* Global Company Map */}
-        <Card className="mb-8">
-          <CardHeader>
-            <div className="flex items-center justify-between">
+        <Card className="mb-6 sm:mb-8">
+          <CardHeader className="p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="flex items-center gap-2">
-                <MapPin className="text-primary" size={20} />
-                <CardTitle className="text-xl font-bold">Global Company Distribution</CardTitle>
+                <MapPin className="text-primary w-4 h-4 sm:w-5 sm:h-5" />
+                <CardTitle className="text-base sm:text-xl font-bold">Global Company Distribution</CardTitle>
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 {allCompanies?.filter(c => c.location).length || 0} companies across {new Set(allCompanies?.map(c => c.location).filter(Boolean)).size || 0} countries
               </p>
             </div>
@@ -177,12 +177,12 @@ export default function Dashboard() {
         </Card>
 
         {/* Recent Activity */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-8">
           {/* Recent Contacts */}
           <Card className="dashboard-card">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-6">
-              <CardTitle className="text-xl font-bold">Recent Contacts</CardTitle>
-              <Button variant="ghost" size="sm" className="btn-secondary" data-testid="button-view-all-contacts">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 sm:p-6 pb-3 sm:pb-6">
+              <CardTitle className="text-base sm:text-xl font-bold">Recent Contacts</CardTitle>
+              <Button variant="ghost" size="sm" className="btn-secondary text-xs sm:text-sm" data-testid="button-view-all-contacts">
                 View All
               </Button>
             </CardHeader>

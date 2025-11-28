@@ -208,6 +208,61 @@
     background: linear-gradient(to right, hsl(142 71% 45% / 0.2), hsl(142 71% 45% / 0.1));
     border: 1px solid hsl(142 71% 45% / 0.3);
   }
+
+  /* Mobile-specific utilities */
+  .mobile-safe-area {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Touch-friendly tap targets (minimum 44px) */
+  .touch-target {
+    @apply min-h-[44px] min-w-[44px];
+  }
+
+  /* Mobile scrolling improvements */
+  .mobile-scroll {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  /* Responsive text utilities */
+  .text-responsive-sm {
+    @apply text-xs sm:text-sm;
+  }
+
+  .text-responsive-base {
+    @apply text-sm sm:text-base;
+  }
+
+  .text-responsive-lg {
+    @apply text-base sm:text-lg;
+  }
+
+  .text-responsive-xl {
+    @apply text-lg sm:text-xl;
+  }
+
+  .text-responsive-2xl {
+    @apply text-xl sm:text-2xl;
+  }
+
+  /* Mobile card improvements */
+  .mobile-card {
+    @apply rounded-lg sm:rounded-xl shadow-sm;
+  }
+
+  /* Mobile padding utilities */
+  .px-mobile {
+    @apply px-3 sm:px-4 lg:px-6;
+  }
+
+  .py-mobile {
+    @apply py-3 sm:py-4 lg:py-6;
+  }
+
+  .p-mobile {
+    @apply p-3 sm:p-4 lg:p-6;
+  }
 }
 
 @keyframes shimmer {

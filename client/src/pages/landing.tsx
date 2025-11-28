@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, ArrowRight, Search, Users, Building, Target, BarChart3, Zap, Shield, Globe, Brain, Sparkles, TrendingUp, Mail, Database, CheckCircle, Star, Quote, ChevronDown, ChevronUp, Clock, Rocket, Award, Lock, RefreshCw, FileText, Linkedin, Building2, Factory, ShoppingBag, Laptop, Briefcase, Heart } from "lucide-react";
+import { Check, ArrowRight, Search, Users, Building, Target, BarChart3, Zap, Shield, Globe, Brain, Sparkles, TrendingUp, Mail, Database, CheckCircle, Star, Quote, ChevronDown, ChevronUp, Clock, Rocket, Award, Lock, RefreshCw, FileText, Linkedin, Building2, Factory, ShoppingBag, Laptop, Briefcase, Heart, Menu, X } from "lucide-react";
 import { Link } from "wouter";
 import { useState } from "react";
 import SEO from "@/components/SEO";
@@ -11,6 +11,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Sheet, SheetContent, SheetTrigger, SheetClose } from "@/components/ui/sheet";
 
 interface LandingPageProps {
   onGetStarted: () => void;
@@ -18,6 +19,8 @@ interface LandingPageProps {
 }
 
 export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
   const structuredData = [
     {
       "@context": "https://schema.org",
@@ -418,43 +421,121 @@ export default function LandingPage({ onGetStarted, onGoHome }: LandingPageProps
       {/* Navigation */}
       <nav className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-50" role="navigation" aria-label="Main navigation">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
+          <div className="flex justify-between items-center h-14 sm:h-16">
             <div className="flex items-center space-x-2 sm:space-x-3 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => window.location.href = '/'} data-testid="landing-logo-home-link">
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                 <Search className="text-primary-foreground" size={16} />
               </div>
               <div>
-                <span className="font-bold text-lg">EasyLeadFlow</span>
-                <span className="text-xs text-muted-foreground ml-2 hidden sm:inline">B2B Lead Discovery Platform</span>
+                <span className="font-bold text-base sm:text-lg">EasyLeadFlow</span>
+                <span className="text-xs text-muted-foreground ml-2 hidden lg:inline">B2B Lead Discovery Platform</span>
               </div>
             </div>
-            <div className="flex items-center space-x-2 sm:space-x-4">
+            
+            {/* Desktop Navigation */}
+            <div className="hidden md:flex items-center space-x-4">
               <Link href="/features">
-                <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-features">
+                <Button variant="ghost" size="sm" data-testid="nav-features">
                   Features
                 </Button>
               </Link>
               <Link href="/pricing">
-                <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-pricing">
+                <Button variant="ghost" size="sm" data-testid="nav-pricing">
                   Pricing
                 </Button>
               </Link>
               <Link href="/about">
-                <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-about">
+                <Button variant="ghost" size="sm" data-testid="nav-about">
                   About
                 </Button>
               </Link>
               <Link href="/blog">
-                <Button variant="ghost" size="sm" className="hidden md:inline-flex" data-testid="nav-blog">
+                <Button variant="ghost" size="sm" data-testid="nav-blog">
                   Blog
                 </Button>
               </Link>
-              <Button onClick={onGetStarted} size="sm" className="hidden sm:inline-flex" data-testid="nav-login">
+              <Button onClick={onGetStarted} size="sm" variant="outline" data-testid="nav-login">
                 Sign In
               </Button>
               <Button onClick={onGetStarted} className="btn-primary" size="sm" data-testid="nav-signup">
                 Get Started Free
               </Button>
+            </div>
+            
+            {/* Mobile Navigation */}
+            <div className="flex md:hidden items-center space-x-2">
+              <Button onClick={onGetStarted} className="btn-primary" size="sm" data-testid="nav-signup-mobile">
+                Get Started
+              </Button>
+              <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="sm" className="p-2" data-testid="mobile-nav-toggle">
+                    <Menu size={24} />
+                    <span className="sr-only">Open menu</span>
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="right" className="w-[280px] p-0">
+                  <div className="flex flex-col h-full">
+                    <div className="p-4 border-b border-border">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                          <Search className="text-primary-foreground" size={16} />
+                        </div>
+                        <span className="font-bold text-lg">EasyLeadFlow</span>
+                      </div>
+                    </div>
+                    <nav className="flex-1 p-4">
+                      <ul className="space-y-2">
+                        <li>
+                          <Link href="/features" onClick={() => setMobileMenuOpen(false)}>
+                            <span className="flex items-center px-3 py-3 rounded-lg text-base font-medium hover:bg-accent transition-colors">
+                              Features
+                            </span>
+                          </Link>
+                        </li>
+                        <li>
+                          <Link href="/pricing" onClick={() => setMobileMenuOpen(false)}>
+                            <span className="flex items-center px-3 py-3 rounded-lg text-base font-medium hover:bg-accent transition-colors">
+                              Pricing
+                            </span>
+                          </Link>
+                        </li>
+                        <li>
+                          <Link href="/about" onClick={() => setMobileMenuOpen(false)}>
+                            <span className="flex items-center px-3 py-3 rounded-lg text-base font-medium hover:bg-accent transition-colors">
+                              About
+                            </span>
+                          </Link>
+                        </li>
+                        <li>
+                          <Link href="/blog" onClick={() => setMobileMenuOpen(false)}>
+                            <span className="flex items-center px-3 py-3 rounded-lg text-base font-medium hover:bg-accent transition-colors">
+                              Blog
+                            </span>
+                          </Link>
+                        </li>
+                      </ul>
+                    </nav>
+                    <div className="p-4 border-t border-border space-y-3">
+                      <Button 
+                        onClick={() => { setMobileMenuOpen(false); onGetStarted(); }} 
+                        variant="outline" 
+                        className="w-full"
+                        data-testid="mobile-nav-login"
+                      >
+                        Sign In
+                      </Button>
+                      <Button 
+                        onClick={() => { setMobileMenuOpen(false); onGetStarted(); }} 
+                        className="btn-primary w-full"
+                        data-testid="mobile-nav-signup"
+                      >
+                        Get Started Free
+                      </Button>
+                    </div>
+                  </div>
+                </SheetContent>
+              </Sheet>
             </div>
           </div>
         </div>

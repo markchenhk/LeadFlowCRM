@@ -433,82 +433,25 @@ export default function Contacts() {
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <header className="bg-card border-b border-border px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div>
-            {filteredContacts.length > 0 && filteredContacts[0].company ? (
-              <>
-                <h2 className="text-2xl font-bold">{filteredContacts[0].company.name}</h2>
-                <p className="text-muted-foreground">{filteredContacts[0].company.domain} • {filteredContacts.length} contacts</p>
-              </>
-            ) : (
-              <>
-                <h2 className="text-2xl font-bold">Contacts</h2>
-                <p className="text-muted-foreground">Manage your contact database</p>
-              </>
-            )}
-          </div>
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-2">
-              <Search size={16} className="text-muted-foreground" />
-              <Input
-                placeholder="Search contacts..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-64"
-                data-testid="input-search-contacts"
-              />
-            </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-32" data-testid="select-status-filter">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="discovered">Discovered</SelectItem>
-                <SelectItem value="email">Email</SelectItem>
-                <SelectItem value="contacted">Contacted</SelectItem>
-                <SelectItem value="responded">Responded</SelectItem>
-                <SelectItem value="qualified">Qualified</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setManualContactDialog(true)}
-              data-testid="button-add-manual-contact"
-              className="flex items-center space-x-2"
-            >
-              <UserPlus size={16} />
-              <span>Add Contact</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => checkOdooStatusMutation.mutate()}
-              disabled={checkOdooStatusMutation.isPending}
-              data-testid="button-refresh-odoo"
-              className="flex items-center space-x-2"
-            >
-              {checkOdooStatusMutation.isPending ? (
-                <Loader2 size={16} className="animate-spin" />
+      <header className="bg-card border-b border-border px-4 sm:px-6 py-3 sm:py-4">
+        <div className="flex flex-col gap-3 sm:gap-4">
+          {/* Title Row */}
+          <div className="flex items-center justify-between">
+            <div className="min-w-0">
+              {filteredContacts.length > 0 && filteredContacts[0].company ? (
+                <>
+                  <h2 className="text-xl sm:text-2xl font-bold truncate">{filteredContacts[0].company.name}</h2>
+                  <p className="text-sm text-muted-foreground truncate">{filteredContacts[0].company.domain} • {filteredContacts.length} contacts</p>
+                </>
               ) : (
-                <RefreshCw size={16} />
+                <>
+                  <h2 className="text-xl sm:text-2xl font-bold">Contacts</h2>
+                  <p className="text-sm text-muted-foreground">Manage your contact database</p>
+                </>
               )}
-              <span>Check Odoo</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={exportToExcel}
-              disabled={!filteredContacts.length}
-              data-testid="button-export-excel"
-              className="flex items-center space-x-2"
-            >
-              <Download size={16} />
-              <span>Export Excel</span>
-            </Button>
-            <div className="flex items-center border rounded-md">
+            </div>
+            {/* View Toggle - Desktop */}
+            <div className="hidden sm:flex items-center border rounded-md">
               <Button
                 variant={viewMode === "cards" ? "default" : "ghost"}
                 size="sm"
@@ -529,11 +472,104 @@ export default function Contacts() {
               </Button>
             </div>
           </div>
+          
+          {/* Search and Filter Row */}
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
+            <div className="flex items-center space-x-2 flex-1">
+              <Search size={16} className="text-muted-foreground flex-shrink-0" />
+              <Input
+                placeholder="Search contacts..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full sm:w-64"
+                data-testid="input-search-contacts"
+              />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-full sm:w-32" data-testid="select-status-filter">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="discovered">Discovered</SelectItem>
+                  <SelectItem value="email">Email</SelectItem>
+                  <SelectItem value="contacted">Contacted</SelectItem>
+                  <SelectItem value="responded">Responded</SelectItem>
+                  <SelectItem value="qualified">Qualified</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Action Buttons Row */}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setManualContactDialog(true)}
+              data-testid="button-add-manual-contact"
+              className="flex items-center space-x-1 sm:space-x-2"
+            >
+              <UserPlus size={14} className="sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">Add Contact</span>
+              <span className="sm:hidden">Add</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => checkOdooStatusMutation.mutate()}
+              disabled={checkOdooStatusMutation.isPending}
+              data-testid="button-refresh-odoo"
+              className="flex items-center space-x-1 sm:space-x-2"
+            >
+              {checkOdooStatusMutation.isPending ? (
+                <Loader2 size={14} className="animate-spin sm:w-4 sm:h-4" />
+              ) : (
+                <RefreshCw size={14} className="sm:w-4 sm:h-4" />
+              )}
+              <span className="hidden sm:inline">Check Odoo</span>
+              <span className="sm:hidden">Odoo</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={exportToExcel}
+              disabled={!filteredContacts.length}
+              data-testid="button-export-excel"
+              className="flex items-center space-x-1 sm:space-x-2"
+            >
+              <Download size={14} className="sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">Export Excel</span>
+              <span className="sm:hidden">Export</span>
+            </Button>
+            {/* View Toggle - Mobile */}
+            <div className="flex sm:hidden items-center border rounded-md ml-auto">
+              <Button
+                variant={viewMode === "cards" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("cards")}
+                className="rounded-r-none px-2"
+                data-testid="button-view-cards-mobile"
+              >
+                <Grid3X3 size={14} />
+              </Button>
+              <Button
+                variant={viewMode === "table" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("table")}
+                className="rounded-l-none px-2"
+                data-testid="button-view-table-mobile"
+              >
+                <List size={14} />
+              </Button>
+            </div>
+          </div>
         </div>
       </header>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-6">
         {isLoading ? (
           <div className="text-center py-8 text-muted-foreground">
             Loading contacts...

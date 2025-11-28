@@ -9,9 +9,10 @@ interface MainLayoutProps {
 
 export default function MainLayout({ children, user, onLogout }: MainLayoutProps) {
   return (
-    <div className="flex h-screen">
+    <div className="min-h-screen bg-background">
       <Sidebar user={user} onLogout={onLogout} />
-      <main className="flex-1 overflow-y-auto">
+      {/* Main content area - offset for fixed sidebar on desktop, offset for mobile header */}
+      <main className="lg:ml-64 pt-14 lg:pt-0 min-h-screen">
         {children}
       </main>
     </div>
