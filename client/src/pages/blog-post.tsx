@@ -3,7 +3,7 @@ import { Link, useParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, Calendar, Clock, User, ArrowLeft, Share2, Twitter, Linkedin } from "lucide-react";
+import { Search, Calendar, Clock, User, ArrowLeft, Share2, Facebook, Linkedin } from "lucide-react";
 import SEO from "@/components/SEO";
 import type { BlogPost, BlogCategory } from "@shared/schema";
 
@@ -244,12 +244,12 @@ export default function BlogPostPage() {
               Share this article:
             </span>
             <a 
-              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`}
+              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              <Twitter size={20} />
+              <Facebook size={20} />
             </a>
             <a 
               href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}

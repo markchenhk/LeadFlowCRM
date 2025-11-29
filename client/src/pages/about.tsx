@@ -39,7 +39,7 @@ export default function AboutPage() {
       },
       "sameAs": [
         "https://www.linkedin.com/company/easyleadflow",
-        "https://twitter.com/easyleadflow"
+        "https://www.facebook.com/profile.php?id=61584085366738"
       ],
       "knowsAbout": [
         "B2B Lead Generation",
