@@ -2533,6 +2533,142 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test Odoo connection with user-provided credentials
+  app.post("/api/integrations/test-odoo", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { url, database, username, apiKey } = req.body;
+      
+      if (!url || !database || !username || !apiKey) {
+        return res.json({
+          status: 'error',
+          message: 'All fields are required: URL, database, username, and API key'
+        });
+      }
+
+      const { OdooService } = await import('./services/odoo');
+      const odooService = new OdooService({
+        url,
+        database,
+        username,
+        apiKey
+      });
+
+      try {
+        const authResult = await odooService['authenticate']();
+        
+        if (authResult && authResult.uid) {
+          return res.json({
+            status: 'connected',
+            message: `Successfully connected to Odoo database "${database}"`,
+            database,
+            username
+          });
+        } else {
+          return res.json({
+            status: 'error',
+            message: 'Odoo authentication failed - invalid credentials'
+          });
+        }
+      } catch (authError: any) {
+        return res.json({
+          status: 'error',
+          message: 'Connection failed',
+          error: authError.message
+        });
+      }
+    } catch (error: any) {
+      return res.json({
+        status: 'error',
+        message: error.message || 'Failed to test Odoo connection'
+      });
+    }
+  });
+
+  // Test Salesforce connection
+  app.post("/api/integrations/test-salesforce", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { instanceUrl, accessToken } = req.body;
+      
+      if (!instanceUrl || !accessToken) {
+        return res.json({
+          status: 'error',
+          message: 'Instance URL and access token are required'
+        });
+      }
+
+      // Test connection by fetching org info
+      const response = await fetch(`${instanceUrl}/services/data/v59.0/`, {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        return res.json({
+          status: 'connected',
+          message: 'Successfully connected to Salesforce',
+          instanceUrl
+        });
+      } else {
+        const errorData = await response.json();
+        return res.json({
+          status: 'error',
+          message: 'Salesforce authentication failed',
+          error: errorData.message || 'Invalid credentials'
+        });
+      }
+    } catch (error: any) {
+      return res.json({
+        status: 'error',
+        message: 'Connection failed',
+        error: error.message
+      });
+    }
+  });
+
+  // Test HubSpot connection
+  app.post("/api/integrations/test-hubspot", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { accessToken } = req.body;
+      
+      if (!accessToken) {
+        return res.json({
+          status: 'error',
+          message: 'Access token is required'
+        });
+      }
+
+      // Test connection by fetching account info
+      const response = await fetch('https://api.hubapi.com/crm/v3/objects/contacts?limit=1', {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        return res.json({
+          status: 'connected',
+          message: 'Successfully connected to HubSpot'
+        });
+      } else {
+        const errorData = await response.json();
+        return res.json({
+          status: 'error',
+          message: 'HubSpot authentication failed',
+          error: errorData.message || 'Invalid access token'
+        });
+      }
+    } catch (error: any) {
+      return res.json({
+        status: 'error',
+        message: 'Connection failed',
+        error: error.message
+      });
+    }
+  });
+
   // Check Odoo connection status
   app.get("/api/lead-finder/odoo-status", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
@@ -2548,21 +2684,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!odooSetting?.isEnabled) {
         return res.json({
           status: 'disabled',
-          message: 'Odoo integration not enabled. Enable it in Settings to check for duplicates.',
+          message: 'Odoo integration not enabled. Enable it in Integrations to check for duplicates.',
           configured: false,
           userEnabled: false
         });
       }
 
-      const odooUrl = process.env.ODOO_URL;
-      const odooDb = process.env.ODOO_DATABASE;
-      const odooUsername = process.env.ODOO_USERNAME;
-      const odooApiKey = process.env.ODOO_API_KEY;
+      // Get user-configured Odoo settings
+      const odooSettings = odooSetting.settings as any;
+      const odooUrl = odooSettings?.url;
+      const odooDb = odooSettings?.database;
+      const odooUsername = odooSettings?.username;
+      const odooApiKey = odooSettings?.apiKey;
 
       if (!odooUrl || !odooDb || !odooUsername || !odooApiKey) {
         return res.json({
           status: 'not_configured',
-          message: 'Odoo credentials not configured in environment variables',
+          message: 'Odoo connection details not fully configured. Please update in Integrations.',
           configured: false,
           userEnabled: true
         });
@@ -2624,16 +2762,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Batch check domains in Odoo
   app.post("/api/lead-finder/check-odoo-batch", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
       const { domains } = req.body;
 
       if (!Array.isArray(domains) || domains.length === 0) {
         return res.status(400).json({ message: "Domains array is required" });
       }
 
-      const odooUrl = process.env.ODOO_URL;
-      const odooDb = process.env.ODOO_DATABASE;
-      const odooUsername = process.env.ODOO_USERNAME;
-      const odooApiKey = process.env.ODOO_API_KEY;
+      // Get user-configured Odoo settings
+      const userSettings = await storage.getApiServiceSettingsByUser(req.user.id);
+      const odooSetting = userSettings?.find(s => s.serviceName === 'odoo');
+      
+      if (!odooSetting?.isEnabled) {
+        return res.json({});
+      }
+
+      const odooSettings = odooSetting.settings as any;
+      const odooUrl = odooSettings?.url;
+      const odooDb = odooSettings?.database;
+      const odooUsername = odooSettings?.username;
+      const odooApiKey = odooSettings?.apiKey;
 
       if (!odooUrl || !odooDb || !odooUsername || !odooApiKey) {
         return res.json({});

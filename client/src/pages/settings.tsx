@@ -158,6 +158,36 @@ const serviceDefaults: Record<string, { baseUrl: string; info: ServiceInfo; cate
         "Real-time lead verification"
       ]
     }
+  },
+  salesforce: {
+    baseUrl: "",
+    category: "integration",
+    info: {
+      name: "Salesforce",
+      description: "Connect to Salesforce CRM to sync leads, check for duplicates, and manage your sales pipeline",
+      website: "https://www.salesforce.com",
+      features: [
+        "Lead and account sync",
+        "Duplicate detection",
+        "Opportunity management",
+        "Contact enrichment"
+      ]
+    }
+  },
+  hubspot: {
+    baseUrl: "",
+    category: "integration",
+    info: {
+      name: "HubSpot",
+      description: "Connect to HubSpot CRM to manage contacts, companies, and deals with seamless synchronization",
+      website: "https://www.hubspot.com",
+      features: [
+        "Contact and company sync",
+        "Deal pipeline integration",
+        "Duplicate detection",
+        "Activity tracking"
+      ]
+    }
   }
 };
 
@@ -197,9 +227,12 @@ function ServiceCard({
   const [odooStatus, setOdooStatus] = useState<any>(null);
   const [isTestingConnection, setIsTestingConnection] = useState(false);
   
-  // OpenRouter-specific state
+  // Service-specific state
   const isOpenRouter = service.name === "OpenRouter";
   const isOdoo = service.name === "Odoo";
+  const isSalesforce = service.name === "Salesforce";
+  const isHubSpot = service.name === "HubSpot";
+  const isCrmIntegration = isOdoo || isSalesforce || isHubSpot;
   
   const [selectedModel, setSelectedModel] = useState(
     (setting?.settings as any)?.model || "openai/gpt-4o-mini"
@@ -210,15 +243,41 @@ function ServiceCard({
     (selectedModel && !OPENROUTER_MODELS.find(m => m.id === selectedModel))
   );
 
-  // Test Odoo connection
-  const testOdooConnection = async () => {
+  // CRM-specific state for user configuration
+  const [crmUrl, setCrmUrl] = useState((setting?.settings as any)?.url || "");
+  const [crmDatabase, setCrmDatabase] = useState((setting?.settings as any)?.database || "");
+  const [crmUsername, setCrmUsername] = useState((setting?.settings as any)?.username || "");
+  const [crmApiKey, setCrmApiKey] = useState((setting?.settings as any)?.apiKey || "");
+  const [crmAccessToken, setCrmAccessToken] = useState((setting?.settings as any)?.accessToken || "");
+  const [crmInstanceUrl, setCrmInstanceUrl] = useState((setting?.settings as any)?.instanceUrl || "");
+  const [crmConnectionStatus, setCrmConnectionStatus] = useState<any>(null);
+
+  // Test CRM connection
+  const testCrmConnection = async () => {
     setIsTestingConnection(true);
     try {
-      const res = await apiRequest("GET", "/api/lead-finder/odoo-status");
+      let endpoint = "";
+      let payload: any = {};
+      
+      if (isOdoo) {
+        endpoint = "/api/integrations/test-odoo";
+        payload = { url: crmUrl, database: crmDatabase, username: crmUsername, apiKey: crmApiKey };
+      } else if (isSalesforce) {
+        endpoint = "/api/integrations/test-salesforce";
+        payload = { instanceUrl: crmInstanceUrl, accessToken: crmAccessToken };
+      } else if (isHubSpot) {
+        endpoint = "/api/integrations/test-hubspot";
+        payload = { accessToken: crmAccessToken };
+      }
+      
+      const res = await apiRequest("POST", endpoint, payload);
       const data = await res.json();
-      setOdooStatus(data);
+      setCrmConnectionStatus(data);
+      if (isOdoo) setOdooStatus(data);
     } catch (error) {
-      setOdooStatus({ status: 'error', message: 'Failed to test connection' });
+      const errorData = { status: 'error', message: 'Failed to test connection' };
+      setCrmConnectionStatus(errorData);
+      if (isOdoo) setOdooStatus(errorData);
     } finally {
       setIsTestingConnection(false);
     }
@@ -227,7 +286,7 @@ function ServiceCard({
   const handleSave = () => {
     const settingsData: Partial<ApiServiceSettings> = {
       serviceName: serviceKey,
-      apiKey: isOdoo ? "env-configured" : apiKey,
+      apiKey: isCrmIntegration ? "user-configured" : apiKey,
       isEnabled,
       baseUrl: serviceDefaults[serviceKey]?.baseUrl
     };
@@ -238,19 +297,48 @@ function ServiceCard({
       settingsData.settings = { model: modelToSave };
     }
     
+    // Add CRM-specific settings
+    if (isOdoo) {
+      settingsData.settings = {
+        url: crmUrl,
+        database: crmDatabase,
+        username: crmUsername,
+        apiKey: crmApiKey
+      };
+    } else if (isSalesforce) {
+      settingsData.settings = {
+        instanceUrl: crmInstanceUrl,
+        accessToken: crmAccessToken
+      };
+    } else if (isHubSpot) {
+      settingsData.settings = {
+        accessToken: crmAccessToken
+      };
+    }
+    
     onSave(settingsData);
     setIsEditing(false);
   };
 
   const handleToggle = () => {
-    if (isOdoo) {
-      // For Odoo, save immediately when toggling
+    if (isCrmIntegration) {
+      // For CRM integrations, save immediately when toggling
       const settingsData: Partial<ApiServiceSettings> = {
         serviceName: serviceKey,
-        apiKey: "env-configured",
+        apiKey: "user-configured",
         isEnabled: !isEnabled,
         baseUrl: ""
       };
+      
+      // Preserve existing CRM settings
+      if (isOdoo) {
+        settingsData.settings = { url: crmUrl, database: crmDatabase, username: crmUsername, apiKey: crmApiKey };
+      } else if (isSalesforce) {
+        settingsData.settings = { instanceUrl: crmInstanceUrl, accessToken: crmAccessToken };
+      } else if (isHubSpot) {
+        settingsData.settings = { accessToken: crmAccessToken };
+      }
+      
       onSave(settingsData);
       setIsEnabled(!isEnabled);
     } else {
@@ -324,7 +412,7 @@ function ServiceCard({
 
         {isEditing ? (
           <div className="space-y-4 border-t pt-4">
-            {!isOdoo ? (
+            {!isCrmIntegration ? (
               <div className="space-y-2">
                 <Label htmlFor={`apikey-${service.name}`}>API Key</Label>
                 <Input
@@ -343,35 +431,133 @@ function ServiceCard({
               <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
                   <Database className="h-5 w-5 text-primary" />
-                  <h4 className="font-medium">Environment Configuration Required</h4>
+                  <h4 className="font-medium">{service.name} Configuration</h4>
                 </div>
                 <p className="text-sm text-muted-foreground mb-3">
-                  Odoo integration uses environment variables for security. Configure these in your Replit Secrets:
+                  Enter your {service.name} connection details below:
                 </p>
-                <div className="space-y-2 text-sm font-mono bg-background p-3 rounded border">
-                  <div><span className="text-primary">ODOO_URL</span> = Your Odoo instance URL</div>
-                  <div><span className="text-primary">ODOO_DATABASE</span> = Your Odoo database name</div>
-                  <div><span className="text-primary">ODOO_USERNAME</span> = Your Odoo username</div>
-                  <div><span className="text-primary">ODOO_API_KEY</span> = Your Odoo password/API key</div>
-                </div>
                 
-                {odooStatus && (
-                  <Alert className={`mt-3 ${odooStatus.status === 'connected' ? 'border-green-500' : odooStatus.status === 'error' ? 'border-red-500' : 'border-yellow-500'}`}>
+                {/* Odoo Configuration */}
+                {isOdoo && (
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="odoo-url">Instance URL</Label>
+                      <Input
+                        id="odoo-url"
+                        placeholder="https://your-company.odoo.com"
+                        value={crmUrl}
+                        onChange={(e) => setCrmUrl(e.target.value)}
+                        data-testid="input-odoo-url"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="odoo-database">Database Name</Label>
+                      <Input
+                        id="odoo-database"
+                        placeholder="your_database"
+                        value={crmDatabase}
+                        onChange={(e) => setCrmDatabase(e.target.value)}
+                        data-testid="input-odoo-database"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="odoo-username">Username / Email</Label>
+                      <Input
+                        id="odoo-username"
+                        placeholder="admin@example.com"
+                        value={crmUsername}
+                        onChange={(e) => setCrmUsername(e.target.value)}
+                        data-testid="input-odoo-username"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="odoo-apikey">API Key / Password</Label>
+                      <Input
+                        id="odoo-apikey"
+                        type="password"
+                        placeholder="Your API key or password"
+                        value={crmApiKey}
+                        onChange={(e) => setCrmApiKey(e.target.value)}
+                        data-testid="input-odoo-apikey"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Generate an API key from Settings → Users → API Keys in your Odoo instance
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Salesforce Configuration */}
+                {isSalesforce && (
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="sf-instance-url">Instance URL</Label>
+                      <Input
+                        id="sf-instance-url"
+                        placeholder="https://your-org.salesforce.com"
+                        value={crmInstanceUrl}
+                        onChange={(e) => setCrmInstanceUrl(e.target.value)}
+                        data-testid="input-salesforce-instance-url"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Your Salesforce org URL (e.g., https://na1.salesforce.com or your custom domain)
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="sf-access-token">Access Token</Label>
+                      <Input
+                        id="sf-access-token"
+                        type="password"
+                        placeholder="Your Salesforce access token"
+                        value={crmAccessToken}
+                        onChange={(e) => setCrmAccessToken(e.target.value)}
+                        data-testid="input-salesforce-access-token"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Get your access token from Setup → Apps → Connected Apps or via OAuth flow
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* HubSpot Configuration */}
+                {isHubSpot && (
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="hs-access-token">Access Token</Label>
+                      <Input
+                        id="hs-access-token"
+                        type="password"
+                        placeholder="Your HubSpot private app access token"
+                        value={crmAccessToken}
+                        onChange={(e) => setCrmAccessToken(e.target.value)}
+                        data-testid="input-hubspot-access-token"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Create a private app in Settings → Integrations → Private Apps to get your access token
+                      </p>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Connection Status */}
+                {(crmConnectionStatus || odooStatus) && (
+                  <Alert className={`mt-3 ${(crmConnectionStatus?.status || odooStatus?.status) === 'connected' ? 'border-green-500' : (crmConnectionStatus?.status || odooStatus?.status) === 'error' ? 'border-red-500' : 'border-yellow-500'}`}>
                     <AlertDescription className="flex items-center gap-2">
-                      {odooStatus.status === 'connected' ? (
+                      {(crmConnectionStatus?.status || odooStatus?.status) === 'connected' ? (
                         <CheckCircle className="h-4 w-4 text-green-600" />
-                      ) : odooStatus.status === 'error' ? (
+                      ) : (crmConnectionStatus?.status || odooStatus?.status) === 'error' ? (
                         <AlertCircle className="h-4 w-4 text-red-600" />
                       ) : (
                         <AlertCircle className="h-4 w-4 text-yellow-600" />
                       )}
                       <div>
-                        <div className="font-medium">{odooStatus.message}</div>
-                        {odooStatus.error && (
-                          <div className="text-xs mt-1 text-red-600">{odooStatus.error}</div>
+                        <div className="font-medium">{crmConnectionStatus?.message || odooStatus?.message}</div>
+                        {(crmConnectionStatus?.error || odooStatus?.error) && (
+                          <div className="text-xs mt-1 text-red-600">{crmConnectionStatus?.error || odooStatus?.error}</div>
                         )}
-                        {odooStatus.database && (
-                          <div className="text-xs mt-1">Database: {odooStatus.database} | User: {odooStatus.username}</div>
+                        {(crmConnectionStatus?.database || odooStatus?.database) && (
+                          <div className="text-xs mt-1">Database: {crmConnectionStatus?.database || odooStatus?.database} | User: {crmConnectionStatus?.username || odooStatus?.username}</div>
                         )}
                       </div>
                     </AlertDescription>
@@ -379,12 +565,12 @@ function ServiceCard({
                 )}
                 
                 <Button
-                  onClick={testOdooConnection}
-                  disabled={isTestingConnection}
+                  onClick={testCrmConnection}
+                  disabled={isTestingConnection || (isOdoo && (!crmUrl || !crmDatabase || !crmUsername || !crmApiKey)) || (isSalesforce && (!crmInstanceUrl || !crmAccessToken)) || (isHubSpot && !crmAccessToken)}
                   variant="outline"
                   size="sm"
                   className="w-full mt-2"
-                  data-testid="button-test-odoo-connection"
+                  data-testid={`button-test-${service.name.toLowerCase()}-connection`}
                 >
                   {isTestingConnection ? "Testing..." : "Test Connection"}
                 </Button>
@@ -464,35 +650,39 @@ function ServiceCard({
                 <Switch
                   id={`enabled-${service.name}`}
                   checked={isEnabled}
-                  onCheckedChange={isOdoo ? handleToggle : setIsEnabled}
+                  onCheckedChange={isCrmIntegration ? handleToggle : setIsEnabled}
                   data-testid={`switch-enabled-${service.name.toLowerCase()}`}
                 />
                 <Label htmlFor={`enabled-${service.name}`}>
-                  {isOdoo ? "Enable Odoo duplicate checking" : "Enable this service"}
+                  {isCrmIntegration ? `Enable ${service.name} integration` : "Enable this service"}
                 </Label>
               </div>
             </div>
 
-            {!isOdoo && (
-              <div className="flex gap-2">
+            <div className="flex gap-2">
+              <Button 
+                onClick={handleSave} 
+                disabled={isSaving || 
+                  (!isCrmIntegration && !apiKey) || 
+                  (isOpenRouter && showCustomModel && !customModel) ||
+                  (isOdoo && (!crmUrl || !crmDatabase || !crmUsername || !crmApiKey)) ||
+                  (isSalesforce && (!crmInstanceUrl || !crmAccessToken)) ||
+                  (isHubSpot && !crmAccessToken)
+                }
+                data-testid={`button-save-${service.name.toLowerCase()}`}
+              >
+                {isSaving ? "Saving..." : "Save Settings"}
+              </Button>
+              {setting && (
                 <Button 
-                  onClick={handleSave} 
-                  disabled={!apiKey || isSaving || (isOpenRouter && showCustomModel && !customModel)}
-                  data-testid={`button-save-${service.name.toLowerCase()}`}
+                  variant="outline" 
+                  onClick={() => setIsEditing(false)}
+                  data-testid={`button-cancel-${service.name.toLowerCase()}`}
                 >
-                  {isSaving ? "Saving..." : "Save Settings"}
+                  Cancel
                 </Button>
-                {setting && (
-                  <Button 
-                    variant="outline" 
-                    onClick={() => setIsEditing(false)}
-                    data-testid={`button-cancel-${service.name.toLowerCase()}`}
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </div>
-            )}
+              )}
+            </div>
           </div>
         ) : (
           <div className="border-t pt-4 space-y-3">
