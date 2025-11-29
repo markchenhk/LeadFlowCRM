@@ -190,20 +190,18 @@ export default function FeaturesPage() {
         <nav className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              <Link href="/">
-                <a className="flex items-center space-x-3 cursor-pointer hover:opacity-80 transition-opacity">
-                  <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                    <Search className="text-primary-foreground" size={16} />
-                  </div>
-                  <span className="text-xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-                    EasyLeadFlow
-                  </span>
-                </a>
+              <Link href="/" className="flex items-center space-x-3 cursor-pointer hover:opacity-80 transition-opacity">
+                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                  <Search className="text-primary-foreground" size={16} />
+                </div>
+                <span className="text-xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+                  EasyLeadFlow
+                </span>
               </Link>
               <div className="hidden md:flex items-center space-x-8">
-                <Link href="/features"><a className="text-foreground hover:text-primary transition-colors font-medium">Features</a></Link>
-                <Link href="/pricing"><a className="text-foreground hover:text-primary transition-colors">Pricing</a></Link>
-                <Link href="/about"><a className="text-foreground hover:text-primary transition-colors">About</a></Link>
+                <Link href="/features" className="text-foreground hover:text-primary transition-colors font-medium">Features</Link>
+                <Link href="/pricing" className="text-foreground hover:text-primary transition-colors">Pricing</Link>
+                <Link href="/about" className="text-foreground hover:text-primary transition-colors">About</Link>
                 <Link href="/">
                   <Button variant="default" data-testid="nav-get-started">Get Started Free</Button>
                 </Link>
@@ -260,7 +258,7 @@ export default function FeaturesPage() {
             <p className="text-xl text-muted-foreground mb-8">
               Join thousands of sales teams using EasyLeadFlow to generate more qualified leads
             </p>
-            <Link href="/">
+            <Link href="/" asChild>
               <Button size="lg" className="text-lg px-8" data-testid="cta-get-started">
                 Start Free Trial
               </Button>
