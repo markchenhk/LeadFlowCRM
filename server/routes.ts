@@ -1842,10 +1842,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const priceAmount = Math.round(selectedPlan.price * 100); // Convert to cents
       const interval = billingCycle === 'yearly' ? 'year' : 'month';
 
-      // Create checkout session
+      // Create checkout session with multiple payment methods
       const session = await stripe.checkout.sessions.create({
         customer: stripeCustomerId,
-        payment_method_types: ['card'],
+        payment_method_types: ['card', 'paypal'],
         billing_address_collection: 'required',
         line_items: [{
           price_data: {
@@ -2064,7 +2064,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create setup intent for adding payment method
       const setupIntent = await stripe.setupIntents.create({
         customer: user.stripeCustomerId,
-        payment_method_types: ['card'],
+        payment_method_types: ['card', 'paypal'],
       });
 
       res.json({ 
@@ -2109,6 +2109,144 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error removing payment method:', error);
       res.status(500).json({ message: "Failed to remove payment method" });
     }
+  });
+
+  // Coinbase Commerce: Create crypto payment charge for subscription
+  app.post("/api/account/subscription/crypto-checkout", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { planName, billingCycle } = req.body;
+      
+      if (!process.env.COINBASE_COMMERCE_API_KEY) {
+        return res.status(503).json({ message: "Crypto payments are not configured. Please contact support." });
+      }
+
+      const plans = await storage.getSubscriptionPlans();
+      const selectedPlan = plans.find(p => p.name === planName && p.billingCycle === billingCycle);
+      
+      if (!selectedPlan) {
+        return res.status(400).json({ message: "Invalid subscription plan" });
+      }
+
+      const user = await storage.getUser(req.user!.id);
+
+      const chargeData = {
+        name: selectedPlan.displayName,
+        description: `${selectedPlan.creditsPerMonth} credits per ${billingCycle === 'yearly' ? 'year' : 'month'} - EasyLeadFlow Subscription`,
+        pricing_type: 'fixed_price',
+        local_price: {
+          amount: selectedPlan.price.toString(),
+          currency: 'USD'
+        },
+        metadata: {
+          userId: req.user!.id,
+          planName: selectedPlan.name,
+          billingCycle: billingCycle,
+          userEmail: user?.email || ''
+        },
+        redirect_url: `${req.protocol}://${req.get('host')}/account?crypto_success=true`,
+        cancel_url: `${req.protocol}://${req.get('host')}/account?crypto_cancelled=true`
+      };
+
+      const response = await fetch('https://api.commerce.coinbase.com/charges', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CC-Api-Key': process.env.COINBASE_COMMERCE_API_KEY,
+          'X-CC-Version': '2018-03-22'
+        },
+        body: JSON.stringify(chargeData)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('Coinbase Commerce error:', errorData);
+        throw new Error('Failed to create crypto charge');
+      }
+
+      const charge = await response.json();
+      
+      res.json({
+        hostedUrl: charge.data.hosted_url,
+        chargeId: charge.data.id,
+        expiresAt: charge.data.expires_at,
+        addresses: charge.data.addresses,
+        pricing: charge.data.pricing
+      });
+    } catch (error) {
+      console.error('Error creating crypto checkout:', error);
+      res.status(500).json({ message: "Failed to create crypto payment" });
+    }
+  });
+
+  // Coinbase Commerce: Webhook handler for crypto payment confirmations
+  app.post("/api/webhooks/coinbase", express.raw({ type: 'application/json' }), async (req, res) => {
+    try {
+      const signature = req.headers['x-cc-webhook-signature'];
+      const webhookSecret = process.env.COINBASE_COMMERCE_WEBHOOK_SECRET;
+      
+      if (!webhookSecret) {
+        console.warn('Coinbase webhook secret not configured');
+        return res.status(200).json({ received: true });
+      }
+
+      const event = JSON.parse(req.body.toString());
+      
+      switch (event.type) {
+        case 'charge:confirmed':
+        case 'charge:completed':
+          const chargeData = event.data;
+          const metadata = chargeData.metadata;
+          
+          if (metadata?.userId && metadata?.planName) {
+            const plans = await storage.getSubscriptionPlans();
+            const plan = plans.find(p => p.name === metadata.planName);
+            
+            if (plan) {
+              const billingCycle = metadata.billingCycle || 'monthly';
+              const periodEnd = billingCycle === 'yearly' 
+                ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+                : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+              await storage.updateUser(metadata.userId, {
+                subscriptionPlan: metadata.planName,
+                billingCycle: billingCycle,
+                subscriptionStatus: 'active',
+                subscriptionEndsAt: periodEnd,
+                credits: plan.creditsPerMonth
+              });
+              
+              console.log(`Crypto payment confirmed for user ${metadata.userId}, plan: ${metadata.planName}`);
+            }
+          }
+          break;
+          
+        case 'charge:failed':
+        case 'charge:expired':
+          console.log(`Crypto charge ${event.type}: ${event.data.id}`);
+          break;
+          
+        default:
+          console.log(`Unhandled Coinbase event: ${event.type}`);
+      }
+
+      res.json({ received: true });
+    } catch (error) {
+      console.error('Coinbase webhook error:', error);
+      res.status(500).json({ error: 'Webhook processing failed' });
+    }
+  });
+
+  // Get available payment methods info
+  app.get("/api/payment-methods/available", async (req, res) => {
+    res.json({
+      card: { enabled: true, name: 'Credit/Debit Card' },
+      paypal: { enabled: true, name: 'PayPal' },
+      crypto: { 
+        enabled: !!process.env.COINBASE_COMMERCE_API_KEY, 
+        name: 'Cryptocurrency',
+        currencies: ['BTC', 'ETH', 'USDC', 'DAI', 'LTC', 'BCH', 'DOGE', 'SHIB']
+      }
+    });
   });
 
   // User Management routes (Admin only)
