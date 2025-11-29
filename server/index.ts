@@ -323,10 +323,9 @@ async function initializeApiServices() {
   }
 
   // ALWAYS serve the app on the port specified in the environment variable PORT
-  // Use port 3000 by default for production, port 5000 for Replit development
+  // Cloud Run provides PORT dynamically; fallback to 5000 for local development
   // this serves both the API and the client.
-  const defaultPort = process.env.DEV_DOMAIN ? "5000" : "3000";
-  const port = parseInt(process.env.PORT || defaultPort, 10);
+  const port = parseInt(process.env.PORT || "5000", 10);
   server.listen({
     port,
     host: "0.0.0.0",

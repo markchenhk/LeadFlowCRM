@@ -51,7 +51,7 @@ localPort = 41493
 externalPort = 3001
 
 [[ports]]
-localPort = 45643
+localPort = 42759
 externalPort = 3002
 
 [userenv]
