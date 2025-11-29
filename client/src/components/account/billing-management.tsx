@@ -8,7 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { CreditCard, Calendar, Check, X, AlertTriangle } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { CreditCard, Calendar, Check, X, AlertTriangle, Bitcoin, Wallet } from "lucide-react";
+import { SiPaypal } from "react-icons/si";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format, parseISO, addMonths, addYears, isBefore } from 'date-fns';
@@ -53,9 +55,16 @@ interface BillingRecord {
   };
 }
 
+interface PaymentMethodsAvailable {
+  card: { enabled: boolean; name: string };
+  paypal: { enabled: boolean; name: string };
+  crypto: { enabled: boolean; name: string; currencies: string[] };
+}
+
 export function BillingManagement() {
   const [selectedPlan, setSelectedPlan] = useState<string>("");
   const [selectedCycle, setSelectedCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'crypto'>('card');
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -89,6 +98,11 @@ export function BillingManagement() {
   // Fetch billing history
   const { data: billingHistory = [], isLoading: isLoadingBillingHistory } = useQuery<BillingRecord[]>({
     queryKey: ["/api/account/billing-history"],
+  });
+
+  // Fetch available payment methods
+  const { data: availablePaymentMethods } = useQuery<PaymentMethodsAvailable>({
+    queryKey: ["/api/payment-methods/available"],
   });
 
   // Create Stripe checkout session
@@ -139,6 +153,39 @@ export function BillingManagement() {
       toast({
         title: "Error",
         description: error.message || "Failed to cancel subscription",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Create crypto checkout session
+  const createCryptoCheckout = useMutation({
+    mutationFn: async (planData: { planName: string; billingCycle: string }) => {
+      const response = await apiRequest("POST", "/api/account/subscription/crypto-checkout", planData);
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      if (data.hostedUrl) {
+        const newWindow = window.open(data.hostedUrl, '_blank', 'noopener,noreferrer');
+        if (!newWindow) {
+          window.location.href = data.hostedUrl;
+        }
+        toast({
+          title: "Crypto payment initiated",
+          description: "Complete your payment in the Coinbase Commerce window. Supported: BTC, ETH, USDC, and more.",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to create crypto payment",
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Crypto payments are not available",
         variant: "destructive",
       });
     },
@@ -207,8 +254,14 @@ export function BillingManagement() {
   const filteredPlans = plans.filter(plan => plan.billingCycle === selectedCycle);
 
   const handlePlanUpgrade = (planName: string) => {
-    createCheckout.mutate({ planName, billingCycle: selectedCycle });
+    if (paymentMethod === 'crypto') {
+      createCryptoCheckout.mutate({ planName, billingCycle: selectedCycle });
+    } else {
+      createCheckout.mutate({ planName, billingCycle: selectedCycle });
+    }
   };
+
+  const isCheckoutPending = createCheckout.isPending || createCryptoCheckout.isPending;
 
   const getStatusBadgeVariant = (status: string) => {
     switch (status) {
@@ -231,7 +284,7 @@ export function BillingManagement() {
 
   // Show loading state while plans are loading (subscription can be null if not authenticated)
   // But don't show loading if checkout is in progress
-  if (isLoadingPlans && !createCheckout.isPending) {
+  if (isLoadingPlans && !isCheckoutPending) {
     return (
       <div className="space-y-6">
         <Card>
@@ -326,7 +379,7 @@ export function BillingManagement() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-center mb-6">
+          <div className="flex flex-col items-center gap-6 mb-6">
             <div className="flex items-center space-x-4">
               <Label htmlFor="monthly" className={selectedCycle === 'monthly' ? 'font-semibold' : ''}>
                 Monthly
@@ -340,6 +393,46 @@ export function BillingManagement() {
               <Label htmlFor="yearly" className={selectedCycle === 'yearly' ? 'font-semibold' : ''}>
                 Yearly <Badge variant="secondary" className="ml-1">Save 20%</Badge>
               </Label>
+            </div>
+
+            <div className="w-full max-w-md">
+              <Label className="text-sm font-medium mb-3 block text-center">Payment Method</Label>
+              <RadioGroup
+                value={paymentMethod}
+                onValueChange={(value: 'card' | 'crypto') => setPaymentMethod(value)}
+                className="flex justify-center gap-4"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="card" id="payment-card" data-testid="radio-payment-card" />
+                  <Label htmlFor="payment-card" className="flex items-center gap-2 cursor-pointer">
+                    <CreditCard className="h-4 w-4" />
+                    <span>Card / PayPal</span>
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem 
+                    value="crypto" 
+                    id="payment-crypto" 
+                    disabled={!availablePaymentMethods?.crypto?.enabled}
+                    data-testid="radio-payment-crypto"
+                  />
+                  <Label 
+                    htmlFor="payment-crypto" 
+                    className={`flex items-center gap-2 cursor-pointer ${!availablePaymentMethods?.crypto?.enabled ? 'opacity-50' : ''}`}
+                  >
+                    <Bitcoin className="h-4 w-4" />
+                    <span>Crypto</span>
+                    {!availablePaymentMethods?.crypto?.enabled && (
+                      <Badge variant="outline" className="text-xs">Coming Soon</Badge>
+                    )}
+                  </Label>
+                </div>
+              </RadioGroup>
+              {paymentMethod === 'crypto' && availablePaymentMethods?.crypto?.enabled && (
+                <p className="text-xs text-muted-foreground text-center mt-2">
+                  Accepts: {availablePaymentMethods.crypto.currencies.slice(0, 5).join(', ')} and more
+                </p>
+              )}
             </div>
           </div>
 
@@ -381,16 +474,25 @@ export function BillingManagement() {
                     <Button
                       className="w-full"
                       variant={isCurrentPlan ? "outline" : "default"}
-                      disabled={isCurrentPlan || createCheckout.isPending}
+                      disabled={isCurrentPlan || isCheckoutPending}
                       onClick={() => handlePlanUpgrade(plan.name)}
                       data-testid={`button-select-plan-${plan.name}`}
                     >
-                      {createCheckout.isPending ? (
+                      {isCheckoutPending ? (
                         <>
                           <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"></div>
                           Redirecting to checkout...
                         </>
-                      ) : isCurrentPlan ? 'Current Plan' : 'Select Plan'}
+                      ) : isCurrentPlan ? 'Current Plan' : (
+                        <>
+                          {paymentMethod === 'crypto' ? (
+                            <>
+                              <Bitcoin className="h-4 w-4 mr-2" />
+                              Pay with Crypto
+                            </>
+                          ) : 'Select Plan'}
+                        </>
+                      )}
                     </Button>
                   </CardContent>
                 </Card>
