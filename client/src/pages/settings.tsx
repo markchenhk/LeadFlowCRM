@@ -816,36 +816,50 @@ export default function Settings({ userRole }: SettingsProps) {
     );
   }
 
+  const isAdmin = userRole === 'admin';
+  
   return (
     <div className="container mx-auto px-6 py-8" data-testid="page-settings">
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <SettingsIcon className="h-8 w-8" />
+          {isAdmin ? <SettingsIcon className="h-8 w-8" /> : <Database className="h-8 w-8" />}
           <div>
-            <h1 className="text-3xl font-bold" data-testid="text-page-title">API Service Settings</h1>
+            <h1 className="text-3xl font-bold" data-testid="text-page-title">
+              {isAdmin ? "API Service Settings" : "CRM Integrations"}
+            </h1>
             <p className="text-muted-foreground">
-              Configure external email discovery services for lead generation
+              {isAdmin 
+                ? "Configure external email discovery services for lead generation"
+                : "Connect your CRM systems to sync leads and check for duplicates"
+              }
             </p>
           </div>
         </div>
 
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            <strong>Important:</strong> API keys are stored securely and used only for email discovery. 
-            Each service has its own pricing and rate limits. Check their websites for current pricing.
-          </AlertDescription>
-        </Alert>
+        {isAdmin && (
+          <Alert>
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Important:</strong> API keys are stored securely and used only for email discovery. 
+              Each service has its own pricing and rate limits. Check their websites for current pricing.
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className="space-y-8">
           {Object.entries(serviceCategories).map(([categoryKey, category]) => {
+            // For non-admin users, only show CRM integrations
+            if (userRole !== 'admin' && categoryKey !== 'integration') {
+              return null;
+            }
+            
             const categoryServices = Object.entries(serviceDefaults).filter(
               ([, config]) => config.category === categoryKey
             );
             
             if (categoryServices.length === 0) return null;
             
-            const CategoryIcon = categoryKey === 'discovery' ? Search : categoryKey === 'linkedin' ? Building2 : categoryKey === 'ai' ? Sparkles : Mail;
+            const CategoryIcon = categoryKey === 'discovery' ? Search : categoryKey === 'linkedin' ? Building2 : categoryKey === 'ai' ? Sparkles : categoryKey === 'integration' ? Database : Mail;
             
             return (
               <div key={categoryKey} className="space-y-4">
@@ -880,7 +894,7 @@ export default function Settings({ userRole }: SettingsProps) {
           })}
         </div>
 
-        {settings.some(s => s.isEnabled) && (
+        {isAdmin && settings.some(s => s.isEnabled) && (
           <Alert>
             <CheckCircle className="h-4 w-4" />
             <AlertDescription>
@@ -891,39 +905,43 @@ export default function Settings({ userRole }: SettingsProps) {
           </Alert>
         )}
         
-        {/* AI Lead Finder Configuration */}
-        <div className="mt-12 space-y-4">
-          <div className="flex items-center gap-3 pb-2 border-b">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <Sparkles className="h-5 w-5" />
+        {/* AI Lead Finder Configuration - Admin Only */}
+        {isAdmin && (
+          <div className="mt-12 space-y-4">
+            <div className="flex items-center gap-3 pb-2 border-b">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-xl font-semibold">AI Lead Finder Configuration</h2>
+                <p className="text-sm text-muted-foreground">
+                  Configure which company attributes the AI should prioritize when recommending similar leads
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-xl font-semibold">AI Lead Finder Configuration</h2>
-              <p className="text-sm text-muted-foreground">
-                Configure which company attributes the AI should prioritize when recommending similar leads
-              </p>
-            </div>
+
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                <strong>How It Works:</strong> The AI analyzes your existing companies and recommends new similar companies based on the attributes you enable below. 
+                Higher weights (0-100%) mean the attribute is more important in finding matches. Make sure you've configured the OpenRouter API above.
+              </AlertDescription>
+            </Alert>
+
+            <LeadFinderConfigCard />
           </div>
-
-          <Alert>
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>
-              <strong>How It Works:</strong> The AI analyzes your existing companies and recommends new similar companies based on the attributes you enable below. 
-              Higher weights (0-100%) mean the attribute is more important in finding matches. Make sure you've configured the OpenRouter API above.
-            </AlertDescription>
-          </Alert>
-
-          <LeadFinderConfigCard />
-        </div>
+        )}
         
-        {/* Future API Integration Guide */}
-        <div className="mt-8 p-4 bg-muted/30 rounded-lg border border-dashed">
-          <h3 className="font-medium text-sm mb-2">Adding New API Services</h3>
-          <p className="text-xs text-muted-foreground">
-            This modular design supports easy integration of additional contact discovery and email verification services. 
-            Future services can be categorized and added to expand your lead generation capabilities.
-          </p>
-        </div>
+        {/* Future API Integration Guide - Admin Only */}
+        {isAdmin && (
+          <div className="mt-8 p-4 bg-muted/30 rounded-lg border border-dashed">
+            <h3 className="font-medium text-sm mb-2">Adding New API Services</h3>
+            <p className="text-xs text-muted-foreground">
+              This modular design supports easy integration of additional contact discovery and email verification services. 
+              Future services can be categorized and added to expand your lead generation capabilities.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
