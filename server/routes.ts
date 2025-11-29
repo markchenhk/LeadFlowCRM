@@ -1351,22 +1351,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // API Service Settings routes
-  app.get("/api/settings/services", async (req, res) => {
+  // API Service Settings routes - User-specific settings
+  app.get("/api/settings/services", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      // For now, use a hardcoded user ID. In production, get from auth
-      const userId = "default-user";
-      const settings = await storage.getApiServiceSettings(userId);
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      const settings = await storage.getApiServiceSettings(req.user.id);
       res.json(settings);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch API service settings" });
     }
   });
 
-  app.get("/api/settings/services/:serviceName", async (req, res) => {
+  app.get("/api/settings/services/:serviceName", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = "default-user";
-      const setting = await storage.getApiServiceSetting(userId, req.params.serviceName);
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      const setting = await storage.getApiServiceSetting(req.user.id, req.params.serviceName);
       if (!setting) {
         return res.status(404).json({ message: "Service setting not found" });
       }
@@ -1376,10 +1379,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/settings/services", async (req, res) => {
+  app.post("/api/settings/services", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = "default-user";
-      const parsed = insertApiServiceSettingsSchema.parse({ ...req.body, userId });
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      const parsed = insertApiServiceSettingsSchema.parse({ ...req.body, userId: req.user.id });
       const setting = await storage.createApiServiceSetting(parsed);
       res.json(setting);
     } catch (error) {
@@ -1392,8 +1397,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/settings/services/:id", async (req, res) => {
+  app.put("/api/settings/services/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
       const setting = await storage.updateApiServiceSetting(req.params.id, req.body);
       res.json(setting);
     } catch (error) {
@@ -1401,8 +1409,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/settings/services/:id", async (req, res) => {
+  app.delete("/api/settings/services/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
       await storage.deleteApiServiceSetting(req.params.id);
       res.status(204).send();
     } catch (error) {
