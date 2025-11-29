@@ -64,7 +64,7 @@ interface PaymentMethodsAvailable {
 export function BillingManagement() {
   const [selectedPlan, setSelectedPlan] = useState<string>("");
   const [selectedCycle, setSelectedCycle] = useState<'monthly' | 'yearly'>('monthly');
-  const [paymentMethod, setPaymentMethod] = useState<'card' | 'crypto'>('card');
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'paypal' | 'crypto'>('card');
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -158,6 +158,62 @@ export function BillingManagement() {
     },
   });
 
+  // Create PayPal checkout session
+  const createPayPalCheckout = useMutation({
+    mutationFn: async (planData: { planName: string; billingCycle: string }) => {
+      const response = await apiRequest("POST", "/api/account/subscription/paypal-checkout", planData);
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      if (data.approvalUrl) {
+        const newWindow = window.open(data.approvalUrl, '_blank', 'noopener,noreferrer');
+        if (!newWindow) {
+          window.location.href = data.approvalUrl;
+        }
+        toast({
+          title: "PayPal checkout initiated",
+          description: "Complete your payment in the PayPal window.",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to create PayPal payment",
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "PayPal payments are not available",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Capture PayPal payment
+  const capturePayPalPayment = useMutation({
+    mutationFn: async (data: { orderId: string; planName: string; billingCycle: string }) => {
+      const response = await apiRequest("POST", "/api/account/subscription/paypal-capture", data);
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Payment successful!",
+        description: data.message || "Your subscription has been activated.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/account/subscription"] });
+      window.history.replaceState({}, document.title, "/account");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Payment failed",
+        description: error.message || "Failed to capture PayPal payment",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Create crypto checkout session
   const createCryptoCheckout = useMutation({
     mutationFn: async (planData: { planName: string; billingCycle: string }) => {
@@ -236,15 +292,26 @@ export function BillingManagement() {
     },
   });
 
-  // Handle successful payment return from Stripe
+  // Handle successful payment return from Stripe or PayPal
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const sessionId = urlParams.get('session_id');
+    const paypalOrderId = urlParams.get('paypal_order_id');
+    const planName = urlParams.get('plan');
+    const billingCycle = urlParams.get('cycle');
     
     if (sessionId && !confirmSubscription.isPending) {
       confirmSubscription.mutate(sessionId);
     }
-  }, [confirmSubscription]);
+    
+    if (paypalOrderId && planName && billingCycle && !capturePayPalPayment.isPending) {
+      capturePayPalPayment.mutate({ 
+        orderId: paypalOrderId, 
+        planName, 
+        billingCycle 
+      });
+    }
+  }, [confirmSubscription, capturePayPalPayment]);
 
   const user = subscription?.user;
   const currentPlan = subscription?.plan;
@@ -256,12 +323,14 @@ export function BillingManagement() {
   const handlePlanUpgrade = (planName: string) => {
     if (paymentMethod === 'crypto') {
       createCryptoCheckout.mutate({ planName, billingCycle: selectedCycle });
+    } else if (paymentMethod === 'paypal') {
+      createPayPalCheckout.mutate({ planName, billingCycle: selectedCycle });
     } else {
       createCheckout.mutate({ planName, billingCycle: selectedCycle });
     }
   };
 
-  const isCheckoutPending = createCheckout.isPending || createCryptoCheckout.isPending;
+  const isCheckoutPending = createCheckout.isPending || createCryptoCheckout.isPending || createPayPalCheckout.isPending || capturePayPalPayment.isPending;
 
   const getStatusBadgeVariant = (status: string) => {
     switch (status) {
@@ -395,18 +464,36 @@ export function BillingManagement() {
               </Label>
             </div>
 
-            <div className="w-full max-w-md">
+            <div className="w-full max-w-lg">
               <Label className="text-sm font-medium mb-3 block text-center">Payment Method</Label>
               <RadioGroup
                 value={paymentMethod}
-                onValueChange={(value: 'card' | 'crypto') => setPaymentMethod(value)}
-                className="flex justify-center gap-4"
+                onValueChange={(value: 'card' | 'paypal' | 'crypto') => setPaymentMethod(value)}
+                className="flex flex-wrap justify-center gap-4"
               >
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="card" id="payment-card" data-testid="radio-payment-card" />
                   <Label htmlFor="payment-card" className="flex items-center gap-2 cursor-pointer">
                     <CreditCard className="h-4 w-4" />
-                    <span>Card / PayPal</span>
+                    <span>Card</span>
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem 
+                    value="paypal" 
+                    id="payment-paypal"
+                    disabled={!availablePaymentMethods?.paypal?.enabled}
+                    data-testid="radio-payment-paypal"
+                  />
+                  <Label 
+                    htmlFor="payment-paypal" 
+                    className={`flex items-center gap-2 cursor-pointer ${!availablePaymentMethods?.paypal?.enabled ? 'opacity-50' : ''}`}
+                  >
+                    <SiPaypal className="h-4 w-4 text-[#003087]" />
+                    <span>PayPal</span>
+                    {!availablePaymentMethods?.paypal?.enabled && (
+                      <Badge variant="outline" className="text-xs">Not Available</Badge>
+                    )}
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -481,7 +568,7 @@ export function BillingManagement() {
                       {isCheckoutPending ? (
                         <>
                           <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"></div>
-                          Redirecting to checkout...
+                          Processing...
                         </>
                       ) : isCurrentPlan ? 'Current Plan' : (
                         <>
@@ -489,6 +576,11 @@ export function BillingManagement() {
                             <>
                               <Bitcoin className="h-4 w-4 mr-2" />
                               Pay with Crypto
+                            </>
+                          ) : paymentMethod === 'paypal' ? (
+                            <>
+                              <SiPaypal className="h-4 w-4 mr-2" />
+                              Pay with PayPal
                             </>
                           ) : 'Select Plan'}
                         </>

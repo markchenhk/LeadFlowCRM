@@ -20,6 +20,7 @@ import { createHunterService } from "./services/hunter";
 import { OpenRouterService } from "./services/openrouter";
 import { verificationService } from "./services/verification";
 import Stripe from "stripe";
+import { paypalService } from "./services/paypal";
 
 // Initialize Stripe
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -1842,10 +1843,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const priceAmount = Math.round(selectedPlan.price * 100); // Convert to cents
       const interval = billingCycle === 'yearly' ? 'year' : 'month';
 
-      // Create checkout session with multiple payment methods
+      // Create checkout session for card payments only (PayPal is handled separately)
       const session = await stripe.checkout.sessions.create({
         customer: stripeCustomerId,
-        payment_method_types: ['card', 'paypal'],
+        payment_method_types: ['card'],
         billing_address_collection: 'required',
         line_items: [{
           price_data: {
@@ -2064,7 +2065,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create setup intent for adding payment method
       const setupIntent = await stripe.setupIntents.create({
         customer: user.stripeCustomerId,
-        payment_method_types: ['card', 'paypal'],
+        payment_method_types: ['card'],
       });
 
       res.json({ 
@@ -2108,6 +2109,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error removing payment method:', error);
       res.status(500).json({ message: "Failed to remove payment method" });
+    }
+  });
+
+  // PayPal: Create order for subscription
+  app.post("/api/account/subscription/paypal-checkout", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { planName, billingCycle } = req.body;
+      
+      if (!paypalService.isConfigured()) {
+        return res.status(503).json({ message: "PayPal payments are not configured. Please contact support." });
+      }
+
+      const plans = await storage.getSubscriptionPlans();
+      const selectedPlan = plans.find(p => p.name === planName && p.billingCycle === billingCycle);
+      
+      if (!selectedPlan) {
+        return res.status(400).json({ message: "Invalid subscription plan" });
+      }
+
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      
+      const { orderId, approvalUrl } = await paypalService.createOrder({
+        amount: selectedPlan.price.toString(),
+        currency: 'USD',
+        description: `${selectedPlan.displayName} - ${selectedPlan.creditsPerMonth} credits per ${billingCycle === 'yearly' ? 'year' : 'month'}`,
+        returnUrl: `${baseUrl}/account?paypal_order_id=${encodeURIComponent('ORDER_ID_PLACEHOLDER')}&plan=${planName}&cycle=${billingCycle}`,
+        cancelUrl: `${baseUrl}/account?paypal_cancelled=true`,
+        metadata: {
+          userId: req.user!.id,
+          planName: selectedPlan.name,
+          billingCycle: billingCycle,
+        }
+      });
+
+      const actualReturnUrl = `${baseUrl}/account?paypal_order_id=${orderId}&plan=${planName}&cycle=${billingCycle}`;
+
+      res.json({
+        orderId,
+        approvalUrl,
+        returnUrl: actualReturnUrl
+      });
+    } catch (error) {
+      console.error('Error creating PayPal checkout:', error);
+      res.status(500).json({ message: "Failed to create PayPal payment" });
+    }
+  });
+
+  // PayPal: Capture payment after approval
+  app.post("/api/account/subscription/paypal-capture", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { orderId, planName, billingCycle } = req.body;
+      
+      if (!paypalService.isConfigured()) {
+        return res.status(503).json({ message: "PayPal payments are not configured" });
+      }
+
+      const captureResult = await paypalService.captureOrder(orderId);
+      
+      if (captureResult.status === 'COMPLETED') {
+        const plans = await storage.getSubscriptionPlans();
+        const plan = plans.find(p => p.name === planName);
+        
+        if (plan) {
+          const periodEnd = billingCycle === 'yearly' 
+            ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+          await storage.updateUser(req.user!.id, {
+            subscriptionPlan: planName,
+            billingCycle: billingCycle,
+            subscriptionStatus: 'active',
+            subscriptionEndsAt: periodEnd,
+            credits: plan.creditsPerMonth
+          });
+
+          res.json({ 
+            success: true, 
+            message: 'Payment successful! Your subscription has been activated.',
+            captureId: captureResult.purchase_units[0]?.payments?.captures[0]?.id
+          });
+        } else {
+          res.status(400).json({ message: "Plan not found" });
+        }
+      } else {
+        res.status(400).json({ message: `Payment not completed. Status: ${captureResult.status}` });
+      }
+    } catch (error) {
+      console.error('Error capturing PayPal payment:', error);
+      res.status(500).json({ message: "Failed to capture PayPal payment" });
     }
   });
 
@@ -2240,7 +2330,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/payment-methods/available", async (req, res) => {
     res.json({
       card: { enabled: true, name: 'Credit/Debit Card' },
-      paypal: { enabled: true, name: 'PayPal' },
+      paypal: { enabled: paypalService.isConfigured(), name: 'PayPal' },
       crypto: { 
         enabled: !!process.env.COINBASE_COMMERCE_API_KEY, 
         name: 'Cryptocurrency',
