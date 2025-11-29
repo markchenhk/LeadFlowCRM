@@ -32,13 +32,13 @@ const navigation = [
   { name: "Contacts", href: "/contacts", icon: Users },
   { name: "Companies", href: "/companies", icon: Building },
   { name: "Account", href: "/account", icon: CreditCard },
+  { name: "Integrations", href: "/settings", icon: Settings },
 ];
 
 const adminNavigation = [
   { name: "Admin Dashboard", href: "/admin", icon: Shield },
   { name: "User Management", href: "/user-management", icon: UserCog },
   { name: "Visitor Analytics", href: "/visitor-analytics", icon: Eye },
-  { name: "Settings", href: "/settings", icon: Settings },
 ];
 
 interface SidebarProps {

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X, Trash2, AlertTriangle, Globe, RefreshCw, LayoutGrid, List } from "lucide-react";
+import { Sparkles, ThumbsUp, ThumbsDown, Building2, TrendingUp, CheckCircle, XCircle, Loader2, ExternalLink, ShieldCheck, Tag, X, Trash2, AlertTriangle, Globe, RefreshCw, LayoutGrid, List, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { LeadRecommendation, Company } from "@shared/schema";
@@ -558,12 +558,16 @@ export default function AILeadFinder() {
                     ? 'bg-green-100 text-green-700' 
                     : odooStatus.status === 'error'
                     ? 'bg-red-100 text-red-700'
+                    : odooStatus.status === 'disabled'
+                    ? 'bg-gray-100 text-gray-500'
                     : 'bg-yellow-100 text-yellow-700'
                 }`}>
                   {odooStatus.status === 'connected' ? (
                     <CheckCircle className="h-5 w-5" />
                   ) : odooStatus.status === 'error' ? (
                     <XCircle className="h-5 w-5" />
+                  ) : odooStatus.status === 'disabled' ? (
+                    <Settings className="h-5 w-5" />
                   ) : (
                     <AlertTriangle className="h-5 w-5" />
                   )}
@@ -576,12 +580,16 @@ export default function AILeadFinder() {
                         ? 'default' 
                         : odooStatus.status === 'error' 
                         ? 'destructive' 
+                        : odooStatus.status === 'disabled'
+                        ? 'outline'
                         : 'secondary'
                     }>
                       {odooStatus.status === 'connected' 
                         ? 'Connected' 
                         : odooStatus.status === 'error' 
                         ? 'Error' 
+                        : odooStatus.status === 'disabled'
+                        ? 'Disabled'
                         : 'Not Configured'}
                     </Badge>
                   </div>

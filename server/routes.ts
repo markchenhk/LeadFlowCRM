@@ -2536,6 +2536,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Check Odoo connection status
   app.get("/api/lead-finder/odoo-status", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      // Check if user has enabled Odoo in their settings
+      const userSettings = await storage.getApiServiceSettingsByUser(req.user.id);
+      const odooSetting = userSettings?.find(s => s.serviceName === 'odoo');
+      
+      // If user hasn't enabled Odoo, return disabled status
+      if (!odooSetting?.isEnabled) {
+        return res.json({
+          status: 'disabled',
+          message: 'Odoo integration not enabled. Enable it in Settings to check for duplicates.',
+          configured: false,
+          userEnabled: false
+        });
+      }
+
       const odooUrl = process.env.ODOO_URL;
       const odooDb = process.env.ODOO_DATABASE;
       const odooUsername = process.env.ODOO_USERNAME;
@@ -2545,7 +2563,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json({
           status: 'not_configured',
           message: 'Odoo credentials not configured in environment variables',
-          configured: false
+          configured: false,
+          userEnabled: true
         });
       }
 
@@ -2566,6 +2585,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             status: 'connected',
             message: `Successfully connected to Odoo database "${odooDb}"`,
             configured: true,
+            userEnabled: true,
             database: odooDb,
             url: odooUrl,
             username: odooUsername
@@ -2575,6 +2595,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             status: 'error',
             message: 'Odoo authentication failed - no user ID returned',
             configured: true,
+            userEnabled: true,
             database: odooDb,
             url: odooUrl
           });
@@ -2584,6 +2605,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           status: 'error',
           message: authError.message || 'Odoo authentication failed',
           configured: true,
+          userEnabled: true,
           database: odooDb,
           url: odooUrl,
           error: authError.message
